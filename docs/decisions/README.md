@@ -1,6 +1,6 @@
 # Architecture Decision Records (ADR) — Index
 
-**Status:** ADR-0001 Accepted; remaining entries are a proposed decision inventory. This index is not a substitute for individual approved ADRs.
+**Status:** ADR-0001 and ADR-0002 Accepted; remaining entries are a proposed decision inventory. This index is not a substitute for individual approved ADRs.
 
 The team should record each consequential architectural, numerical or licensing decision using one short Markdown ADR. Approval belongs to the product owner after review, not to Codex or a passing test suite.
 
@@ -39,7 +39,7 @@ PRD / mathematical spec / tests / review evidence.
 | ADR | Decision | Status / approval stage |
 |---|---|---|
 | [ADR-0001](ADR-0001-rust-foundation.md) | One root library crate, edition 2024, Rust 1.100.1 and locked dependencies | Accepted — explicit PE0-B Task 1 authorization, 2026-12-03 |
-| ADR-0002 | Defined PE0-D card IDs, suit/rank representation, mask and 169-class order; approval pending | Before PE1, after PE0-B acceptance |
+| [ADR-0002](ADR-0002-card-representation.md) | Card IDs, strict text, masks and future combination/169-class order | Accepted — explicit PE1 Task 1 authorization, 2026-12-03; only card implementation authorized now |
 | ADR-0003 | Hand evaluator choice: independent implementation vs permissive dependency | PE2 |
 | ADR-0004 | Equity semantics, exact enumeration/cache vs sampled methods | PE3 |
 | ADR-0005 | Defined and reviewed HU push/fold configuration, chip units, payoff and game-state identity; approval pending | PE0-D approval; ADR before PE4 |
@@ -69,4 +69,4 @@ Before the relevant implementation stage, also explicitly decide and record:
 - `Research evidence retention`: durable configurations, logs/evidence, artifact hashes and legal/provenance separation (PE0-D).
 - `Product applicability / A3 source contract`: precise eight-handed scenario reach and typed noncoverage, full node/size/matrix/provenance/limitation mappings (PE0-D discovery; PE7–PE9 approvals).
 
-PE0-D is **design and read-only source inspection**, with documentation corrections allowed; PE0-B is a **separately approved** bootstrap, and no accepted ADR is inferred merely from placement in this index. The proposed game and card conventions, decision timing, and deferred choices are summarized in [`../reviews/pe0-d-design-validation.md`](../reviews/pe0-d-design-validation.md); they are not Accepted ADRs.
+PE0-D was **design and read-only source inspection**, with documentation corrections allowed; PE0-B was a **separately approved** bootstrap, and no accepted ADR is inferred merely from placement in this index. The original game/card proposals, decision timing and deferred choices are summarized in [`../reviews/pe0-d-design-validation.md`](../reviews/pe0-d-design-validation.md). ADR-0002 now records explicit card/convention approval; the initial HU game remains governed by its separate ADR-0005 gate.
