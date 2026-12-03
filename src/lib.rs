@@ -1,0 +1,8 @@
+#[cfg(test)]
+mod tests {
+    #[test]
+    fn test_runner_smoke() {
+        let sum: u32 = [1, 2, 3].into_iter().sum();
+        assert_eq!(sum, 6);
+    }
+}
