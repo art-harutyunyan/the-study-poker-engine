@@ -1,0 +1,72 @@
+# Architecture Decision Records (ADR) — Index
+
+**Status:** DRAFT decision inventory; this index is not a substitute for individual approved ADRs.
+
+The team should record each consequential architectural, numerical or licensing decision using one short Markdown ADR. Approval belongs to the product owner after review, not to Codex or a passing test suite.
+
+## ADR format
+
+Create files named `ADR-0001-short-title.md` etc. using:
+
+```markdown
+# ADR-0001 — Decision title
+
+Status: Proposed | Accepted | Superseded
+Date: YYYY-MM-DD
+Decision owners: ...
+
+## Context
+What is the decision and why does it matter?
+
+## Options considered
+Option A / B / C and their tradeoffs.
+
+## Decision
+What exactly is selected? Define scope and exceptions.
+
+## Consequences
+What we gain, lose, and must validate.
+
+## Validation / follow-up
+What evidence could cause us to revise it?
+
+## References
+PRD / mathematical spec / tests / review evidence.
+```
+
+## Decisions to write before affected code
+
+| Proposed ID | Decision | Approval stage |
+|---|---|---|
+| ADR-0001 | Rust workspace structure, language/toolchain and deterministic run settings | PE0 |
+| ADR-0002 | Card IDs, suit/rank representation, mask and 169-class order | PE1 |
+| ADR-0003 | Hand evaluator choice: independent implementation vs permissive dependency | PE2 |
+| ADR-0004 | Equity semantics, exact enumeration/cache vs sampled methods | PE3 |
+| ADR-0005 | HU push/fold configuration, chip units, payoff and game-state identity | PE4 |
+| ADR-0006 | CFR traversal, regret timing, chance/own-reach weighting, average policy | PE5 |
+| ADR-0007 | Independent best response, exploitability convention and exit threshold | PE6 |
+| ADR-0008 | Multi-player verification and supported-model claims | PE7 |
+| ADR-0009 | Research artifact schema and separate A3 promotion process | PE8 |
+
+## Existing direction (NOT automatically approved ADRs)
+
+- Separate solver repository, offline execution, frozen JSON consumption and no live CFR in PokerCoachApp are product-level decisions discussed to date.
+- Initial HU push/fold is the **engineering MVP**, not the full 8-max application reference.
+- GTOpen is an external research comparator. Its fitted deep-stack continuation models are **not** approved as a production source.
+- No paid service or cloud compute is required for PE0–PE1.
+- Commercial/reference data rights and attribution remain separate from open-source software licenses.
+
+Record any change to these boundaries explicitly instead of quietly editing them away.
+
+
+## Additional v0.2 ADR gates
+
+Before the relevant implementation stage, also explicitly decide and record:
+
+- `HU initial game/chance law`: exactly two occupied seats, pre-hand stack interpretation, private deal ordering and conditional-posteriors (PE0-D / PE4).
+- `Payoff/equity resource and uncertainty budget`: exact vs sampled, caches, deterministic builds, acceptance error and stop limits (PE0-D / PE3).
+- `Independent normal-form oracle`: direct expected chip-EV and best response as a separate validation pathway from CFR traversal (PE0-D / PE4–PE6).
+- `Research evidence retention`: durable configurations, logs/evidence, artifact hashes and legal/provenance separation (PE0-D).
+- `Product applicability / A3 source contract`: precise eight-handed scenario reach and typed noncoverage, full node/size/matrix/provenance/limitation mappings (PE0-D discovery; PE7–PE9 approvals).
+
+PE0-D is **read-only**; PE0-B is a **separately approved** bootstrap, and no accepted ADR is inferred merely from placement in this index.
