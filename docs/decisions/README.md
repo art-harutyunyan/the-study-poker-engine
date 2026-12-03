@@ -1,6 +1,6 @@
 # Architecture Decision Records (ADR) — Index
 
-**Status:** DRAFT decision inventory; this index is not a substitute for individual approved ADRs.
+**Status:** ADR-0001 Accepted; remaining entries are a proposed decision inventory. This index is not a substitute for individual approved ADRs.
 
 The team should record each consequential architectural, numerical or licensing decision using one short Markdown ADR. Approval belongs to the product owner after review, not to Codex or a passing test suite.
 
@@ -36,9 +36,9 @@ PRD / mathematical spec / tests / review evidence.
 
 ## Decisions to write before affected code
 
-| Proposed ID | Decision | Approval stage |
+| ADR | Decision | Status / approval stage |
 |---|---|---|
-| ADR-0001 | One-root-crate structure, language/toolchain and deterministic run settings | PE0-D approval before PE0-B |
+| [ADR-0001](ADR-0001-rust-foundation.md) | One root library crate, edition 2024, Rust 1.100.1 and locked dependencies | Accepted — explicit PE0-B Task 1 authorization, 2026-12-03 |
 | ADR-0002 | Defined PE0-D card IDs, suit/rank representation, mask and 169-class order; approval pending | Before PE1, after PE0-B acceptance |
 | ADR-0003 | Hand evaluator choice: independent implementation vs permissive dependency | PE2 |
 | ADR-0004 | Equity semantics, exact enumeration/cache vs sampled methods | PE3 |
