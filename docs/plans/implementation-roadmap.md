@@ -14,8 +14,9 @@ Codex implements only one approved, bounded task at a time. Each task: design/as
 
 | Phase | Focus | Exit evidence | Dependency |
 |---|---|---|---|
-| **PE0** | Repo audit, workspace foundation, decision inventory | Minimal Rust workspace, CI/test commands, baseline architecture approved | PRD review |
-| **PE1** | Cards, exact combos, 169-class mapping, blocker logic | Exhaustive invariants: 52 / 1326 / 169 / 6-4-12; serialization round trip | PE0 |
+| **PE0-D** | Architecture and Design Validation | Completed by Codex; awaiting final product-owner approval | Product-owner review |
+| **PE0-B** | Rust Repository Foundation | Not started; green Cargo library, pinned toolchain, lockfile and CI | PE0-D approval and separate PE0-B authorization |
+| **PE1** | Cards, exact combos, 169-class mapping, blocker logic | Exhaustive invariants: 52 / 1326 / 169 / 6-4-12; serialization round trip | PE0-B acceptance and card-convention approval |
 | **PE2** | Evaluator | 5-card exhaustive counts, 5–7-card comparison, independent evaluator differential checks | PE1 |
 | **PE3** | Equity | Exact HU fixed-combo showdown, blocker-conditioned ranges, accuracy/perf evidence | PE2 |
 | **PE4** | HU push/fold game + utilities | Legal trees, perfect information boundaries, fold/jam/call payoff proofs | PE1–3 |
@@ -27,18 +28,25 @@ Codex implements only one approved, bounded task at a time. Each task: design/as
 
 **Scope protection:** PE7–PE9 are conditional. Finishing PE6 does not demonstrate that an 8-max 10bb game converges cheaply or that outputs can be marketed as GTO. The 40bb RFI/postflop continuation research stays paused unless product priorities change.
 
-## PE0 — Repo foundation & architecture audit
+## PE0-D — Architecture and Design Validation
 
-**Tasks**
-- PE0.1: Inspect actual new repo; record Git status and docs. Do not recreate/delete any existing files.
-- PE0.2: If available via an explicitly supplied sibling path, read-only audit PokerCoachApp A1/HandLedger, A2 strategy contract and A3 reference approval specifications. If unavailable, record dependency; do not invent interfaces.
-- PE0.3: Resolve minimum Rust workspace structure (one crate vs a few crates), edition/MSRV and build profile; create reproducible local dev commands.
-- PE0.4: Add tests, lint/format and simple CI only after architecture approval.
-- PE0.5: Produce ADR proposals and PE1 task specification.
+**Status:** completed by Codex, awaiting final product-owner approval. No Rust implementation.
+
+**Scope:** documentation audit, mathematical specification review, architecture decision proposals, PokerCoachApp contract inspection, and implementation plans. The [PE0-D report](../reviews/pe0-d-design-validation.md) records the proposed one-root-crate architecture and defined HU game/accounting and card conventions; product-owner approval remains pending.
+
+**Gate:** final product-owner approval of PE0-D. Completion does not authorize PE0-B.
+
+## PE0-B — Rust Repository Foundation
+
+**Status:** not started; separate authorization required. Detailed tasks: [`pe0-b-bootstrap-plan.md`](pe0-b-bootstrap-plan.md).
+
+**Scope:** one root Cargo library, pinned Rust toolchain, lockfile, smoke tests, formatting/linting, and GitHub Actions CI. No poker mathematical logic.
 
 **Gate:** workspace builds, tests, lints and formats in CI; no poker strategy or solver code. CI should use pinned Rust toolchain and locked dependencies when applicable. Document actual commands/results.
 
-## PE1 — Poker core
+## PE1 — Cards and Combinations
+
+**Status:** not started. Depends on PE0-B acceptance and approved card representation. Detailed tasks: [`pe1-cards-combinations-plan.md`](pe1-cards-combinations-plan.md).
 
 - PE1.1 stable card IDs/ranks/suits and parsing/formatting.
 - PE1.2 52-card deck mask and duplicate-card rejection.
@@ -118,16 +126,16 @@ For routine slices:
 
 **No estimate is a commitment.** The S0 research's multiweek timelines are indicative and depend on correctness, performance and available reviewer expertise. Never skip validation to hit a calendar date.
 
-## First proposed implementation authorization
+## Next implementation authorization
 
-After draft docs are reviewed and accepted, approve **PE0 only**, scoped to repository inspection, minimal tooling and PE1 technical design. Do **not** authorize PE1 poker code, PE5 CFR, or A3 datasets through a generic “bootstrap” approval.
+After final product-owner approval of PE0-D, **PE0-B — Rust Repository Foundation** requires separate authorization. Its scope is the Cargo library and tooling above; PE1 poker code, PE5 CFR, and A3 datasets require their own phase gates.
 
 
 ## v0.2 implementation preflight and stop/go checks
 
-**PE0-D — read-only design pass (first authorization only):** inspect repository/documents, inspect real PokerCoachApp A1/A2/A3 interfaces (when accessible), approve game definition and private-deal chance law, design the normal-form oracle, set local compute budget, propose ADRs and a minimal Rust structure. **Do not install dependencies or implement poker math.**
+**PE0-D — Architecture and Design Validation:** completed by Codex, awaiting final product-owner approval; scope and evidence are recorded above and in the PE0-D report. No Rust implementation.
 
-**PE0-B — separate toolchain/bootstrap authorization:** after owner approves the minimum architecture/ADRs, create minimal workspace, pinned toolchain and CI/test/format/lint checks. Do not implement PE1 content. This resolves the prior circular 'architecture before PE0 / architecture during PE0' wording.
+**PE0-B — Rust Repository Foundation:** not started; after PE0-D approval and separate authorization, create the root Cargo library, pinned toolchain, lockfile, smoke tests and CI/test/format/lint checks. No poker mathematical logic.
 
 **PE3-B — performance spike before full cache:** measure representative exact HU pair-evaluation throughput, memory and artifact size; estimate total precomputation cost and choose selective caching, suitable symmetry/abstraction with proof, or accuracy-bounded sampling. Define an explicit stop condition on developer laptop. No unbounded pairwise board enumeration.
 

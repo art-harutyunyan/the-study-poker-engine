@@ -38,11 +38,11 @@ PRD / mathematical spec / tests / review evidence.
 
 | Proposed ID | Decision | Approval stage |
 |---|---|---|
-| ADR-0001 | Rust workspace structure, language/toolchain and deterministic run settings | PE0 |
-| ADR-0002 | Card IDs, suit/rank representation, mask and 169-class order | PE1 |
+| ADR-0001 | One-root-crate structure, language/toolchain and deterministic run settings | PE0-D approval before PE0-B |
+| ADR-0002 | Defined PE0-D card IDs, suit/rank representation, mask and 169-class order; approval pending | Before PE1, after PE0-B acceptance |
 | ADR-0003 | Hand evaluator choice: independent implementation vs permissive dependency | PE2 |
 | ADR-0004 | Equity semantics, exact enumeration/cache vs sampled methods | PE3 |
-| ADR-0005 | HU push/fold configuration, chip units, payoff and game-state identity | PE4 |
+| ADR-0005 | Defined and reviewed HU push/fold configuration, chip units, payoff and game-state identity; approval pending | PE0-D approval; ADR before PE4 |
 | ADR-0006 | CFR traversal, regret timing, chance/own-reach weighting, average policy | PE5 |
 | ADR-0007 | Independent best response, exploitability convention and exit threshold | PE6 |
 | ADR-0008 | Multi-player verification and supported-model claims | PE7 |
@@ -69,4 +69,4 @@ Before the relevant implementation stage, also explicitly decide and record:
 - `Research evidence retention`: durable configurations, logs/evidence, artifact hashes and legal/provenance separation (PE0-D).
 - `Product applicability / A3 source contract`: precise eight-handed scenario reach and typed noncoverage, full node/size/matrix/provenance/limitation mappings (PE0-D discovery; PE7–PE9 approvals).
 
-PE0-D is **read-only**; PE0-B is a **separately approved** bootstrap, and no accepted ADR is inferred merely from placement in this index.
+PE0-D is **design and read-only source inspection**, with documentation corrections allowed; PE0-B is a **separately approved** bootstrap, and no accepted ADR is inferred merely from placement in this index. The proposed game and card conventions, decision timing, and deferred choices are summarized in [`../reviews/pe0-d-design-validation.md`](../reviews/pe0-d-design-validation.md); they are not Accepted ADRs.
