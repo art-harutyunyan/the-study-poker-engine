@@ -23,6 +23,54 @@ const SUITS: [Suit; 4] = [Suit::Clubs, Suit::Diamonds, Suit::Hearts, Suit::Spade
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub struct Card(u8);
 
+/// A set of unique cards, using only bits 0..=51 of a private mask.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct DeckMask(u64);
+
+impl DeckMask {
+    /// Build a set, rejecting the first repeated card in input order.
+    pub fn from_cards(cards: &[Card]) -> Result<Self, CardError> {
+        let mut bits = 0;
+        for &card in cards {
+            let bit = card.mask();
+            if bits & bit != 0 {
+                return Err(CardError::DuplicateCard(card));
+            }
+            bits |= bit;
+        }
+        Ok(Self(bits))
+    }
+
+    /// Check membership without allocating.
+    pub fn contains(self, card: Card) -> bool {
+        self.0 & card.mask() != 0
+    }
+
+    /// Return the number of unique cards.
+    pub fn len(self) -> u32 {
+        self.0.count_ones()
+    }
+
+    /// Return whether the set contains no cards.
+    pub fn is_empty(self) -> bool {
+        self.0 == 0
+    }
+
+    /// Iterate a snapshot in ascending card-ID order without allocating.
+    pub fn iter(self) -> impl Iterator<Item = Card> {
+        let mut remaining = self.0;
+        std::iter::from_fn(move || {
+            if remaining == 0 {
+                return None;
+            }
+            // Only validated Cards can set bits, so this ID is in 0..=51.
+            let id = remaining.trailing_zeros() as u8;
+            remaining &= remaining - 1;
+            Some(Card(id))
+        })
+    }
+}
+
 /// Poker ranks in ascending order; enum discriminants are not a wire format.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum Rank {
@@ -50,9 +98,10 @@ pub enum Suit {
     Spades,
 }
 
-/// Invalid input at the card-construction boundary.
+/// Invalid card input, including repeated cards when constructing a set.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum CardError {
+    DuplicateCard(Card),
     InvalidId(u8),
     InvalidFormat,
     InvalidRank(char),
@@ -119,6 +168,7 @@ impl fmt::Display for Card {
 impl fmt::Display for CardError {
     fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
+            Self::DuplicateCard(card) => write!(formatter, "duplicate card {card}"),
             Self::InvalidId(id) => write!(formatter, "card ID {id} is outside 0..=51"),
             Self::InvalidFormat => {
                 formatter.write_str("card text must contain exactly two ASCII characters")

@@ -1,6 +1,6 @@
 use std::collections::{HashMap, HashSet, hash_map::DefaultHasher};
 use std::hash::{Hash, Hasher};
-use study_poker_engine::cards::{Card, CardError, Rank, Suit};
+use study_poker_engine::cards::{Card, CardError, DeckMask, Rank, Suit};
 
 // Literal test fixtures implement the approved formula without production helpers.
 const RANKS: [(u8, Rank); 13] = [
@@ -197,4 +197,143 @@ fn errors_describe_invalid_input_and_implement_standard_error() {
         let standard_error: &dyn std::error::Error = &error;
         assert!(!standard_error.to_string().is_empty());
     }
+}
+
+#[test]
+fn empty_deck_mask_has_no_members() {
+    let mask = DeckMask::from_cards(&[]).unwrap();
+    assert_eq!(mask.len(), 0);
+    assert!(mask.is_empty());
+    assert_eq!(mask.iter().next(), None);
+    for id in 0..52 {
+        assert!(!mask.contains(Card::try_from_id(id).unwrap()));
+    }
+}
+
+#[test]
+fn every_singleton_contains_exactly_its_card() {
+    for id in 0..52 {
+        let card = Card::try_from_id(id).unwrap();
+        let mask = DeckMask::from_cards(&[card]).unwrap();
+        assert_eq!(mask.len(), 1);
+        assert!(!mask.is_empty());
+        assert_eq!(mask.iter().collect::<Vec<_>>(), [card]);
+        for candidate in 0..52 {
+            assert_eq!(
+                mask.contains(Card::try_from_id(candidate).unwrap()),
+                candidate == id
+            );
+        }
+    }
+}
+
+#[test]
+fn unsorted_cards_iterate_in_ascending_id_order_without_consuming_mask() {
+    let cards = [51, 0, 45, 17].map(|id| Card::try_from_id(id).unwrap());
+    let mask = DeckMask::from_cards(&cards).unwrap();
+    assert_eq!(mask.len(), 4);
+    let expected = [0, 17, 45, 51];
+    for _ in 0..2 {
+        assert_eq!(mask.iter().map(Card::id).collect::<Vec<_>>(), expected);
+    }
+    for id in 0..52 {
+        assert_eq!(
+            mask.contains(Card::try_from_id(id).unwrap()),
+            expected.contains(&id)
+        );
+    }
+    assert_eq!(mask.len(), 4);
+}
+
+#[test]
+fn full_deck_contains_and_iterates_all_52_cards() {
+    let cards: Vec<_> = (0..52)
+        .rev()
+        .map(|id| Card::try_from_id(id).unwrap())
+        .collect();
+    let mask = DeckMask::from_cards(&cards).unwrap();
+    assert_eq!(mask.len(), 52);
+    for &card in &cards {
+        assert!(mask.contains(card));
+    }
+    assert_eq!(
+        mask.iter().map(Card::id).collect::<Vec<_>>(),
+        (0..52).collect::<Vec<_>>()
+    );
+}
+
+#[test]
+fn adjacent_duplicate_identifies_the_card_and_describes_the_error() {
+    let ace = Card::parse("As").unwrap();
+    let error = DeckMask::from_cards(&[ace, ace]).unwrap_err();
+    assert_eq!(error, CardError::DuplicateCard(ace));
+    let standard_error: &dyn std::error::Error = &error;
+    assert!(standard_error.to_string().contains("duplicate"));
+    assert!(standard_error.to_string().contains("As"));
+}
+
+#[test]
+fn nonadjacent_duplicate_is_rejected() {
+    let cards = ["As", "Kd", "2c", "As"].map(|text| Card::parse(text).unwrap());
+    assert_eq!(
+        DeckMask::from_cards(&cards),
+        Err(CardError::DuplicateCard(cards[0]))
+    );
+}
+
+#[test]
+fn duplicate_identity_is_independent_of_card_construction_path() {
+    let from_id = Card::try_from_id(51).unwrap();
+    let from_text = Card::parse("As").unwrap();
+    assert_eq!(
+        DeckMask::from_cards(&[from_id, from_text]),
+        Err(CardError::DuplicateCard(from_id))
+    );
+}
+
+#[test]
+fn deck_mask_is_independent_of_input_order() {
+    let expected = [0, 17, 45, 51];
+    let cards = expected.map(|id| Card::try_from_id(id).unwrap());
+    let canonical = DeckMask::from_cards(&cards).unwrap();
+    for order in [[51, 45, 17, 0], [17, 51, 0, 45], [45, 0, 51, 17]] {
+        let permutation = order.map(|id| Card::try_from_id(id).unwrap());
+        let mask = DeckMask::from_cards(&permutation).unwrap();
+        assert_eq!(mask, canonical);
+        assert_eq!(mask.iter().map(Card::id).collect::<Vec<_>>(), expected);
+    }
+}
+
+#[test]
+fn every_distinct_unordered_pair_has_exact_membership_and_ascending_iteration() {
+    let mut pairs = 0;
+    for low in 0..52 {
+        for high in low + 1..52 {
+            let first = Card::try_from_id(low).unwrap();
+            let second = Card::try_from_id(high).unwrap();
+            let mask = DeckMask::from_cards(&[first, second]).unwrap();
+            assert_eq!(mask.len(), 2);
+            assert_eq!(mask.iter().collect::<Vec<_>>(), [first, second]);
+            assert_eq!(mask, DeckMask::from_cards(&[second, first]).unwrap());
+            for id in 0..52 {
+                assert_eq!(
+                    mask.contains(Card::try_from_id(id).unwrap()),
+                    id == low || id == high
+                );
+            }
+            pairs += 1;
+        }
+    }
+    assert_eq!(pairs, 1326);
+}
+
+#[test]
+fn duplicate_after_a_full_deck_is_rejected() {
+    let mut cards: Vec<_> = (0..52).map(|id| Card::try_from_id(id).unwrap()).collect();
+    let ace = Card::parse("As").unwrap();
+    cards.push(ace);
+    assert_eq!(
+        DeckMask::from_cards(&cards),
+        Err(CardError::DuplicateCard(ace))
+    );
 }
