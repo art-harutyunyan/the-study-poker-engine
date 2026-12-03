@@ -156,7 +156,7 @@ For multiway, do not carry this HU equilibrium guarantee or scalar exploitabilit
 
 ## 11. Unresolved gates
 
-This document is a **specification draft**, not a claim that all algorithms are fully instantiated. PE0/PE4/PE5 design review must resolve: exact card IDs, class ordering, chance-tree implementation and normalization, evaluator source, equity precomputation resource budget, odd-chip rules when needed, regret update style, averaging, independent BR architecture, numerical thresholds and reference schema. No A3 production promotion follows automatically from passing these tests.
+This document is a **specification draft**, not a claim that all algorithms are fully instantiated. PE0-D has defined and proposed the card IDs and class ordering in §2 and specified and reviewed the initial HU game/accounting convention in §§1 and 5; product-owner approval remains pending. The remaining phase gates cover chance-tree implementation and normalization checks, evaluator source, equity precomputation resource budget, future odd-chip rules when needed, approval and verification of regret/update and averaging conventions, independent BR architecture, numerical thresholds and reference schema. No A3 production promotion follows automatically from passing these tests.
 
 
 ## 12. v0.2 formal chance and independent normal-form verification contract

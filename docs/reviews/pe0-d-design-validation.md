@@ -76,7 +76,7 @@ Independent evidence means a derivation or implementation that does **not** call
 | B | Versioned research schema and cross-repo golden adapter | Exact app contract may evolve; pin when reference target known | PE8 |
 | C | Three-to-eight-player abstractions and postflop/40bb continuation | Defer until HU review plus corpus coverage and separate research design | Before PE7 or later |
 
-No ADR is marked Accepted by this report. A proposed ADR is warranted for the initial game/accounting/chance law if the owner approves it; the decision index remains an inventory until then. Existing architecture's four-crate diagram is a conceptual extension path; PE0-B uses the one-crate recommendation here. The PRD's product vision and conditional PE7–PE9 path remain unchanged. No numeric compute cap, solver quality threshold, evaluator license, or first 8-handed target is invented by this design.
+No ADR is marked Accepted by this report. A proposed ADR is warranted for the initial game/accounting/chance law if the owner approves it; the decision index remains an inventory until then. The architecture diagram shows the proposed one-root-crate PE0-B baseline; later crate splits require measured justification. The PRD's product vision and conditional PE7–PE9 path remain unchanged. No numeric compute cap, solver quality threshold, evaluator license, or first 8-handed target is invented by this design.
 
 ## 8. Readiness, remaining blockers and files
 

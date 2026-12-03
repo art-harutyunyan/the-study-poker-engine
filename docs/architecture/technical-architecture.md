@@ -25,31 +25,24 @@ PokerCoachApp (TypeScript)
 
 **Non-goal:** moving PokerCoachApp's GG hand-history parser, replay logic or `HandLedger` into this repository. The ledger is an observed-hand reconstruction component; the engine models counterfactual games. Reuse *behavioral test vectors and explicit rules*, not a presumed shared runtime dependency.
 
-## 2. Recommended repository layout (logical, not required crates)
+## 2. Proposed PE0-B repository layout
 
-**PE0-D proposal for PE0-B:** start with one root `study-poker-engine` library crate, no external dependencies and no CLI until a reproducible experiment needs it. The multi-crate sketch below is an optional later decomposition, not a bootstrap instruction. The exact PE0-B and PE1 file ownership is in the focused plans under `docs/plans/`.
+**PE0-D proposal for PE0-B:** start with one root `study-poker-engine` library crate, no external dependencies and no CLI until a reproducible experiment needs it. The conceptual target below will be created incrementally during separately authorized PE0-B work. The exact PE0-B and PE1 file ownership is in the focused plans under `docs/plans/`.
 
 ```text
-Cargo.toml                       # PE0 only, after approval
-Cargo.lock
-README.md
-.github/workflows/ci.yml
-crates/
-  poker-core/                    # cards, combos, classes, masks
-  poker-math/                    # evaluator, equity; may be one crate initially
-  pushfold/                      # state, payoffs, CFR, best-response
-  research-cli/                  # reproducible runs/exports
-configs/                         # versioned research-only configurations
-docs/
-  PRD/poker-engine-prd.md         # existing file: preserve its current location
-  architecture/technical-architecture.md
-  specifications/mathematical-specification.md
-  plans/implementation-roadmap.md
-  decisions/README.md
-research/                        # no production runtime integration
+the-study-poker-engine/
+├── Cargo.toml
+├── Cargo.lock
+├── rust-toolchain.toml
+├── src/
+│   └── lib.rs
+├── .github/
+│   └── workflows/
+│       └── ci.yml
+└── docs/
 ```
 
-**Do not scaffold every directory/crate prematurely.** The logical components remain modules until a measured build, dependency or reuse need justifies a crate boundary.
+Cards and combinations, evaluator, equity, game/accounting, solver, independent verification, and reference export begin as modules within the root crate when their implementation phases require them. Multiple crates may be introduced later only when measured build, dependency or reuse needs justify the change.
 
 ## 3. Ownership and interface boundaries
 
@@ -120,12 +113,16 @@ Two deliberately distinct formats:
 
 A future adapter must verify exact unit and label mappings (e.g. chip additions vs raise-to-chips, SB/BTN vs position names), history/node identity, ante structure, stack profile, frequency normalization, incomplete/low-reach conditions and scope exclusions.
 
-## 10. Decisions deliberately left open
+## 10. Defined proposals and remaining decisions
 
-1. Exact Rust module/crate layout and CLI shape.
+The initial HU game/accounting convention in mathematical §§1 and 5 is **defined and reviewed, pending product-owner approval**. Card representation in mathematical §2 is **defined and proposed, pending product-owner approval**: ID `4 * rank_index + suit_index`, ranks `2..A`, suits `c,d,h,s`, ascending card-ID pairs, and the specified canonical 169-class order. These conventions require approval, not another design investigation; neither is an Accepted ADR.
+
+The remaining decisions are:
+
+1. Root-crate proposal approval; later module details and CLI shape when needed.
 2. Self-written versus permissively licensed hand evaluator; legal/provenance check.
 3. Which exact equity precomputation/cache architecture fits available laptop compute.
-4. Choice of card encoding and stable serialization.
+4. Versioning of future artifact serialization beyond the defined card convention.
 5. Regret/strategy numeric representation and deterministic reduction order.
 6. Best-response implementation independence and numerical thresholds.
 7. First game stack range and resource budget; always support explicit config.
