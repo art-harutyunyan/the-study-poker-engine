@@ -14,8 +14,8 @@ Codex implements only one approved, bounded task at a time. Each task: design/as
 
 | Phase | Focus | Exit evidence | Dependency |
 |---|---|---|---|
-| **PE0** | Repo audit, workspace foundation, decision inventory | Minimal Rust workspace, CI/test commands, baseline architecture approved | PRD review |
-| **PE1** | Cards, exact combos, 169-class mapping, blocker logic | Exhaustive invariants: 52 / 1326 / 169 / 6-4-12; serialization round trip | PE0 |
+| **PE0-D / PE0-B** | Design audit, then separately authorized Rust foundation | Reviewed design; then minimal Rust workspace, CI/test commands | PE0-D review and separate PE0-B approval |
+| **PE1** | Cards, exact combos, 169-class mapping, blocker logic | Exhaustive invariants: 52 / 1326 / 169 / 6-4-12; serialization round trip | PE0-B acceptance and card-convention approval |
 | **PE2** | Evaluator | 5-card exhaustive counts, 5–7-card comparison, independent evaluator differential checks | PE1 |
 | **PE3** | Equity | Exact HU fixed-combo showdown, blocker-conditioned ranges, accuracy/perf evidence | PE2 |
 | **PE4** | HU push/fold game + utilities | Legal trees, perfect information boundaries, fold/jam/call payoff proofs | PE1–3 |
@@ -28,6 +28,8 @@ Codex implements only one approved, bounded task at a time. Each task: design/as
 **Scope protection:** PE7–PE9 are conditional. Finishing PE6 does not demonstrate that an 8-max 10bb game converges cheaply or that outputs can be marketed as GTO. The 40bb RFI/postflop continuation research stays paused unless product priorities change.
 
 ## PE0 — Repo foundation & architecture audit
+
+PE0-D is documentation/design only and stops at review. PE0-B is the separately authorized Rust skeleton in [`pe0-b-bootstrap-plan.md`](pe0-b-bootstrap-plan.md). PE1 is broken down in [`pe1-cards-combinations-plan.md`](pe1-cards-combinations-plan.md). The [PE0-D report](../reviews/pe0-d-design-validation.md) proposes the one-crate bootstrap and exact initial game; proposals are not approvals.
 
 **Tasks**
 - PE0.1: Inspect actual new repo; record Git status and docs. Do not recreate/delete any existing files.
@@ -125,7 +127,7 @@ After draft docs are reviewed and accepted, approve **PE0 only**, scoped to repo
 
 ## v0.2 implementation preflight and stop/go checks
 
-**PE0-D — read-only design pass (first authorization only):** inspect repository/documents, inspect real PokerCoachApp A1/A2/A3 interfaces (when accessible), approve game definition and private-deal chance law, design the normal-form oracle, set local compute budget, propose ADRs and a minimal Rust structure. **Do not install dependencies or implement poker math.**
+**PE0-D — design and read-only source inspection (first authorization only):** inspect repository/documents and real PokerCoachApp A1/A2/A3 interfaces (when accessible), propose game definition and private-deal chance law, design the normal-form oracle, propose a local compute budget, ADRs and a minimal Rust structure. Documentation corrections are allowed. **Do not install dependencies or implement poker math.**
 
 **PE0-B — separate toolchain/bootstrap authorization:** after owner approves the minimum architecture/ADRs, create minimal workspace, pinned toolchain and CI/test/format/lint checks. Do not implement PE1 content. This resolves the prior circular 'architecture before PE0 / architecture during PE0' wording.
 

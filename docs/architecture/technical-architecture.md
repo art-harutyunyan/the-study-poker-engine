@@ -27,6 +27,8 @@ PokerCoachApp (TypeScript)
 
 ## 2. Recommended repository layout (logical, not required crates)
 
+**PE0-D proposal for PE0-B:** start with one root `study-poker-engine` library crate, no external dependencies and no CLI until a reproducible experiment needs it. The multi-crate sketch below is an optional later decomposition, not a bootstrap instruction. The exact PE0-B and PE1 file ownership is in the focused plans under `docs/plans/`.
+
 ```text
 Cargo.toml                       # PE0 only, after approval
 Cargo.lock
@@ -47,7 +49,7 @@ docs/
 research/                        # no production runtime integration
 ```
 
-**Do not scaffold every directory/crate prematurely.** PE0 must inspect the actual repository and choose the smallest initial workspace. `poker-math` or `pushfold` can remain modules until justified by test/build boundaries.
+**Do not scaffold every directory/crate prematurely.** The logical components remain modules until a measured build, dependency or reuse need justifies a crate boundary.
 
 ## 3. Ownership and interface boundaries
 
@@ -64,7 +66,7 @@ research/                        # no production runtime integration
 
 ## 4. Model boundary and scope
 
-**First supported game:** two seats (SB/BTN acts first, BB acts second if facing a shove), no rake, no ante, known equal integer-chip starting stacks, blinds 0.5bb and 1bb expressed in one chosen integer chip denomination; SB can fold or shove and BB can fold or call. No non-all-in continuation, no side pots in the initial equal-stack model.
+**First supported game:** two seats (SB/BTN acts first, BB acts second if facing a shove), no rake, no ante, known equal integer-chip pre-hand starting stacks `S>b_b>b_s>0`, with blinds `b_s` and `b_b` in one-chip denominations; SB can fold or shove and BB can fold or call. The common 0.5bb/1bb structure is an example, not an additional constraint. No non-all-in continuation or side pots in the initial equal-stack model. The exact return, pot and tie rules are in mathematical §5.
 
 An explicit game configuration identifies rules, stacks/blinds, actions, utility convention, evaluator/equity version, solver and numeric settings. Unsupported configurations must fail closed with typed errors, not be coerced into the closest supported tree.
 

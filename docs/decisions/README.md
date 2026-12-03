@@ -69,4 +69,4 @@ Before the relevant implementation stage, also explicitly decide and record:
 - `Research evidence retention`: durable configurations, logs/evidence, artifact hashes and legal/provenance separation (PE0-D).
 - `Product applicability / A3 source contract`: precise eight-handed scenario reach and typed noncoverage, full node/size/matrix/provenance/limitation mappings (PE0-D discovery; PE7–PE9 approvals).
 
-PE0-D is **read-only**; PE0-B is a **separately approved** bootstrap, and no accepted ADR is inferred merely from placement in this index.
+PE0-D is **design and read-only source inspection**, with documentation corrections allowed; PE0-B is a **separately approved** bootstrap, and no accepted ADR is inferred merely from placement in this index. The proposed game and card conventions, decision timing, and deferred choices are summarized in [`../reviews/pe0-d-design-validation.md`](../reviews/pe0-d-design-validation.md); they are not Accepted ADRs.
