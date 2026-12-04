@@ -308,6 +308,7 @@ const BUILD_INPUTS: &[(&str, &[u8])] = &[
     ("src/combos.rs", include_bytes!("../../src/combos.rs")),
     ("src/evaluator.rs", include_bytes!("../../src/evaluator.rs")),
     ("src/equity.rs", include_bytes!("../../src/equity.rs")),
+    ("src/ranges.rs", include_bytes!("../../src/ranges.rs")),
     (
         "tests/equity_supervised.rs",
         include_bytes!("../equity_supervised.rs"),
@@ -425,6 +426,20 @@ impl std::fmt::Debug for Report {
 }
 
 fn run(fixture: &str, source: Option<&str>) -> Report {
+    let candidate = match fixture {
+        "guard-b" => super::Candidate::B,
+        "guard-c" => super::Candidate::C,
+        _ => super::Candidate::A,
+    };
+    run_selected(fixture, source, candidate, true)
+}
+
+fn run_selected(
+    fixture: &str,
+    source: Option<&str>,
+    candidate: super::Candidate,
+    legacy: bool,
+) -> Report {
     let full = fixture == "full";
     let (cooperative_ms, hard_ms, mut memory_limit, log_limit) = if full {
         (115000_u64, 120000_u64, 512 * 1024 * 1024, 1024 * 1024)
@@ -456,7 +471,9 @@ fn run(fixture: &str, source: Option<&str>) -> Report {
     let mut command = Command::new(executable);
     command
         .args([
-            if full || fixture == "guard" {
+            if (full && !legacy) || matches!(fixture, "guard-b" | "guard-c") {
+                "pe3_exact_candidate"
+            } else if full || fixture == "guard" {
                 "pe3_exact_acad_ahas"
             } else {
                 "pe3_supervised_smoke"
@@ -473,16 +490,17 @@ fn run(fixture: &str, source: Option<&str>) -> Report {
         .env("PE3_MODE", if full { "full" } else { "smoke" })
         .env("PE3_FIXTURE", fixture)
         .env("PE3_NONCE", &nonce)
-        .env("PE3_PAIR", super::PAIR)
+        .env("PE3_PAIR", candidate.pair())
         .env("PE3_SUPERVISOR_PID", std::process::id().to_string())
         .env("PE3_COOP_MS", cooperative_ms.to_string())
         .env("PE3_HARD_MS", hard_ms.to_string())
         .env("PE3_MEMORY_BYTES", memory_limit.to_string())
         .env("PE3_LOG_BYTES", log_limit.to_string())
         .env("PE3_TOOLCHAIN", "1.100.1")
-        .env("PE3_SOURCE_SHA", source.unwrap_or(""));
+        .env("PE3_SOURCE_SHA", source.unwrap_or(""))
+        .env("PE3_REVIEWED_SHA", source.unwrap_or(""));
     if full {
-        command.env("PE3_AUTHORIZATION", super::AUTHORIZATION);
+        command.env("PE3_AUTHORIZATION", candidate.authorization());
     } else {
         command.env_remove("PE3_AUTHORIZATION");
     }
@@ -690,6 +708,8 @@ pub fn smoke() {
         "expired",
         "deadline",
         "guard",
+        "guard-b",
+        "guard-c",
     ] {
         let result = run(fixture, None);
         assert_eq!(result.fixture, fixture);
@@ -727,7 +747,7 @@ pub fn smoke() {
                 assert_eq!(result.outcome, "success");
                 assert!(result.ready);
             }
-            "guard" => {
+            "guard" | "guard-b" | "guard-c" => {
                 assert_ne!(result.exit_code, Some(0));
                 assert!(result.output.contains("authorization required"));
                 assert!(!result.ready);
@@ -1002,15 +1022,30 @@ fn successful_nonempty_status_still_rejects_untracked_failure_evidence() {
 }
 
 pub fn full() {
+    full_for(super::Candidate::A, true);
+}
+
+pub fn candidate_full(candidate: super::Candidate) {
+    full_for(candidate, false);
+}
+
+fn full_for(candidate: super::Candidate, legacy: bool) {
     let _single = SingleRun::acquire();
     super::require_release();
-    assert_eq!(super::setting("PE3_AUTHORIZATION"), super::AUTHORIZATION);
-    assert_eq!(super::setting("PE3_PAIR"), super::PAIR);
+    assert_eq!(
+        super::setting("PE3_AUTHORIZATION"),
+        candidate.authorization()
+    );
+    assert_eq!(super::setting("PE3_PAIR"), candidate.pair());
     let repo = env!("CARGO_MANIFEST_DIR");
     let git = |args: &[&str]| git_metadata(repo, args).unwrap_or_else(|error| panic!("{error}"));
     let sha = git(&["rev-parse", "HEAD"]);
     require_clean_status(&git(&["status", "--porcelain"]))
         .expect("full run requires reviewed clean source identity");
+    if !legacy {
+        reviewed_checkout(sha.trim(), &super::setting("PE3_REVIEWED_SHA"), "")
+            .expect("reviewed source SHA required");
+    }
     validate_snapshot(BUILD_INPUTS, |path| {
         std::fs::read(std::path::Path::new(repo).join(path))
     })
@@ -1024,8 +1059,8 @@ pub fn full() {
     );
     // Only the explicitly authorized parent sets this identity for the child.
     // Pass it via a parameter rather than changing the process-wide environment.
-    let result = run("full", Some(sha.trim()));
-    let verified = verification_line(&result.outcome, result.active_after_exit, &result.output);
+    let result = run_selected("full", Some(sha.trim()), candidate, legacy);
+    let verified = measurement_verification(candidate, sha.trim(), &result);
     let label = if verified.is_ok() {
         "PE3_RUN"
     } else {
@@ -1034,7 +1069,7 @@ pub fn full() {
     let report = format!(
         "{label} source={} pair={} build=release toolchain=1.100.1 {result:?}",
         sha.trim(),
-        super::PAIR
+        candidate.pair()
     );
     assert!(report.len() < 60 * 1024, "bounded parent metadata budget");
     println!("{report}");
@@ -1042,7 +1077,7 @@ pub fn full() {
     assert_eq!(result.active_after_exit, 0);
     println!(
         "{}",
-        verified.expect("complete exact result and Ac Ad / Ah As golden required")
+        verified.expect("complete candidate result, timing and applicable golden required")
     );
 }
 
@@ -1163,6 +1198,242 @@ fn verification_line(outcome: &str, active: u32, output: &str) -> Result<String,
             .find(|line| line.starts_with("PE3_RESULT "))
             .unwrap()
     ))
+}
+
+fn reviewed_checkout(actual: &str, expected: &str, status: &str) -> Result<(), &'static str> {
+    require_clean_status(status)?;
+    if actual.len() != 40 || !actual.bytes().all(|b| b.is_ascii_hexdigit()) || actual != expected {
+        return Err("reviewed source SHA required");
+    }
+    Ok(())
+}
+
+fn measurement_verification(
+    candidate: super::Candidate,
+    source: &str,
+    report: &Report,
+) -> Result<String, &'static str> {
+    if report.outcome != "success"
+        || report.exit_code != Some(0)
+        || report.active_after_exit != 0
+        || !report.reaped
+        || !report.ready
+        || report.forced
+        || !report.trigger.is_empty()
+        || report.attempts != 1
+        || report.fixture != "full"
+        || report.elapsed_ms > 120000
+        || report.max_sample_gap_ms > 250
+        || report.memory_limit != 536870912
+        || report.peak_working_set > 536870912
+        || report.log_limit != 1048576
+        || report.output_bytes.saturating_add(64 * 1024) > 1048576
+        || report.retained_bytes > 1048576 - 64 * 1024
+    {
+        return Err("unsuccessful process, limit violation or incomplete cleanup");
+    }
+    reviewed_checkout(source, source, "")?;
+    let lines: Vec<_> = report
+        .output
+        .lines()
+        .filter(|line| line.starts_with("PE3_MEASUREMENT "))
+        .collect();
+    if lines.len() != 1 {
+        return Err("exactly one measurement record required");
+    }
+    let fields: Vec<_> = lines[0].split_whitespace().collect();
+    if fields.len() != 5
+        || fields[1] != format!("candidate={}", candidate.id())
+        || fields[2] != format!("pair={}", candidate.pair().replace(' ', "_"))
+        || fields[3] != format!("source={source}")
+    {
+        return Err("measurement candidate, orientation or source mismatch");
+    }
+    let value = fields[4]
+        .strip_prefix("kernel_ns=")
+        .ok_or("kernel timing required")?;
+    if value.is_empty() || !value.bytes().all(|b| b.is_ascii_digit()) {
+        return Err("invalid kernel timing");
+    }
+    let ns = value.parse::<u128>().map_err(|_| "invalid kernel timing")?;
+    if ns == 0 || ns > 120_000_000_000 || ns >= (report.elapsed_ms + 1) * 1_000_000 {
+        return Err("kernel timing outside supervised window");
+    }
+    if candidate == super::Candidate::A {
+        // Preserve the existing A-specific golden and verified-result contract.
+        verification_line(&report.outcome, report.active_after_exit, &report.output)?;
+    } else {
+        validate_result(&report.output)?;
+    }
+    Ok(format!(
+        "PE3_VERIFIED {} {}",
+        report
+            .output
+            .lines()
+            .find(|line| line.starts_with("PE3_RESULT "))
+            .unwrap(),
+        lines[0]
+    ))
+}
+
+#[test]
+fn reviewed_checkout_rejects_wrong_identity_and_nonempty_status() {
+    let sha = "a".repeat(40);
+    assert_eq!(reviewed_checkout(&sha, &sha, ""), Ok(()));
+    assert!(reviewed_checkout(&sha, &"b".repeat(40), "").is_err());
+    assert!(reviewed_checkout(&sha, &sha, "?? evidence.md\n").is_err());
+    assert!(reviewed_checkout("bad", "bad", "").is_err());
+}
+
+fn synthetic_measurement(candidate: super::Candidate, record: &str) -> Report {
+    let source = "a".repeat(40);
+    Report {
+        fixture: "full".into(),
+        attempts: 1,
+        reaped: true,
+        elapsed_ms: 10,
+        max_sample_gap_ms: 1,
+        retained_bytes: 512,
+        log_limit: 1048576,
+        exit_code: Some(0),
+        outcome: "success".into(),
+        ready: true,
+        output: format!(
+            "{record}\n{}\n",
+            super::measurement_record(candidate, &source, 1_000_000)
+        ),
+        forced: false,
+        trigger: String::new(),
+        child_pid: 1,
+        peak_working_set: 1024,
+        output_bytes: 512,
+        cancellation_to_exit_ms: None,
+        active_after_exit: 0,
+        memory_limit: 536870912,
+        termination_to_exit_ms: None,
+    }
+}
+
+#[test]
+fn candidate_measurement_applies_only_a_golden_and_preserves_generic_counts() {
+    let sha = "a".repeat(40);
+    let symmetric = "PE3_RESULT W=600000 L=600000 T=512304 N=1712304 H2=1712304 V2=1712304 Hero=0.5 Villain=0.5";
+    let asymmetric = "PE3_RESULT W=1712304 L=0 T=0 N=1712304 H2=3424608 V2=0 Hero=1 Villain=0";
+    assert!(
+        measurement_verification(
+            super::Candidate::A,
+            &sha,
+            &synthetic_measurement(super::Candidate::A, symmetric)
+        )
+        .unwrap()
+        .starts_with("PE3_VERIFIED")
+    );
+    assert!(
+        measurement_verification(
+            super::Candidate::A,
+            &sha,
+            &synthetic_measurement(super::Candidate::A, asymmetric)
+        )
+        .is_err()
+    );
+    for candidate in [super::Candidate::B, super::Candidate::C] {
+        assert!(
+            measurement_verification(
+                candidate,
+                &sha,
+                &synthetic_measurement(candidate, asymmetric)
+            )
+            .is_ok()
+        );
+    }
+}
+
+#[test]
+fn small_nonzero_equities_roundtrip_through_the_actual_child_formatter() {
+    // Independent conserved fixture: one tie, all remaining boards lost.
+    // Fixed fractional precision cannot encode H2/(2*N) exactly enough.
+    let hero = 1.0 / 3_424_608.0;
+    let villain = 3_424_607.0 / 3_424_608.0;
+    let record = format!(
+        "PE3_RESULT W=0 L=1712303 T=1 N=1712304 H2=1 V2=3424607 Hero={} Villain={}",
+        super::result_equity(hero),
+        super::result_equity(villain)
+    );
+    for candidate in [super::Candidate::B, super::Candidate::C] {
+        assert!(
+            measurement_verification(
+                candidate,
+                &"a".repeat(40),
+                &synthetic_measurement(candidate, &record)
+            )
+            .is_ok(),
+            "{record}"
+        );
+    }
+    assert_eq!(super::result_equity(hero).parse::<f64>().unwrap(), hero);
+    assert_eq!(super::result_equity(0.5).parse::<f64>().unwrap(), 0.5);
+}
+
+#[test]
+fn measurement_identity_timing_and_duplicate_or_corrupt_results_fail_closed() {
+    let candidate = super::Candidate::B;
+    let sha = "a".repeat(40);
+    let record = "PE3_RESULT W=1712304 L=0 T=0 N=1712304 H2=3424608 V2=0 Hero=1 Villain=0";
+    let valid = synthetic_measurement(candidate, record);
+    assert!(measurement_verification(candidate, &sha, &valid).is_ok());
+    let measurement = super::measurement_record(candidate, &sha, 1_000_000);
+    for bad in [
+        valid.output.replace(&measurement, ""),
+        valid.output.replace("kernel_ns=1000000", "kernel_ns=-1"),
+        valid.output.replace("kernel_ns=1000000", "kernel_ns=NaN"),
+        valid.output.replace("kernel_ns=1000000", "kernel_ns=0"),
+        valid
+            .output
+            .replace("kernel_ns=1000000", "kernel_ns=120000000001"),
+        valid
+            .output
+            .replace("kernel_ns=1000000", "kernel_ns=11000000"),
+        valid.output.replace("candidate=B", "candidate=C"),
+        valid.output.replace("pair=As_Kh|Qc_Qd", "pair=Qc_Qd|As_Kh"),
+        valid.output.replace(&sha, &"b".repeat(40)),
+        format!("{}\n{measurement}", valid.output),
+        format!("{}\n{record}", valid.output),
+        valid.output.replace("N=1712304", "N=2"),
+        valid.output.replace("H2=3424608", "H2=1"),
+    ] {
+        let mut report = synthetic_measurement(candidate, record);
+        report.output = bad;
+        assert!(
+            measurement_verification(candidate, &sha, &report).is_err(),
+            "{}",
+            report.output
+        );
+    }
+}
+
+#[test]
+fn measurement_success_requires_clean_exit_limits_and_no_retry() {
+    let record = "PE3_RESULT W=1712304 L=0 T=0 N=1712304 H2=3424608 V2=0 Hero=1 Villain=0";
+    let c = super::Candidate::C;
+    let sha = "a".repeat(40);
+    for defect in 0..12 {
+        let mut r = synthetic_measurement(c, record);
+        match defect {
+            0 => r.exit_code = Some(101),
+            1 => r.active_after_exit = 1,
+            2 => r.reaped = false,
+            3 => r.trigger = "memory".into(),
+            4 => r.forced = true,
+            5 => r.attempts = 2,
+            6 => r.ready = false,
+            7 => r.max_sample_gap_ms = 251,
+            8 => r.peak_working_set = 536870913,
+            9 => r.output_bytes = 1048577,
+            10 => r.elapsed_ms = 120001,
+            _ => r.outcome = "failed".into(),
+        }
+        assert!(measurement_verification(c, &sha, &r).is_err());
+    }
 }
 
 #[test]

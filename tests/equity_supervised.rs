@@ -8,6 +8,228 @@ use std::time::{Duration, Instant};
 const PAIR: &str = "Ac Ad|Ah As";
 const AUTHORIZATION: &str = "EXECUTE-ONE-ACAD-AHAS";
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Candidate {
+    A,
+    B,
+    C,
+}
+
+impl Candidate {
+    fn parse(pair: &str) -> Result<Self, &'static str> {
+        match pair {
+            PAIR => Ok(Self::A),
+            "As Kh|Qc Qd" => Ok(Self::B),
+            "7c 6c|Ad Kh" => Ok(Self::C),
+            _ => Err("unsupported pair"),
+        }
+    }
+    fn pair(self) -> &'static str {
+        match self {
+            Self::A => PAIR,
+            Self::B => "As Kh|Qc Qd",
+            Self::C => "7c 6c|Ad Kh",
+        }
+    }
+    fn id(self) -> &'static str {
+        match self {
+            Self::A => "A",
+            Self::B => "B",
+            Self::C => "C",
+        }
+    }
+    fn authorization(self) -> &'static str {
+        match self {
+            Self::A => AUTHORIZATION,
+            Self::B => "EXECUTE-ONE-PE3-CANDIDATE-B",
+            Self::C => "EXECUTE-ONE-PE3-CANDIDATE-C",
+        }
+    }
+    fn cards(self) -> [&'static str; 4] {
+        match self {
+            Self::A => ["Ac", "Ad", "Ah", "As"],
+            Self::B => ["As", "Kh", "Qc", "Qd"],
+            Self::C => ["7c", "6c", "Ad", "Kh"],
+        }
+    }
+}
+
+fn validate_candidate_guard(
+    candidate: Candidate,
+    authorization: &str,
+    source: &str,
+    reviewed: &str,
+    release: bool,
+    windows: bool,
+    limits: [u64; 4],
+) -> Result<(), &'static str> {
+    if authorization != candidate.authorization() {
+        return Err("authorization required");
+    }
+    validate_full_guard(AUTHORIZATION, PAIR, release, windows, limits)?;
+    if source.len() != 40 || !source.bytes().all(|b| b.is_ascii_hexdigit()) || source != reviewed {
+        return Err("reviewed source SHA required");
+    }
+    Ok(())
+}
+
+fn measurement_record(candidate: Candidate, source: &str, kernel_ns: u128) -> String {
+    format!(
+        "PE3_MEASUREMENT candidate={} pair={} source={source} kernel_ns={kernel_ns}",
+        candidate.id(),
+        candidate.pair().replace(' ', "_")
+    )
+}
+
+fn result_equity(value: f64) -> String {
+    // Shortest decimal representation that parses to the same f64. Fixed
+    // fractional precision loses small values and breaks exact conversion checks.
+    value.to_string()
+}
+
+#[test]
+fn candidate_allowlist_is_exact_oriented_and_not_an_execution_grant() {
+    for (pair, expected) in [
+        (PAIR, Candidate::A),
+        ("As Kh|Qc Qd", Candidate::B),
+        ("7c 6c|Ad Kh", Candidate::C),
+    ] {
+        assert_eq!(Candidate::parse(pair), Ok(expected));
+        // Valid metadata still lacks permission to evaluate.
+        assert_eq!(
+            validate_candidate_guard(
+                expected,
+                "",
+                &"a".repeat(40),
+                &"a".repeat(40),
+                true,
+                true,
+                [115000, 120000, 536870912, 1048576]
+            ),
+            Err("authorization required")
+        );
+    }
+    for bad in [
+        "",
+        "A",
+        "Ah As|Ac Ad",
+        "Qc Qd|As Kh",
+        "Ad Kh|7c 6c",
+        "Ad Ac|Ah As",
+        "Ac Ad |Ah As",
+        "As Kh|Qc Qd ",
+        "As Kh|Qc Qd|7c 6c",
+    ] {
+        assert!(Candidate::parse(bad).is_err());
+    }
+}
+
+#[test]
+fn candidate_authorization_source_and_limits_fail_closed() {
+    let source = "a".repeat(40);
+    let guard = |c, a, s: &str, r: &str, release, windows, limits| {
+        validate_candidate_guard(c, a, s, r, release, windows, limits)
+    };
+    let limits = [115000, 120000, 536870912, 1048576];
+    for c in [Candidate::A, Candidate::B, Candidate::C] {
+        assert_eq!(
+            guard(c, c.authorization(), &source, &source, true, true, limits),
+            Ok(())
+        );
+        assert!(guard(c, c.authorization(), "bad", &source, true, true, limits).is_err());
+        assert!(
+            guard(
+                c,
+                c.authorization(),
+                &source,
+                &"b".repeat(40),
+                true,
+                true,
+                limits
+            )
+            .is_err()
+        );
+        assert!(guard(c, c.authorization(), &source, "", true, true, limits).is_err());
+        assert!(guard(c, c.authorization(), &source, &source, false, true, limits).is_err());
+        assert!(guard(c, c.authorization(), &source, &source, true, false, limits).is_err());
+        assert!(
+            guard(
+                c,
+                c.authorization(),
+                &source,
+                &source,
+                true,
+                true,
+                [116000, 120000, 536870912, 1048576]
+            )
+            .is_err()
+        );
+    }
+    assert!(
+        guard(
+            Candidate::B,
+            AUTHORIZATION,
+            &source,
+            &source,
+            true,
+            true,
+            limits
+        )
+        .is_err()
+    );
+    assert!(
+        guard(
+            Candidate::C,
+            Candidate::B.authorization(),
+            &source,
+            &source,
+            true,
+            true,
+            limits
+        )
+        .is_err()
+    );
+}
+
+#[test]
+fn candidate_card_mapping_and_exact_ignored_selection_are_bound_to_identity() {
+    for (candidate, ids) in [
+        (Candidate::A, [48, 49, 50, 51]),
+        (Candidate::B, [51, 46, 40, 41]),
+        (Candidate::C, [20, 16, 49, 46]),
+    ] {
+        assert_eq!(
+            candidate
+                .cards()
+                .map(|s| study_poker_engine::cards::Card::parse(s).unwrap().id()),
+            ids
+        );
+        let [h0, h1, v0, v1] = candidate.cards();
+        assert_eq!(format!("{h0} {h1}|{v0} {v1}"), candidate.pair());
+    }
+    for name in ["pe3_supervisor_candidate", "pe3_exact_candidate"] {
+        let args = |items: &[&str]| items.iter().map(|s| s.to_string()).collect::<Vec<_>>();
+        assert!(exact_selection(
+            &args(&[
+                name,
+                "--ignored",
+                "--exact",
+                "--nocapture",
+                "--test-threads=1"
+            ]),
+            name
+        ));
+        for bad in [
+            vec!["--ignored"],
+            vec![name, "--ignored"],
+            vec![name, "--ignored", "--exact", "another_test"],
+            vec![name, name, "--ignored", "--exact"],
+        ] {
+            assert!(!exact_selection(&args(&bad), name));
+        }
+    }
+}
+
 fn require_windows() {
     if !cfg!(windows) {
         panic!("Windows supervisor required");
@@ -86,6 +308,22 @@ fn pe3_supervisor_full() {
     assert_eq!(setting("PE3_PAIR"), PAIR, "unsupported pair");
     #[cfg(windows)]
     supervisor::full();
+}
+
+#[test]
+#[ignore = "FULL candidate supervisor: fresh candidate-specific execution approval required"]
+fn pe3_supervisor_candidate() {
+    require_exact_selection("pe3_supervisor_candidate");
+    require_windows();
+    require_release();
+    let candidate = Candidate::parse(&setting("PE3_PAIR")).expect("unsupported pair");
+    assert_eq!(
+        setting("PE3_AUTHORIZATION"),
+        candidate.authorization(),
+        "authorization required"
+    );
+    #[cfg(windows)]
+    supervisor::candidate_full(candidate);
 }
 
 fn validate_full_guard(
@@ -376,23 +614,66 @@ fn pe3_exact_acad_ahas() {
         "source identity required"
     );
     let bridge = connect();
+    execute_candidate(Candidate::A, &sha, bridge);
+}
+
+#[test]
+#[ignore = "FULL candidate child: only an authorized exact Windows supervisor entry may launch"]
+fn pe3_exact_candidate() {
+    require_exact_selection("pe3_exact_candidate");
+    let candidate = Candidate::parse(&setting("PE3_PAIR")).expect("unsupported pair");
+    // Configuration is not permission: fail before READY or kernel construction.
+    assert_eq!(
+        setting("PE3_AUTHORIZATION"),
+        candidate.authorization(),
+        "authorization required"
+    );
+    assert_eq!(setting("PE3_MODE"), "full", "full supervisor mode required");
+    let sha = setting("PE3_SOURCE_SHA");
+    validate_candidate_guard(
+        candidate,
+        &setting("PE3_AUTHORIZATION"),
+        &sha,
+        &setting("PE3_REVIEWED_SHA"),
+        !cfg!(debug_assertions),
+        cfg!(windows),
+        [
+            number("PE3_COOP_MS"),
+            number("PE3_HARD_MS"),
+            number("PE3_MEMORY_BYTES"),
+            number("PE3_LOG_BYTES"),
+        ],
+    )
+    .expect("candidate guard rejected");
+    assert_eq!(setting("PE3_TOOLCHAIN"), "1.100.1");
+    let bridge = connect();
+    execute_candidate(candidate, &sha, bridge);
+}
+
+fn execute_candidate(candidate: Candidate, sha: &str, bridge: Bridge) {
     use study_poker_engine::cards::Card;
     use study_poker_engine::combos::Combo;
     use study_poker_engine::equity::{EquityControl, EquityError, exact_equity};
-    let hero = Combo::new(Card::parse("Ac").unwrap(), Card::parse("Ad").unwrap()).unwrap();
-    let villain = Combo::new(Card::parse("Ah").unwrap(), Card::parse("As").unwrap()).unwrap();
+    let [h0, h1, v0, v1] = candidate.cards().map(|text| Card::parse(text).unwrap());
+    let hero = Combo::new(h0, h1).unwrap();
+    let villain = Combo::new(v0, v1).unwrap();
     let control = EquityControl::new(&bridge.cancelled, Instant::now() + bridge.remaining);
-    match exact_equity(hero, villain, &control) {
+    // Complete kernel call, not evaluator-only time. No per-board instrumentation.
+    let started = Instant::now();
+    let result = exact_equity(hero, villain, &control);
+    let kernel_ns = started.elapsed().as_nanos();
+    println!("{}", measurement_record(candidate, sha, kernel_ns));
+    match result {
         Ok(result) => println!(
-            "PE3_RESULT W={} L={} T={} N={} H2={} V2={} Hero={:.17} Villain={:.17}",
+            "PE3_RESULT W={} L={} T={} N={} H2={} V2={} Hero={} Villain={}",
             result.wins(),
             result.losses(),
             result.ties(),
             result.total_boards(),
             result.hero_twice_numerator(),
             result.villain_twice_numerator(),
-            result.hero_equity(),
-            result.villain_equity()
+            result_equity(result.hero_equity()),
+            result_equity(result.villain_equity())
         ),
         Err(EquityError::Cancelled { completed_boards }) => {
             println!(
