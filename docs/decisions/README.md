@@ -1,6 +1,6 @@
 # Architecture Decision Records (ADR) — Index
 
-**Status:** ADR-0001 and ADR-0002 Accepted; remaining entries are a proposed decision inventory. This index is not a substitute for individual approved ADRs.
+**Status:** ADR-0001, ADR-0002 and ADR-0003 Accepted; remaining entries are a proposed decision inventory. This index is not a substitute for individual approved ADRs.
 
 The team should record each consequential architectural, numerical or licensing decision using one short Markdown ADR. Approval belongs to the product owner after review, not to Codex or a passing test suite.
 
@@ -40,7 +40,7 @@ PRD / mathematical spec / tests / review evidence.
 |---|---|---|
 | [ADR-0001](ADR-0001-rust-foundation.md) | One root library crate, edition 2024, Rust 1.100.1 and locked dependencies | Accepted — explicit PE0-B Task 1 authorization, 2026-12-03 |
 | [ADR-0002](ADR-0002-card-representation.md) | Card IDs, strict text, masks and future combination/169-class order | Accepted — explicit PE1 Task 1 authorization, 2026-12-03; only card implementation authorized now |
-| ADR-0003 | Hand evaluator choice: independent implementation vs permissive dependency | PE2 |
+| [ADR-0003](ADR-0003-hand-evaluator.md) | Exact standard-library-only hand evaluator | Accepted — explicit PE2 Task 1 owner authorization, 2026-12-04 |
 | ADR-0004 | Equity semantics, exact enumeration/cache vs sampled methods | PE3 |
 | ADR-0005 | Defined and reviewed HU push/fold configuration, chip units, payoff and game-state identity; approval pending | PE0-D approval; ADR before PE4 |
 | ADR-0006 | CFR traversal, regret timing, chance/own-reach weighting, average policy | PE5 |
