@@ -1,0 +1,925 @@
+//! Windows-only, purpose-built supervisor; never linked into the library.
+use std::ffi::c_void;
+use std::io::{Read, Write};
+use std::os::windows::{io::AsRawHandle, process::CommandExt};
+use std::process::{Child, Command, Stdio};
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::{Arc, Condvar, Mutex};
+use std::thread;
+use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
+
+type Handle = *mut c_void;
+
+#[repr(C)]
+#[derive(Default)]
+struct BasicLimits {
+    process_time: i64,
+    job_time: i64,
+    flags: u32,
+    minimum: usize,
+    maximum: usize,
+    active: u32,
+    affinity: usize,
+    priority: u32,
+    scheduling: u32,
+}
+
+#[repr(C)]
+#[derive(Default)]
+struct ExtendedLimits {
+    basic: BasicLimits,
+    io: [u64; 6],
+    process_memory: usize,
+    job_memory: usize,
+    peak_process_memory: usize,
+    peak_job_memory: usize,
+}
+
+#[repr(C)]
+#[derive(Default)]
+struct MemoryCounters {
+    size: u32,
+    faults: u32,
+    values: [usize; 8],
+}
+
+#[repr(C)]
+#[derive(Default)]
+struct Accounting {
+    times: [i64; 4],
+    faults: u32,
+    total: u32,
+    active: u32,
+    terminated: u32,
+}
+
+#[link(name = "kernel32")]
+unsafe extern "system" {
+    fn CreateJobObjectW(attributes: Handle, name: *const u16) -> Handle;
+    fn SetInformationJobObject(job: Handle, class: i32, info: *const c_void, length: u32) -> i32;
+    fn AssignProcessToJobObject(job: Handle, process: Handle) -> i32;
+    fn QueryInformationJobObject(
+        job: Handle,
+        class: i32,
+        info: *mut c_void,
+        length: u32,
+        returned: *mut u32,
+    ) -> i32;
+    fn TerminateJobObject(job: Handle, code: u32) -> i32;
+    fn CloseHandle(handle: Handle) -> i32;
+    fn K32GetProcessMemoryInfo(process: Handle, counters: *mut MemoryCounters, size: u32) -> i32;
+    fn CreateMutexW(attributes: Handle, owner: i32, name: *const u16) -> Handle;
+    fn WaitForSingleObject(handle: Handle, milliseconds: u32) -> u32;
+    fn ReleaseMutex(handle: Handle) -> i32;
+    fn OpenJobObjectW(access: u32, inherit: i32, name: *const u16) -> Handle;
+    fn IsProcessInJob(process: Handle, job: Handle, member: *mut i32) -> i32;
+    fn GetCurrentProcess() -> Handle;
+}
+
+fn checked(value: i32) {
+    assert_ne!(
+        value,
+        0,
+        "Windows API failed: {}",
+        std::io::Error::last_os_error()
+    );
+}
+
+struct Job(Handle);
+// Windows job handles support concurrent queries/termination. Arc keeps the
+// handle alive until the timer and process owner have both finished with it.
+unsafe impl Send for Job {}
+unsafe impl Sync for Job {}
+
+impl Job {
+    fn new(nonce: &str) -> Self {
+        let name = job_name(nonce);
+        // SAFETY: default security, valid UTF-16 name; returned handle is owned.
+        let handle = unsafe { CreateJobObjectW(std::ptr::null_mut(), name.as_ptr()) };
+        assert!(!handle.is_null(), "CreateJobObject failed");
+        let job = Self(handle);
+        let mut limits = ExtendedLimits::default();
+        limits.basic.flags = 0x2000 | 0x8; // KILL_ON_JOB_CLOSE | ACTIVE_PROCESS
+        limits.basic.active = 1;
+        // SAFETY: initialized repr(C) structure and matching size/class.
+        checked(unsafe {
+            SetInformationJobObject(
+                handle,
+                9,
+                (&limits as *const ExtendedLimits).cast(),
+                std::mem::size_of_val(&limits) as u32,
+            )
+        });
+        job
+    }
+    fn assign(&self, child: &Child) {
+        // SAFETY: both handles remain owned/live for the duration of the call.
+        checked(unsafe { AssignProcessToJobObject(self.0, child.as_raw_handle()) });
+    }
+    fn active(&self) -> u32 {
+        let mut info = Accounting::default();
+        // SAFETY: writable initialized repr(C) structure with matching size.
+        checked(unsafe {
+            QueryInformationJobObject(
+                self.0,
+                1,
+                (&mut info as *mut Accounting).cast(),
+                std::mem::size_of_val(&info) as u32,
+                std::ptr::null_mut(),
+            )
+        });
+        info.active
+    }
+    fn terminate(&self) {
+        // SAFETY: Arc ownership keeps this job handle alive.
+        checked(unsafe { TerminateJobObject(self.0, 124) });
+    }
+}
+impl Drop for Job {
+    fn drop(&mut self) {
+        unsafe {
+            CloseHandle(self.0);
+        }
+    }
+}
+
+struct SingleRun(Handle);
+impl SingleRun {
+    fn acquire() -> Self {
+        let name: Vec<u16> = "Local\\TheStudyPe3EquitySupervisor\0"
+            .encode_utf16()
+            .collect();
+        // SAFETY: valid nul-terminated UTF-16 name, default security attributes.
+        let handle = unsafe { CreateMutexW(std::ptr::null_mut(), 0, name.as_ptr()) };
+        assert!(!handle.is_null(), "CreateMutex failed");
+        let result = Self(handle);
+        // SAFETY: owned mutex handle; zero wait rejects concurrency.
+        assert!(
+            matches!(unsafe { WaitForSingleObject(handle, 0) }, 0 | 128),
+            "another supervisor is active"
+        );
+        result
+    }
+}
+impl Drop for SingleRun {
+    fn drop(&mut self) {
+        unsafe {
+            ReleaseMutex(self.0);
+            CloseHandle(self.0);
+        }
+    }
+}
+
+struct OwnedChild {
+    child: Child,
+    job: Arc<Job>,
+}
+impl Drop for OwnedChild {
+    fn drop(&mut self) {
+        // Always terminate our job and reap our child, including during panic.
+        unsafe {
+            TerminateJobObject(self.job.0, 124);
+        }
+        let _ = self.child.kill();
+        let _ = self.child.wait();
+    }
+}
+
+struct Watchdog {
+    stop: Arc<(Mutex<bool>, Condvar)>,
+    fired: Arc<AtomicBool>,
+    fired_at: Arc<Mutex<Option<Instant>>>,
+    worker: Option<thread::JoinHandle<()>>,
+}
+impl Watchdog {
+    fn arm(job: Arc<Job>, duration: Duration) -> Self {
+        let stop = Arc::new((Mutex::new(false), Condvar::new()));
+        let fired = Arc::new(AtomicBool::new(false));
+        let fired_at = Arc::new(Mutex::new(None));
+        let at = Arc::clone(&fired_at);
+        let signal = Arc::clone(&stop);
+        let did_fire = Arc::clone(&fired);
+        let worker = thread::spawn(move || {
+            let (lock, condition) = &*signal;
+            let (stopped, _) = condition
+                .wait_timeout_while(lock.lock().unwrap(), duration, |stop| !*stop)
+                .unwrap();
+            if !*stopped {
+                *at.lock().unwrap() = Some(Instant::now());
+                did_fire.store(true, Ordering::Release);
+                job.terminate();
+            }
+        });
+        Self {
+            stop,
+            fired,
+            fired_at,
+            worker: Some(worker),
+        }
+    }
+}
+impl Drop for Watchdog {
+    fn drop(&mut self) {
+        let (lock, condition) = &*self.stop;
+        *lock.lock().unwrap() = true;
+        condition.notify_all();
+        if let Some(worker) = self.worker.take() {
+            worker.join().expect("hard watchdog failed");
+        }
+    }
+}
+
+#[derive(Default)]
+struct Capture {
+    bytes: u64,
+    stdout: Vec<u8>,
+    stderr: Vec<u8>,
+    error: bool,
+}
+fn capture(
+    reader: impl Read + Send + 'static,
+    output: Arc<Mutex<Capture>>,
+    limit: usize,
+    stderr: bool,
+) -> thread::JoinHandle<()> {
+    thread::spawn(move || {
+        let mut reader = reader;
+        let mut chunk = [0_u8; 512];
+        loop {
+            let count = match reader.read(&mut chunk) {
+                Ok(0) => break,
+                Ok(count) => count,
+                Err(_) => {
+                    output.lock().unwrap().error = true;
+                    break;
+                }
+            };
+            let mut data = output.lock().unwrap();
+            data.bytes += count as u64;
+            let keep = count.min(limit.saturating_sub(data.stdout.len() + data.stderr.len()));
+            if stderr {
+                data.stderr.extend_from_slice(&chunk[..keep]);
+            } else {
+                data.stdout.extend_from_slice(&chunk[..keep]);
+            }
+        }
+    })
+}
+
+fn memory(child: &Child) -> (usize, usize) {
+    let mut info = MemoryCounters {
+        size: std::mem::size_of::<MemoryCounters>() as u32,
+        ..Default::default()
+    };
+    // SAFETY: live child handle, writable PROCESS_MEMORY_COUNTERS and its size.
+    checked(unsafe { K32GetProcessMemoryInfo(child.as_raw_handle(), &mut info, info.size) });
+    (info.values[0], info.values[1])
+}
+
+fn send_control(writer: &mut impl Write, message: &str) -> bool {
+    writeln!(writer, "{message}").is_ok()
+}
+
+fn monitor_late(gap: Duration) -> bool {
+    gap > Duration::from_millis(250)
+}
+
+fn validate_snapshot<'a>(
+    inputs: &[(&'a str, &[u8])],
+    read: impl Fn(&str) -> std::io::Result<Vec<u8>>,
+) -> Result<(), &'a str> {
+    for (path, expected) in inputs {
+        if !read(path).is_ok_and(|actual| actual == *expected) {
+            return Err(path);
+        }
+    }
+    Ok(())
+}
+
+const BUILD_INPUTS: &[(&str, &[u8])] = &[
+    ("Cargo.toml", include_bytes!("../../Cargo.toml")),
+    ("Cargo.lock", include_bytes!("../../Cargo.lock")),
+    (
+        "rust-toolchain.toml",
+        include_bytes!("../../rust-toolchain.toml"),
+    ),
+    ("src/lib.rs", include_bytes!("../../src/lib.rs")),
+    ("src/cards.rs", include_bytes!("../../src/cards.rs")),
+    ("src/combos.rs", include_bytes!("../../src/combos.rs")),
+    ("src/evaluator.rs", include_bytes!("../../src/evaluator.rs")),
+    ("src/equity.rs", include_bytes!("../../src/equity.rs")),
+    (
+        "tests/equity_supervised.rs",
+        include_bytes!("../equity_supervised.rs"),
+    ),
+    (
+        "tests/support/pe3_supervisor.rs",
+        include_bytes!("pe3_supervisor.rs"),
+    ),
+];
+
+#[test]
+fn monitor_rejects_even_submillisecond_overrun_of_the_250ms_limit() {
+    assert!(!monitor_late(Duration::from_millis(250)));
+    assert!(monitor_late(
+        Duration::from_millis(250) + Duration::from_nanos(1)
+    ));
+}
+
+#[test]
+fn stale_or_missing_build_inputs_cannot_be_attributed_to_current_head() {
+    let inputs: [(&str, &[u8]); 2] = [
+        ("kernel.rs", b"reviewed kernel"),
+        ("supervisor.rs", b"reviewed supervisor"),
+    ];
+    assert_eq!(
+        validate_snapshot(&inputs, |name| Ok(inputs
+            .iter()
+            .find(|(path, _)| *path == name)
+            .unwrap()
+            .1
+            .to_vec())),
+        Ok(())
+    );
+    assert_eq!(
+        validate_snapshot(&inputs, |_| Ok(b"stale binary source".to_vec())),
+        Err("kernel.rs")
+    );
+    assert_eq!(
+        validate_snapshot(&inputs, |_| Err(std::io::ErrorKind::NotFound.into())),
+        Err("kernel.rs")
+    );
+}
+
+#[test]
+fn child_exit_closing_stdin_is_handled_without_a_supervisor_panic() {
+    struct Closed;
+    impl Write for Closed {
+        fn write(&mut self, _: &[u8]) -> std::io::Result<usize> {
+            Err(std::io::ErrorKind::BrokenPipe.into())
+        }
+        fn flush(&mut self) -> std::io::Result<()> {
+            Ok(())
+        }
+    }
+    assert!(!send_control(&mut Closed, "PING nonce"));
+}
+
+struct Report {
+    fixture: String,
+    attempts: u32,
+    reaped: bool,
+    elapsed_ms: u128,
+    max_sample_gap_ms: u128,
+    retained_bytes: usize,
+    log_limit: usize,
+    exit_code: Option<i32>,
+    outcome: String,
+    ready: bool,
+    output: String,
+    forced: bool,
+    trigger: String,
+    child_pid: u32,
+    peak_working_set: usize,
+    output_bytes: u64,
+    cancellation_to_exit_ms: Option<u128>,
+    active_after_exit: u32,
+    memory_limit: usize,
+    termination_to_exit_ms: Option<u128>,
+}
+
+fn report_preview(output: &str) -> String {
+    output.chars().take(2048).collect()
+}
+
+#[test]
+fn diagnostics_cannot_reemit_an_entire_capped_child_log() {
+    assert!(report_preview(&"x".repeat(5000)).len() <= 2048);
+}
+
+impl std::fmt::Debug for Report {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("Report")
+            .field("fixture", &self.fixture)
+            .field("attempts", &self.attempts)
+            .field("reaped", &self.reaped)
+            .field("elapsed_ms", &self.elapsed_ms)
+            .field("max_sample_gap_ms", &self.max_sample_gap_ms)
+            .field("retained_bytes", &self.retained_bytes)
+            .field("log_limit", &self.log_limit)
+            .field("exit_code", &self.exit_code)
+            .field("outcome", &self.outcome)
+            .field("ready", &self.ready)
+            .field("output_preview", &report_preview(&self.output))
+            .field("forced", &self.forced)
+            .field("trigger", &self.trigger)
+            .field("child_pid", &self.child_pid)
+            .field("peak_working_set", &self.peak_working_set)
+            .field("output_bytes", &self.output_bytes)
+            .field("cancellation_to_exit_ms", &self.cancellation_to_exit_ms)
+            .field("active_after_exit", &self.active_after_exit)
+            .field("memory_limit", &self.memory_limit)
+            .field("termination_to_exit_ms", &self.termination_to_exit_ms)
+            .finish()
+    }
+}
+
+fn run(fixture: &str, source: Option<&str>) -> Report {
+    let full = fixture == "full";
+    let (cooperative_ms, hard_ms, mut memory_limit, log_limit) = if full {
+        (115000_u64, 120000_u64, 512 * 1024 * 1024, 1024 * 1024)
+    } else {
+        (
+            if fixture == "expired" {
+                0
+            } else if fixture == "uncooperative" {
+                250
+            } else {
+                1000
+            },
+            1800,
+            512 * 1024 * 1024,
+            if fixture == "log" { 256 } else { 16384 },
+        )
+    };
+    let nonce = format!(
+        "{:032x}",
+        SystemTime::now()
+            .duration_since(UNIX_EPOCH)
+            .unwrap()
+            .as_nanos()
+    );
+    // Reserve bounded parent diagnostics within the same full-run output budget.
+    let diagnostic_allowance = if full { 64 * 1024 } else { 0 };
+    let retained_limit = log_limit - diagnostic_allowance;
+    let executable = std::env::current_exe().unwrap();
+    let mut command = Command::new(executable);
+    command
+        .args([
+            if full || fixture == "guard" {
+                "pe3_exact_acad_ahas"
+            } else {
+                "pe3_supervised_smoke"
+            },
+            "--ignored",
+            "--exact",
+            "--nocapture",
+            "--test-threads=1",
+        ])
+        .creation_flags(0x08000000)
+        .stdin(Stdio::piped())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped())
+        .env("PE3_MODE", if full { "full" } else { "smoke" })
+        .env("PE3_FIXTURE", fixture)
+        .env("PE3_NONCE", &nonce)
+        .env("PE3_PAIR", super::PAIR)
+        .env("PE3_SUPERVISOR_PID", std::process::id().to_string())
+        .env("PE3_COOP_MS", cooperative_ms.to_string())
+        .env("PE3_HARD_MS", hard_ms.to_string())
+        .env("PE3_MEMORY_BYTES", memory_limit.to_string())
+        .env("PE3_LOG_BYTES", log_limit.to_string())
+        .env("PE3_TOOLCHAIN", "1.100.1")
+        .env("PE3_SOURCE_SHA", source.unwrap_or(""));
+    if full {
+        command.env("PE3_AUTHORIZATION", super::AUTHORIZATION);
+    } else {
+        command.env_remove("PE3_AUTHORIZATION");
+    }
+    let job = Arc::new(Job::new(&nonce));
+    let start = Instant::now(); // Compilation/metadata preparation are outside this clock.
+    let mut owned = OwnedChild {
+        child: command.spawn().expect("spawn dedicated test child"),
+        job: Arc::clone(&job),
+    };
+    job.assign(&owned.child);
+    assert_eq!(job.active(), 1, "single intended process must be assigned");
+    let watchdog = Watchdog::arm(
+        Arc::clone(&job),
+        Duration::from_millis(hard_ms - 50).saturating_sub(start.elapsed()),
+    );
+    let output = Arc::new(Mutex::new(Capture::default()));
+    let stdout = capture(
+        owned.child.stdout.take().unwrap(),
+        Arc::clone(&output),
+        retained_limit,
+        false,
+    );
+    let stderr = capture(
+        owned.child.stderr.take().unwrap(),
+        Arc::clone(&output),
+        retained_limit,
+        true,
+    );
+    let mut input = owned.child.stdin.take().unwrap();
+    let pid = owned.child.id();
+    let mut ready = false;
+    let mut trigger = String::new();
+    let mut cancellation = None;
+    let mut peak = 0;
+    let mut previous = start;
+    let mut gap = Duration::ZERO;
+    let mut pipe_closed = false;
+    let mut control_forced = false;
+    let mut control_forced_at = None;
+    let exit;
+    loop {
+        let now = Instant::now();
+        gap = gap.max(now.duration_since(previous));
+        previous = now;
+        let status = owned.child.try_wait().expect("child status monitor");
+        // Exit can close stdin between try_wait and write. Allow one bounded
+        // sample for exit status; a still-live child without IPC fails closed.
+        if pipe_closed && status.is_none() {
+            if trigger.is_empty() {
+                trigger = "control-pipe".into();
+            }
+            job.terminate();
+            control_forced = true;
+            control_forced_at = Some(Instant::now());
+        }
+        let (observed_peak, _working) = memory(&owned.child);
+        peak = peak.max(observed_peak);
+        let data = output.lock().unwrap();
+        let text = String::from_utf8_lossy(&data.stdout);
+        let has_ready = text.contains(&format!("PE3_READY={pid}:{nonce}"));
+        let bytes = data.bytes;
+        let reader_error = data.error;
+        drop(data);
+        if monitor_late(gap) && trigger.is_empty() {
+            trigger = "monitor-gap".into();
+        }
+        if reader_error && trigger.is_empty() {
+            trigger = "output-monitor".into();
+        }
+        if !ready && has_ready && fixture == "memory" {
+            memory_limit = peak + 1024 * 1024;
+        }
+        if trigger.is_empty() && peak > memory_limit {
+            trigger = "memory".into();
+        }
+        if trigger.is_empty()
+            && bytes.saturating_add(diagnostic_allowance as u64) > log_limit as u64
+        {
+            trigger = "log".into();
+        }
+        if !ready && has_ready && trigger.is_empty() && status.is_none() {
+            let remaining = cooperative_ms.saturating_sub(start.elapsed().as_millis() as u64);
+            pipe_closed = !send_control(&mut input, &format!("START {nonce} {remaining}"));
+            ready = true;
+        }
+        if trigger.is_empty()
+            && fixture == "cancel"
+            && ready
+            && start.elapsed() >= Duration::from_millis(150)
+        {
+            trigger = "cancel".into();
+        }
+        if trigger.is_empty()
+            && fixture != "deadline"
+            && start.elapsed() >= Duration::from_millis(cooperative_ms)
+        {
+            trigger = "deadline".into();
+        }
+        // The deadline fixture deliberately leaves the kernel-side clock to expire.
+        if status.is_none() && !pipe_closed {
+            if !trigger.is_empty() && cancellation.is_none() {
+                pipe_closed = !send_control(&mut input, &format!("CANCEL {nonce}"));
+                cancellation = Some(Instant::now());
+            } else if ready && trigger.is_empty() {
+                pipe_closed = !send_control(&mut input, &format!("PING {nonce}"));
+            }
+        }
+        if let Some(status) = status {
+            exit = status;
+            break;
+        }
+        thread::sleep(Duration::from_millis(20));
+    }
+    let observed_exit = Instant::now();
+    let elapsed = observed_exit.duration_since(start);
+    let fired = Arc::clone(&watchdog.fired);
+    let fired_at = Arc::clone(&watchdog.fired_at);
+    drop(watchdog);
+    let forced = control_forced || fired.load(Ordering::Acquire);
+    drop(input);
+    stdout.join().expect("stdout reader");
+    stderr.join().expect("stderr reader");
+    owned.child.wait().expect("reap child");
+    // Windows can signal the process handle before job accounting removes it.
+    // Bound that cleanup acknowledgement; never declare an orphan-free success
+    // while the OS still reports an active member.
+    let cleanup_deadline = Instant::now() + Duration::from_millis(250);
+    let mut active_after_exit = job.active();
+    while active_after_exit != 0 && Instant::now() < cleanup_deadline {
+        thread::sleep(Duration::from_millis(5));
+        active_after_exit = job.active();
+    }
+    assert_eq!(
+        active_after_exit, 0,
+        "job did not acknowledge complete child cleanup"
+    );
+    let data = output.lock().unwrap();
+    if data.bytes.saturating_add(diagnostic_allowance as u64) > log_limit as u64
+        && trigger.is_empty()
+    {
+        trigger = "log".into();
+    }
+    if exit.code() == Some(21) && trigger.is_empty() {
+        trigger = "deadline".into();
+    }
+    if forced && trigger.is_empty() {
+        trigger = "hard-timeout".into();
+    }
+    assert!(!data.error, "output monitor failed");
+    let text = format!(
+        "{}{}",
+        String::from_utf8_lossy(&data.stdout),
+        String::from_utf8_lossy(&data.stderr)
+    );
+    let outcome = if forced {
+        "forced"
+    } else if exit.code() == Some(20) {
+        "cancelled"
+    } else if exit.code() == Some(21) {
+        "deadline"
+    } else if exit.success() && trigger.is_empty() && ready {
+        "success"
+    } else {
+        "failed"
+    };
+    Report {
+        fixture: fixture.into(),
+        attempts: 1,
+        reaped: true,
+        elapsed_ms: elapsed.as_millis(),
+        max_sample_gap_ms: gap.as_nanos().div_ceil(1_000_000),
+        retained_bytes: data.stdout.len() + data.stderr.len(),
+        log_limit,
+        exit_code: exit.code(),
+        outcome: outcome.into(),
+        ready,
+        output: text,
+        forced,
+        trigger,
+        child_pid: pid,
+        peak_working_set: peak,
+        output_bytes: data.bytes,
+        cancellation_to_exit_ms: cancellation
+            .map(|at| elapsed.saturating_sub(at.duration_since(start)).as_millis()),
+        active_after_exit,
+        memory_limit,
+        termination_to_exit_ms: control_forced_at
+            .or(*fired_at.lock().unwrap())
+            .map(|at| observed_exit.saturating_duration_since(at).as_millis()),
+    }
+}
+
+pub fn smoke() {
+    let _single = SingleRun::acquire();
+    assert!(
+        super::setting("PE3_AUTHORIZATION").is_empty(),
+        "smoke must not enable full guard"
+    );
+    for fixture in [
+        "success",
+        "cancel",
+        "uncooperative",
+        "memory",
+        "log",
+        "expired",
+        "deadline",
+        "guard",
+    ] {
+        let result = run(fixture, None);
+        assert_eq!(result.fixture, fixture);
+        assert_eq!(result.attempts, 1, "no automatic retry");
+        assert!(result.reaped, "child must exit and be reaped");
+        assert!(result.elapsed_ms < 3000, "bounded smoke runtime");
+        assert!(result.max_sample_gap_ms <= 250, "monitoring interval");
+        assert!(
+            result.retained_bytes <= result.log_limit,
+            "retained output cap"
+        );
+        assert_eq!(result.active_after_exit, 0, "no orphaned job members");
+        assert!(
+            result.child_pid > 0 && result.peak_working_set > 0,
+            "correct process memory measurement"
+        );
+        if fixture == "log" {
+            assert!(result.output_bytes > result.log_limit as u64);
+        }
+        if fixture == "memory" {
+            assert!(result.peak_working_set > result.memory_limit);
+        }
+        if result.forced {
+            assert!(
+                result.termination_to_exit_ms.unwrap() < 250,
+                "termination acknowledgement latency"
+            );
+        }
+        if fixture == "cancel" {
+            assert!(result.cancellation_to_exit_ms.unwrap() < 500);
+        }
+        match fixture {
+            "success" => {
+                assert_eq!(result.exit_code, Some(0));
+                assert_eq!(result.outcome, "success");
+                assert!(result.ready);
+            }
+            "guard" => {
+                assert_ne!(result.exit_code, Some(0));
+                assert!(result.output.contains("authorization required"));
+                assert!(!result.ready);
+            }
+            "cancel" => {
+                assert_eq!(result.exit_code, Some(20));
+                assert!(!result.forced);
+                assert!(result.output.contains("PE3_CANCELLED state=1"));
+            }
+            "deadline" => {
+                assert_eq!(result.exit_code, Some(21));
+                assert!(!result.forced);
+            }
+            "expired" => {
+                assert_ne!(result.exit_code, Some(0));
+                assert_eq!(result.trigger, "deadline");
+            }
+            _ => {
+                assert!(result.forced);
+                assert_eq!(
+                    result.trigger,
+                    if fixture == "uncooperative" {
+                        "deadline"
+                    } else {
+                        fixture
+                    }
+                );
+            }
+        }
+        println!("PE3_SMOKE {result:?}");
+    }
+}
+
+pub fn full() {
+    let _single = SingleRun::acquire();
+    super::require_release();
+    assert_eq!(super::setting("PE3_AUTHORIZATION"), super::AUTHORIZATION);
+    assert_eq!(super::setting("PE3_PAIR"), super::PAIR);
+    let repo = env!("CARGO_MANIFEST_DIR");
+    let git = |args: &[&str]| {
+        let output = Command::new("git")
+            .arg("-c")
+            .arg(format!("safe.directory={repo}"))
+            .args(args)
+            .current_dir(repo)
+            .output()
+            .unwrap();
+        assert!(output.status.success(), "git metadata unavailable");
+        String::from_utf8(output.stdout).unwrap()
+    };
+    let sha = git(&["rev-parse", "HEAD"]);
+    assert!(
+        git(&["status", "--porcelain"]).trim().is_empty(),
+        "full run requires reviewed clean source identity"
+    );
+    validate_snapshot(BUILD_INPUTS, |path| {
+        std::fs::read(std::path::Path::new(repo).join(path))
+    })
+    .expect(
+        "stale executable: rebuild from the reviewed checkout before attributing its source SHA",
+    );
+    let compiler = Command::new("rustc").arg("-V").output().unwrap();
+    assert!(
+        compiler.status.success()
+            && String::from_utf8_lossy(&compiler.stdout).starts_with("rustc 1.100.1 ")
+    );
+    // Only the explicitly authorized parent sets this identity for the child.
+    // Pass it via a parameter rather than changing the process-wide environment.
+    let result = run("full", Some(sha.trim()));
+    let valid = validate_result(&result.output);
+    let label = if result.outcome == "success" && valid.is_ok() {
+        "PE3_RUN"
+    } else {
+        "PE3_ABORT"
+    };
+    let report = format!(
+        "{label} source={} pair={} build=release toolchain=1.100.1 {result:?}",
+        sha.trim(),
+        super::PAIR
+    );
+    assert!(report.len() < 60 * 1024, "bounded parent metadata budget");
+    println!("{report}");
+    assert_eq!(result.outcome, "success");
+    assert_eq!(result.active_after_exit, 0);
+    valid.expect("complete exact result record required");
+    println!(
+        "PE3_VERIFIED {}",
+        result
+            .output
+            .lines()
+            .find(|line| line.starts_with("PE3_RESULT "))
+            .unwrap()
+    );
+}
+
+fn job_name(nonce: &str) -> Vec<u16> {
+    format!("Local\\TheStudyPe3-{nonce}\0")
+        .encode_utf16()
+        .collect()
+}
+
+pub fn verify_membership(nonce: &str) -> bool {
+    let name = job_name(nonce);
+    // SAFETY: valid UTF-16 name; query-only non-inheritable owned handle.
+    let handle = unsafe { OpenJobObjectW(4, 0, name.as_ptr()) };
+    if handle.is_null() {
+        return false;
+    }
+    let job = Job(handle);
+    let mut member = 0;
+    let mut limits = ExtendedLimits::default();
+    // SAFETY: valid current-process pseudo-handle, owned job and writable buffers.
+    let valid = unsafe {
+        IsProcessInJob(GetCurrentProcess(), job.0, &mut member) != 0
+            && member != 0
+            && QueryInformationJobObject(
+                job.0,
+                9,
+                (&mut limits as *mut ExtendedLimits).cast(),
+                std::mem::size_of_val(&limits) as u32,
+                std::ptr::null_mut(),
+            ) != 0
+    };
+    valid && limits.basic.flags & 0x2008 == 0x2008 && limits.basic.active == 1
+}
+
+fn validate_result(output: &str) -> Result<(), &'static str> {
+    let lines: Vec<_> = output
+        .lines()
+        .filter(|line| line.starts_with("PE3_RESULT "))
+        .collect();
+    if lines.len() != 1 {
+        return Err("exactly one complete result required");
+    }
+    let fields: Vec<_> = lines[0].split_whitespace().collect();
+    if fields.len() != 9 {
+        return Err("invalid result record");
+    }
+    let mut values = Vec::new();
+    for (field, label) in fields[1..]
+        .iter()
+        .zip(["W=", "L=", "T=", "N=", "H2=", "V2=", "Hero=", "Villain="])
+    {
+        values.push(field.strip_prefix(label).ok_or("invalid result field")?);
+    }
+    let counts = values[..6]
+        .iter()
+        .map(|s| s.parse::<u64>().map_err(|_| "invalid integer"))
+        .collect::<Result<Vec<_>, _>>()?;
+    let [w, l, t, n, h2, v2]: [u64; 6] =
+        counts.try_into().map_err(|_| "invalid counter inventory")?;
+    if n != 1_712_304
+        || w.checked_add(l).and_then(|s| s.checked_add(t)) != Some(n)
+        || w.checked_mul(2).and_then(|s| s.checked_add(t)) != Some(h2)
+        || l.checked_mul(2).and_then(|s| s.checked_add(t)) != Some(v2)
+        || h2.checked_add(v2) != Some(2 * n)
+    {
+        return Err("invalid exact counters");
+    }
+    let hero = values[6].parse::<f64>().map_err(|_| "invalid equity")?;
+    let villain = values[7].parse::<f64>().map_err(|_| "invalid equity")?;
+    if !hero.is_finite()
+        || !villain.is_finite()
+        || !(0.0..=1.0).contains(&hero)
+        || !(0.0..=1.0).contains(&villain)
+        || hero != h2 as f64 / (2 * n) as f64
+        || villain != v2 as f64 / (2 * n) as f64
+        || (hero + villain - 1.0).abs() > 4.0 * f64::EPSILON
+    {
+        return Err("invalid equity conversion");
+    }
+    Ok(())
+}
+
+#[test]
+fn missing_job_denies_manual_execution() {
+    assert!(!verify_membership("missing-pe3-supervisor-job"));
+}
+
+#[test]
+fn result_protocol_rejects_missing_partial_invalid_or_duplicate_success() {
+    let valid = "PE3_RESULT W=0 L=0 T=1712304 N=1712304 H2=1712304 V2=1712304 Hero=0.5 Villain=0.5";
+    assert_eq!(validate_result(valid), Ok(()));
+    for bad in [
+        "".into(),
+        valid.replace("N=1712304", "N=2"),
+        valid.replace("W=0", "W=1"),
+        valid.replace("H2=1712304", "H2=1"),
+        valid.replace("Hero=0.5", "Hero=NaN"),
+        valid.replace("Villain=0.5", "Villain=0.6"),
+        format!("{valid}\n{valid}"),
+    ] {
+        assert!(validate_result(&bad).is_err(), "{bad}");
+    }
+}

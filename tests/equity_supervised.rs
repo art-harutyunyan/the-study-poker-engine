@@ -1,0 +1,473 @@
+//! Development-only child protocol. No ordinary test evaluates a full matchup.
+use std::io::{BufRead, BufReader, Read};
+use std::sync::atomic::{AtomicBool, AtomicU8, Ordering};
+use std::sync::{Arc, mpsc};
+use std::thread;
+use std::time::{Duration, Instant};
+
+const PAIR: &str = "Ac Ad|Ah As";
+const AUTHORIZATION: &str = "EXECUTE-ONE-ACAD-AHAS";
+
+fn require_windows() {
+    if !cfg!(windows) {
+        panic!("Windows supervisor required");
+    }
+}
+fn require_release() {
+    if cfg!(debug_assertions) {
+        panic!("release required");
+    }
+}
+
+fn exact_selection(args: &[String], name: &str) -> bool {
+    args.iter().filter(|arg| arg.as_str() == name).count() == 1
+        && args.iter().any(|arg| arg == "--ignored")
+        && args.iter().any(|arg| arg == "--exact")
+        && args.iter().all(|arg| {
+            arg == name
+                || ["--ignored", "--exact", "--nocapture", "--test-threads=1"]
+                    .contains(&arg.as_str())
+        })
+}
+
+fn require_exact_selection(name: &str) {
+    assert!(
+        exact_selection(&std::env::args().skip(1).collect::<Vec<_>>(), name),
+        "explicit exact ignored test selection required"
+    );
+}
+
+#[test]
+fn full_entry_requires_exact_name_selection_and_rejects_broad_ignored_runs() {
+    let args = |items: &[&str]| items.iter().map(|s| s.to_string()).collect::<Vec<_>>();
+    assert!(exact_selection(
+        &args(&[
+            "pe3_supervisor_full",
+            "--ignored",
+            "--exact",
+            "--nocapture",
+            "--test-threads=1"
+        ]),
+        "pe3_supervisor_full"
+    ));
+    for items in [
+        vec!["--ignored"],
+        vec!["pe3_supervisor_full", "--ignored"],
+        vec!["pe3_supervisor", "--ignored", "--exact"],
+        vec!["pe3_supervisor_full", "--ignored", "--exact", "other_test"],
+    ] {
+        assert!(!exact_selection(&args(&items), "pe3_supervisor_full"));
+    }
+}
+
+#[cfg(windows)]
+#[path = "support/pe3_supervisor.rs"]
+mod supervisor;
+
+#[test]
+#[ignore = "bounded Windows supervisor safety suite; no full authorization"]
+fn pe3_supervisor_smoke() {
+    #[cfg(windows)]
+    supervisor::smoke();
+    require_windows();
+}
+
+#[test]
+#[ignore = "FULL MATCHUP supervisor: separate explicit owner execution authorization required"]
+fn pe3_supervisor_full() {
+    require_exact_selection("pe3_supervisor_full");
+    require_windows();
+    require_release();
+    assert_eq!(
+        setting("PE3_AUTHORIZATION"),
+        AUTHORIZATION,
+        "authorization required"
+    );
+    assert_eq!(setting("PE3_PAIR"), PAIR, "unsupported pair");
+    #[cfg(windows)]
+    supervisor::full();
+}
+
+fn validate_full_guard(
+    authorization: &str,
+    pair: &str,
+    release: bool,
+    windows: bool,
+    limits: [u64; 4],
+) -> Result<(), &'static str> {
+    if pair != PAIR {
+        return Err("unsupported pair");
+    }
+    if !release {
+        return Err("release required");
+    }
+    if !windows {
+        return Err("Windows supervisor required");
+    }
+    if limits != [115000, 120000, 536870912, 1048576] {
+        return Err("incorrect limits");
+    }
+    if authorization != AUTHORIZATION {
+        return Err("authorization required");
+    }
+    Ok(())
+}
+
+fn control_message(message: &str, nonce: &str) -> Result<bool, &'static str> {
+    if message == format!("PING {nonce}") {
+        Ok(false)
+    } else if message == format!("CANCEL {nonce}") {
+        Ok(true)
+    } else {
+        Err("invalid control message")
+    }
+}
+
+struct Bridge {
+    cancelled: Arc<AtomicBool>,
+    state: Arc<AtomicU8>, // 0 live, 1 explicit cancellation, 2 lost/invalid control
+    stopped: Arc<AtomicBool>,
+    remaining: Duration,
+}
+
+impl Bridge {
+    fn start(
+        reader: impl Read + Send + 'static,
+        nonce: String,
+        max_ms: u64,
+    ) -> Result<Self, &'static str> {
+        let (sender, receiver) = mpsc::sync_channel(8);
+        thread::spawn(move || {
+            // Supervisor writes only short fixed protocol lines. A bounded read
+            // also prevents an invalid sender from allocating an unlimited line.
+            let mut input = BufReader::new(reader);
+            loop {
+                let mut line = Vec::new();
+                let read = input.by_ref().take(256).read_until(b'\n', &mut line);
+                if read.is_err() || line.is_empty() || line.last() != Some(&b'\n') {
+                    break;
+                }
+                let Ok(text) = String::from_utf8(line) else {
+                    break;
+                };
+                if sender
+                    .send(text.trim_end_matches(['\r', '\n']).to_owned())
+                    .is_err()
+                {
+                    break;
+                }
+            }
+        });
+        let start = receiver
+            .recv_timeout(Duration::from_secs(1))
+            .map_err(|_| "missing supervisor handshake")?;
+        let fields: Vec<_> = start.split(' ').collect();
+        if fields.len() != 3 || fields[0] != "START" || fields[1] != nonce {
+            return Err("invalid supervisor handshake");
+        }
+        let remaining_ms = fields[2].parse::<u64>().map_err(|_| "invalid deadline")?;
+        if remaining_ms == 0 || remaining_ms > max_ms {
+            return Err("invalid deadline");
+        }
+        let bridge = Self {
+            cancelled: Arc::new(AtomicBool::new(false)),
+            state: Arc::new(AtomicU8::new(0)),
+            stopped: Arc::new(AtomicBool::new(false)),
+            remaining: Duration::from_millis(remaining_ms),
+        };
+        let cancelled = Arc::clone(&bridge.cancelled);
+        let state = Arc::clone(&bridge.state);
+        let stopped = Arc::clone(&bridge.stopped);
+        thread::spawn(move || {
+            let mut heartbeat = Instant::now();
+            while !stopped.load(Ordering::Relaxed) {
+                let outcome = match receiver.recv_timeout(Duration::from_millis(100)) {
+                    Ok(message) => match control_message(&message, &nonce) {
+                        Ok(false) => {
+                            heartbeat = Instant::now();
+                            0
+                        }
+                        Ok(true) => 1,
+                        Err(_) => 2,
+                    },
+                    Err(mpsc::RecvTimeoutError::Timeout)
+                        if heartbeat.elapsed() < Duration::from_millis(750) =>
+                    {
+                        0
+                    }
+                    Err(_) => 2,
+                };
+                if outcome != 0 {
+                    state.store(outcome, Ordering::Relaxed);
+                    cancelled.store(true, Ordering::Release);
+                    break;
+                }
+            }
+        });
+        Ok(bridge)
+    }
+}
+
+impl Drop for Bridge {
+    fn drop(&mut self) {
+        self.stopped.store(true, Ordering::Relaxed);
+    }
+}
+
+#[test]
+fn pipe_cancellation_updates_the_child_owned_atomic_flag() {
+    let bridge = Bridge::start(
+        std::io::Cursor::new(b"START abc 50\nCANCEL abc\n"),
+        "abc".into(),
+        100,
+    )
+    .unwrap();
+    let until = Instant::now() + Duration::from_secs(1);
+    while !bridge.cancelled.load(Ordering::Relaxed) && Instant::now() < until {
+        thread::yield_now();
+    }
+    assert!(bridge.cancelled.load(Ordering::Relaxed));
+    assert_eq!(bridge.state.load(Ordering::Relaxed), 1);
+    assert!(bridge.remaining <= Duration::from_millis(50));
+}
+
+#[test]
+fn absent_stale_or_expired_handshake_fails_before_calculation() {
+    for bytes in [
+        b"".as_slice(),
+        b"START stale 50\n",
+        b"START abc 0\n",
+        b"START abc 101\n",
+    ] {
+        assert!(Bridge::start(std::io::Cursor::new(bytes.to_vec()), "abc".into(), 100).is_err());
+    }
+}
+
+#[test]
+fn lost_pipe_is_cancellation_not_an_unlimited_run() {
+    let bridge = Bridge::start(std::io::Cursor::new(b"START abc 50\n"), "abc".into(), 100).unwrap();
+    let until = Instant::now() + Duration::from_secs(1);
+    while !bridge.cancelled.load(Ordering::Relaxed) && Instant::now() < until {
+        thread::yield_now();
+    }
+    assert!(bridge.cancelled.load(Ordering::Relaxed));
+    assert_eq!(bridge.state.load(Ordering::Relaxed), 2);
+}
+
+fn setting(name: &str) -> String {
+    std::env::var(name).unwrap_or_default()
+}
+
+fn number(name: &str) -> u64 {
+    setting(name)
+        .parse()
+        .expect("supervisor numeric configuration required")
+}
+
+fn connect() -> Bridge {
+    let nonce = setting("PE3_NONCE");
+    assert!(
+        nonce.len() == 32 && nonce.bytes().all(|b| b.is_ascii_hexdigit()),
+        "supervisor nonce required"
+    );
+    assert!(
+        number("PE3_SUPERVISOR_PID") > 0,
+        "supervisor identity required"
+    );
+    #[cfg(windows)]
+    assert!(
+        supervisor::verify_membership(&nonce),
+        "active supervisor Job Object required"
+    );
+    require_windows();
+    println!("PE3_READY={}:{}", std::process::id(), nonce);
+    Bridge::start(std::io::stdin(), nonce, number("PE3_COOP_MS"))
+        .expect("active supervisor and valid deadline required")
+}
+
+#[test]
+#[ignore = "dedicated bounded child; invoke only through the Windows supervisor"]
+fn pe3_supervised_smoke() {
+    require_windows();
+    assert_eq!(setting("PE3_MODE"), "smoke");
+    assert!(
+        setting("PE3_AUTHORIZATION").is_empty(),
+        "smoke must never enable full authorization"
+    );
+    let fixture = setting("PE3_FIXTURE");
+    assert!(
+        [
+            "success",
+            "cancel",
+            "uncooperative",
+            "memory",
+            "log",
+            "expired",
+            "deadline"
+        ]
+        .contains(&fixture.as_str())
+    );
+    let bridge = connect();
+    if fixture == "success" {
+        println!("PE3_SMOKE_SUCCESS");
+        return;
+    }
+    let mut memory = if fixture == "memory" {
+        vec![0_u8; 4 * 1024 * 1024]
+    } else {
+        Vec::new()
+    };
+    for byte in memory.iter_mut().step_by(4096) {
+        *byte = 1;
+    }
+    if fixture == "log" {
+        println!("{}", "x".repeat(8192));
+    }
+    let until = Instant::now() + Duration::from_secs(4);
+    let deadline = Instant::now() + bridge.remaining;
+    while Instant::now() < until {
+        std::hint::black_box(&memory);
+        if matches!(fixture.as_str(), "cancel" | "deadline" | "expired") {
+            if bridge.cancelled.load(Ordering::Acquire) {
+                println!(
+                    "PE3_CANCELLED state={}",
+                    bridge.state.load(Ordering::Relaxed)
+                );
+                std::process::exit(20);
+            }
+            if Instant::now() >= deadline {
+                println!("PE3_DEADLINE completed=0");
+                std::process::exit(21);
+            }
+        }
+        thread::sleep(Duration::from_millis(5));
+    }
+    panic!("bounded smoke fallback elapsed without supervisor termination");
+}
+
+#[test]
+#[ignore = "FULL MATCHUP: separate owner authorization and active release supervisor required"]
+fn pe3_exact_acad_ahas() {
+    require_exact_selection("pe3_exact_acad_ahas");
+    // This is deliberately checked before connecting, allocating or evaluating.
+    assert_eq!(
+        setting("PE3_AUTHORIZATION"),
+        AUTHORIZATION,
+        "authorization required"
+    );
+    assert_eq!(setting("PE3_MODE"), "full", "full supervisor mode required");
+    validate_full_guard(
+        &setting("PE3_AUTHORIZATION"),
+        &setting("PE3_PAIR"),
+        !cfg!(debug_assertions),
+        cfg!(windows),
+        [
+            number("PE3_COOP_MS"),
+            number("PE3_HARD_MS"),
+            number("PE3_MEMORY_BYTES"),
+            number("PE3_LOG_BYTES"),
+        ],
+    )
+    .expect("full guard rejected");
+    assert_eq!(setting("PE3_TOOLCHAIN"), "1.100.1");
+    let sha = setting("PE3_SOURCE_SHA");
+    assert!(
+        sha.len() == 40 && sha.bytes().all(|b| b.is_ascii_hexdigit()),
+        "source identity required"
+    );
+    let bridge = connect();
+    use study_poker_engine::cards::Card;
+    use study_poker_engine::combos::Combo;
+    use study_poker_engine::equity::{EquityControl, EquityError, exact_equity};
+    let hero = Combo::new(Card::parse("Ac").unwrap(), Card::parse("Ad").unwrap()).unwrap();
+    let villain = Combo::new(Card::parse("Ah").unwrap(), Card::parse("As").unwrap()).unwrap();
+    let control = EquityControl::new(&bridge.cancelled, Instant::now() + bridge.remaining);
+    match exact_equity(hero, villain, &control) {
+        Ok(result) => println!(
+            "PE3_RESULT W={} L={} T={} N={} H2={} V2={} Hero={:.17} Villain={:.17}",
+            result.wins(),
+            result.losses(),
+            result.ties(),
+            result.total_boards(),
+            result.hero_twice_numerator(),
+            result.villain_twice_numerator(),
+            result.hero_equity(),
+            result.villain_equity()
+        ),
+        Err(EquityError::Cancelled { completed_boards }) => {
+            println!(
+                "PE3_CANCELLED completed={completed_boards} state={}",
+                bridge.state.load(Ordering::Relaxed)
+            );
+            std::process::exit(20);
+        }
+        Err(EquityError::DeadlineExceeded { completed_boards }) => {
+            println!("PE3_DEADLINE completed={completed_boards}");
+            std::process::exit(21);
+        }
+        Err(error) => panic!("PE3_ERROR {error}"),
+    }
+}
+
+#[test]
+fn full_guard_denies_missing_authorization_before_any_work() {
+    assert_eq!(
+        validate_full_guard("", PAIR, true, true, [115000, 120000, 536870912, 1048576]),
+        Err("authorization required")
+    );
+}
+
+#[test]
+fn wrong_pairs_modes_platforms_and_limits_fail_closed() {
+    // Negative guard checks only: never enable the full-run authorization.
+    for (pair, release, windows, limits, expected) in [
+        (
+            "Ah As|Ac Ad",
+            true,
+            true,
+            [115000, 120000, 536870912, 1048576],
+            "unsupported pair",
+        ),
+        (
+            PAIR,
+            false,
+            true,
+            [115000, 120000, 536870912, 1048576],
+            "release required",
+        ),
+        (
+            PAIR,
+            true,
+            false,
+            [115000, 120000, 536870912, 1048576],
+            "Windows supervisor required",
+        ),
+        (
+            PAIR,
+            true,
+            true,
+            [116000, 120000, 536870912, 1048576],
+            "incorrect limits",
+        ),
+    ] {
+        assert_eq!(
+            validate_full_guard("", pair, release, windows, limits),
+            Err(expected)
+        );
+    }
+}
+
+#[test]
+fn pipe_messages_require_the_current_nonce_and_explicit_cancel() {
+    assert_eq!(control_message("PING abc", "abc"), Ok(false));
+    assert_eq!(control_message("CANCEL abc", "abc"), Ok(true));
+    for message in [
+        "PING stale",
+        "CANCEL stale",
+        "START abc",
+        "",
+        "CANCEL abc extra",
+    ] {
+        assert!(control_message(message, "abc").is_err());
+    }
+}
