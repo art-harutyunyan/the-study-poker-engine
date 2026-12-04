@@ -33,17 +33,55 @@ impl HandRank {
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum EvalError {
     DuplicateCard(Card),
+    InvalidCardCount(usize),
 }
 
 impl fmt::Display for EvalError {
     fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
             Self::DuplicateCard(card) => write!(formatter, "duplicate card {card} in hand"),
+            Self::InvalidCardCount(count) => {
+                write!(formatter, "hand has {count} cards; expected 5, 6, or 7")
+            }
         }
     }
 }
 
 impl std::error::Error for EvalError {}
+
+/// Return the exact strongest five-card rank from five, six, or seven cards.
+/// Validate the entire hand before evaluating any subset; allocate no heap storage.
+pub fn evaluate_best(cards: &[Card]) -> Result<HandRank, EvalError> {
+    let count = cards.len();
+    if !(5..=7).contains(&count) {
+        return Err(EvalError::InvalidCardCount(count));
+    }
+    let mut seen = 0_u64;
+    for &card in cards {
+        if seen & card.mask() != 0 {
+            return Err(EvalError::DuplicateCard(card));
+        }
+        seen |= card.mask();
+    }
+
+    let mut best: Option<HandRank> = None;
+    // Each strictly increasing index tuple appears exactly once: C(count, 5).
+    for a in 0..count - 4 {
+        for b in a + 1..count - 3 {
+            for c in b + 1..count - 2 {
+                for d in c + 1..count - 1 {
+                    for e in d + 1..count {
+                        let rank =
+                            evaluate_five([cards[a], cards[b], cards[c], cards[d], cards[e]])?;
+                        best = Some(best.map_or(rank, |current| current.max(rank)));
+                    }
+                }
+            }
+        }
+    }
+    // A validated count >= 5 guarantees at least the tuple (0, 1, 2, 3, 4).
+    Ok(best.expect("five or more cards have at least one five-card subset"))
+}
 
 /// Exactly rank five distinct cards. No suit has greater showdown strength.
 pub fn evaluate_five(cards: [Card; 5]) -> Result<HandRank, EvalError> {
