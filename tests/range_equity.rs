@@ -346,3 +346,51 @@ fn typed_error_display_is_descriptive_and_has_no_underlying_source() {
         assert!(error.source().is_none());
     }
 }
+
+#[test]
+fn public_execution_preflight_rejects_whole_workload_without_board_evaluation() {
+    use std::sync::atomic::AtomicBool;
+    use std::time::{Duration, Instant};
+    use study_poker_engine::ranges::{RangeEquityControl, RangeEvaluationError, range_equity};
+    let cancelled = AtomicBool::new(false);
+    let deadline = Instant::now() + Duration::from_secs(60);
+    let one = WeightedRange::try_from_entries(&[(combo("2c", "3d"), 1.0)]).unwrap();
+    let two =
+        WeightedRange::try_from_entries(&[(combo("2c", "3d"), 1.0), (combo("4h", "5s"), 1.0)])
+            .unwrap();
+    let full = WeightedRange::try_from_entries(&all_combos().map(|c| (c, 1.0)).collect::<Vec<_>>())
+        .unwrap();
+    for (range, max, required) in [(&one, 0, 1), (&two, 1, 2), (&full, 1, 1225)] {
+        let control = RangeEquityControl::new(&cancelled, deadline, max).unwrap();
+        assert!(
+            matches!(range_equity(hero(),range,&control),Err(RangeEvaluationError::MatchupBudgetExceeded{required:r,permitted:p}) if r==required && p==max)
+        );
+    }
+    assert!(matches!(
+        RangeEquityControl::new(&cancelled, deadline, usize::MAX),
+        Err(RangeEvaluationError::UnapprovedRequestedMatchups {
+            requested: usize::MAX,
+            approved: 1
+        })
+    ));
+}
+
+#[test]
+fn public_conditioning_failures_preserve_original_error_chain() {
+    use std::sync::atomic::AtomicBool;
+    use std::time::{Duration, Instant};
+    use study_poker_engine::ranges::{RangeEquityControl, RangeEvaluationError, range_equity};
+    let flag = AtomicBool::new(false);
+    let control =
+        RangeEquityControl::new(&flag, Instant::now() + Duration::from_secs(60), 1).unwrap();
+    let blocked = WeightedRange::try_from_entries(&[(combo("Ac", "Kc"), 1.0)]).unwrap();
+    let error = range_equity(hero(), &blocked, &control).unwrap_err();
+    assert!(
+        matches!(error,RangeEvaluationError::Conditioning(RangeEquityError::NoCompatiblePositiveWeight{hero:h}) if h==hero())
+    );
+    assert!(matches!(
+        error.source().unwrap().downcast_ref::<RangeEquityError>(),
+        Some(RangeEquityError::NoCompatiblePositiveWeight { .. })
+    ));
+    assert!(error.to_string().contains("conditioning"));
+}
