@@ -155,6 +155,13 @@ pub struct ReferenceBoards {
 }
 
 impl ReferenceBoards {
+    #[allow(dead_code)]
+    pub fn at_ordinal(&self, ordinal: u64) -> Result<[Card; 5], OracleError> {
+        let indices: [usize; 5] = lex_indices(48, 5, ordinal)?
+            .try_into()
+            .map_err(|_| OracleError::InvalidCombinationShape)?;
+        Ok(indices.map(|i| self.deck[i]))
+    }
     pub fn new(hero: Combo, villain: Combo) -> Result<Self, OracleError> {
         let mut excluded = HashSet::new();
         for card in hero.cards().into_iter().chain(villain.cards()) {
