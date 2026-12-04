@@ -797,8 +797,8 @@ pub fn full() {
     // Only the explicitly authorized parent sets this identity for the child.
     // Pass it via a parameter rather than changing the process-wide environment.
     let result = run("full", Some(sha.trim()));
-    let valid = validate_result(&result.output);
-    let label = if result.outcome == "success" && valid.is_ok() {
+    let verified = verification_line(&result.outcome, result.active_after_exit, &result.output);
+    let label = if verified.is_ok() {
         "PE3_RUN"
     } else {
         "PE3_ABORT"
@@ -812,14 +812,9 @@ pub fn full() {
     println!("{report}");
     assert_eq!(result.outcome, "success");
     assert_eq!(result.active_after_exit, 0);
-    valid.expect("complete exact result record required");
     println!(
-        "PE3_VERIFIED {}",
-        result
-            .output
-            .lines()
-            .find(|line| line.starts_with("PE3_RESULT "))
-            .unwrap()
+        "{}",
+        verified.expect("complete exact result and Ac Ad / Ah As golden required")
     );
 }
 
@@ -854,7 +849,14 @@ pub fn verify_membership(nonce: &str) -> bool {
     valid && limits.basic.flags & 0x2008 == 0x2008 && limits.basic.active == 1
 }
 
-fn validate_result(output: &str) -> Result<(), &'static str> {
+struct ValidatedResult {
+    wins: u64,
+    losses: u64,
+    hero_equity: f64,
+    villain_equity: f64,
+}
+
+fn parse_result(output: &str) -> Result<ValidatedResult, &'static str> {
     let lines: Vec<_> = output
         .lines()
         .filter(|line| line.starts_with("PE3_RESULT "))
@@ -899,7 +901,86 @@ fn validate_result(output: &str) -> Result<(), &'static str> {
     {
         return Err("invalid equity conversion");
     }
+    Ok(ValidatedResult {
+        wins: w,
+        losses: l,
+        hero_equity: hero,
+        villain_equity: villain,
+    })
+}
+
+fn validate_result(output: &str) -> Result<(), &'static str> {
+    parse_result(output).map(|_| ())
+}
+
+fn validate_acad_ahas(output: &str) -> Result<(), &'static str> {
+    let result = parse_result(output)?;
+    // Swapping c<->h and d<->s swaps the players and bijects legal boards.
+    // Thus wins equal losses; this constrains no particular tie count.
+    if result.wins != result.losses || result.hero_equity != 0.5 || result.villain_equity != 0.5 {
+        return Err("Ac Ad / Ah As suit-symmetry golden failed");
+    }
     Ok(())
+}
+
+fn verification_line(outcome: &str, active: u32, output: &str) -> Result<String, &'static str> {
+    if outcome != "success" || active != 0 {
+        return Err("unsuccessful process or incomplete cleanup");
+    }
+    validate_acad_ahas(output)?;
+    Ok(format!(
+        "PE3_VERIFIED {}",
+        output
+            .lines()
+            .find(|line| line.starts_with("PE3_RESULT "))
+            .unwrap()
+    ))
+}
+
+#[test]
+fn acad_ahas_golden_accepts_symmetric_synthetic_counts_with_nonzero_ties() {
+    let record = "PE3_RESULT W=600000 L=600000 T=512304 N=1712304 H2=1712304 V2=1712304 Hero=0.5 Villain=0.5";
+    assert_eq!(validate_result(record), Ok(()));
+    assert_eq!(validate_acad_ahas(record), Ok(()));
+    assert!(
+        verification_line("success", 0, record)
+            .unwrap()
+            .starts_with("PE3_VERIFIED ")
+    );
+}
+
+#[test]
+fn acad_ahas_golden_rejects_asymmetry_that_general_conservation_accepts() {
+    // Synthetic only: all wins, or unequal wins/losses with ties. Both have
+    // complete N, correct doubled numerators and exact complementary equities.
+    for record in [
+        "PE3_RESULT W=1712304 L=0 T=0 N=1712304 H2=3424608 V2=0 Hero=1 Villain=0",
+        "PE3_RESULT W=856152 L=0 T=856152 N=1712304 H2=2568456 V2=856152 Hero=0.75 Villain=0.25",
+    ] {
+        assert_eq!(validate_result(record), Ok(()));
+        assert!(validate_acad_ahas(record).is_err());
+    }
+}
+
+#[test]
+fn rejected_golden_or_corrupt_records_cannot_receive_the_verified_label() {
+    let symmetric = "PE3_RESULT W=600000 L=600000 T=512304 N=1712304 H2=1712304 V2=1712304 Hero=0.5 Villain=0.5";
+    for rejected in [
+        symmetric
+            .replace("W=600000 L=600000 T=512304", "W=1712304 L=0 T=0")
+            .replace(
+                "H2=1712304 V2=1712304 Hero=0.5 Villain=0.5",
+                "H2=3424608 V2=0 Hero=1 Villain=0",
+            ),
+        symmetric.replace("N=1712304", "N=2"),
+        symmetric.replace("W=600000", "W=broken"),
+        symmetric.replace("Hero=0.5 Villain=0.5", "Hero=0.75 Villain=0.25"),
+        format!("{symmetric}\n{symmetric}"),
+    ] {
+        assert!(verification_line("success", 0, &rejected).is_err());
+    }
+    assert!(verification_line("failed", 0, symmetric).is_err());
+    assert!(verification_line("success", 1, symmetric).is_err());
 }
 
 #[test]
