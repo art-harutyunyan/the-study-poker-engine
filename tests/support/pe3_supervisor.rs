@@ -761,28 +761,256 @@ pub fn smoke() {
     }
 }
 
+fn git_safe_directory(repo: &str) -> String {
+    format!("safe.directory={}", repo.replace('\\', "/"))
+}
+
+fn git_failure(repo: &str, args: &[&str], status: &str, stderr: &[u8]) -> String {
+    // Retain at most 2 KiB of stderr; cap the entire diagnostic at 4 KiB,
+    // including lossy UTF-8 replacement and command/working-directory context.
+    let stderr = String::from_utf8_lossy(&stderr[..stderr.len().min(2048)]);
+    let mut diagnostic = format!(
+        "Git metadata failed: git -c {:?} {args:?}; cwd={repo:?}; status={status}; stderr={stderr}",
+        git_safe_directory(repo)
+    );
+    let mut end = diagnostic.len().min(4096);
+    while !diagnostic.is_char_boundary(end) {
+        end -= 1;
+    }
+    diagnostic.truncate(end);
+    diagnostic
+}
+
+fn read_git_stream(mut reader: impl Read, limit: usize) -> std::io::Result<(Vec<u8>, bool)> {
+    let mut retained = Vec::new();
+    let mut truncated = false;
+    let mut chunk = [0_u8; 512];
+    loop {
+        let count = match reader.read(&mut chunk) {
+            Ok(0) => break,
+            Ok(count) => count,
+            Err(error) if error.kind() == std::io::ErrorKind::Interrupted => continue,
+            Err(error) => return Err(error),
+        };
+        let keep = count.min(limit.saturating_sub(retained.len()));
+        retained.extend_from_slice(&chunk[..keep]);
+        truncated |= keep < count;
+    }
+    Ok((retained, truncated))
+}
+
+fn git_metadata(repo: &str, args: &[&str]) -> Result<String, String> {
+    let mut child = Command::new("git")
+        .arg("-c")
+        .arg(git_safe_directory(repo))
+        .args(args)
+        .current_dir(repo)
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped())
+        .spawn()
+        .map_err(|error| git_failure(repo, args, "spawn failed", error.to_string().as_bytes()))?;
+    let stdout = child.stdout.take().expect("redirected Git stdout");
+    let stderr = child.stderr.take().expect("redirected Git stderr");
+    let stdout = thread::spawn(move || read_git_stream(stdout, 4096));
+    let stderr = thread::spawn(move || read_git_stream(stderr, 2048));
+    let status = child.wait();
+    if status.is_err() {
+        let _ = child.kill();
+        let _ = child.wait();
+    }
+    let stdout = stdout.join();
+    let stderr = stderr.join();
+    let status = status
+        .map_err(|error| git_failure(repo, args, "wait failed", error.to_string().as_bytes()))?;
+    let (stdout, stdout_truncated) = stdout
+        .map_err(|_| git_failure(repo, args, &status.to_string(), b"stdout reader panicked"))?
+        .map_err(|error| {
+            git_failure(
+                repo,
+                args,
+                &status.to_string(),
+                error.to_string().as_bytes(),
+            )
+        })?;
+    let (stderr, _) = stderr
+        .map_err(|_| git_failure(repo, args, &status.to_string(), b"stderr reader panicked"))?
+        .map_err(|error| {
+            git_failure(
+                repo,
+                args,
+                &status.to_string(),
+                error.to_string().as_bytes(),
+            )
+        })?;
+    git_metadata_result(
+        repo,
+        args,
+        GitMetadataOutput {
+            success: status.success(),
+            status: status.to_string(),
+            stdout,
+            stderr,
+            stdout_truncated,
+        },
+    )
+}
+
+fn require_clean_status(status: &str) -> Result<(), &'static str> {
+    if status.trim().is_empty() {
+        Ok(())
+    } else {
+        Err("full run requires reviewed clean source identity")
+    }
+}
+
+struct GitMetadataOutput {
+    success: bool,
+    status: String,
+    stdout: Vec<u8>,
+    stderr: Vec<u8>,
+    stdout_truncated: bool,
+}
+
+fn git_metadata_result(
+    repo: &str,
+    args: &[&str],
+    output: GitMetadataOutput,
+) -> Result<String, String> {
+    if !output.success {
+        return Err(git_failure(repo, args, &output.status, &output.stderr));
+    }
+    if output.stdout_truncated {
+        return Err(git_failure(
+            repo,
+            args,
+            &output.status,
+            b"stdout exceeded 4 KiB metadata limit",
+        ));
+    }
+    String::from_utf8(output.stdout)
+        .map_err(|_| git_failure(repo, args, &output.status, b"stdout is not valid UTF-8"))
+}
+
+#[test]
+fn synthetic_git_failure_and_truncated_output_remain_errors() {
+    let failed = GitMetadataOutput {
+        success: false,
+        status: "exit code: 128".into(),
+        stdout: Vec::new(),
+        stderr: b"dubious ownership".to_vec(),
+        stdout_truncated: false,
+    };
+    let error =
+        git_metadata_result(r"C:\reviewed\repo", &["rev-parse", "HEAD"], failed).unwrap_err();
+    assert!(
+        error.contains("rev-parse") && error.contains("128") && error.contains("dubious ownership")
+    );
+    let truncated = GitMetadataOutput {
+        success: true,
+        status: "exit code: 0".into(),
+        stdout: b"?? truncated".to_vec(),
+        stderr: Vec::new(),
+        stdout_truncated: true,
+    };
+    assert!(git_metadata_result("/repo", &["status", "--porcelain"], truncated).is_err());
+}
+
+#[test]
+fn git_path_normalization_trusts_only_the_exact_repository() {
+    assert_eq!(
+        git_safe_directory(r"C:\work space\reviewed-repo"),
+        "safe.directory=C:/work space/reviewed-repo"
+    );
+    assert_eq!(
+        git_safe_directory("D:/reviewed/repo"),
+        "safe.directory=D:/reviewed/repo"
+    );
+    assert_eq!(
+        git_safe_directory("/reviewed/repo"),
+        "safe.directory=/reviewed/repo"
+    );
+    assert!(!git_safe_directory(r"C:\reviewed\repo").contains('*'));
+}
+
+#[test]
+fn git_failure_identifies_operation_status_cwd_and_bounded_stderr() {
+    let diagnostic = git_failure(
+        r"C:\reviewed\repo",
+        &["status", "--porcelain"],
+        "exit code: 128",
+        &b"dubious ownership ".repeat(1000),
+    );
+    for required in [
+        "status",
+        "--porcelain",
+        "128",
+        "dubious ownership",
+        "safe.directory=C:/reviewed/repo",
+    ] {
+        assert!(
+            diagnostic.contains(required),
+            "missing {required}: {diagnostic}"
+        );
+    }
+    assert!(diagnostic.contains(r"C:\reviewed\repo") || diagnostic.contains(r"C:\\reviewed\\repo"));
+    assert!(diagnostic.len() <= 4096);
+    let signalled = git_failure(
+        "/repo",
+        &["rev-parse", "HEAD"],
+        "terminated without exit code",
+        b"Git stopped",
+    );
+    assert!(signalled.contains("terminated without exit code"));
+}
+
+#[test]
+fn git_capture_drains_but_retains_only_its_fixed_byte_budget() {
+    let (bytes, truncated) =
+        read_git_stream(std::io::Cursor::new(vec![b'x'; 10_000]), 2048).unwrap();
+    assert_eq!(bytes.len(), 2048);
+    assert!(truncated);
+    let (bytes, truncated) = read_git_stream(std::io::Cursor::new(b"clean"), 2048).unwrap();
+    assert_eq!(bytes, b"clean");
+    assert!(!truncated);
+}
+
+#[test]
+fn corrected_git_metadata_reads_checkout_without_claiming_it_is_clean() {
+    let repo = env!("CARGO_MANIFEST_DIR");
+    let head = git_metadata(repo, &["rev-parse", "HEAD"]).unwrap();
+    assert_eq!(head.trim().len(), 40);
+    assert!(head.trim().bytes().all(|b| b.is_ascii_hexdigit()));
+    let status = git_metadata(repo, &["status", "--porcelain"]).unwrap();
+    println!(
+        "PE3_GIT_METADATA cwd={repo:?} safe={:?} HEAD={head:?} status={status:?}",
+        git_safe_directory(repo)
+    );
+    assert_eq!(
+        require_clean_status(&status).is_ok(),
+        status.trim().is_empty()
+    );
+}
+
+#[test]
+fn successful_nonempty_status_still_rejects_untracked_failure_evidence() {
+    assert_eq!(require_clean_status(""), Ok(()));
+    assert_eq!(
+        require_clean_status("?? docs/reviews/pe3-task2c-first-full-equity.md\n"),
+        Err("full run requires reviewed clean source identity")
+    );
+    assert!(require_clean_status(" M tests/support/pe3_supervisor.rs\n").is_err());
+}
+
 pub fn full() {
     let _single = SingleRun::acquire();
     super::require_release();
     assert_eq!(super::setting("PE3_AUTHORIZATION"), super::AUTHORIZATION);
     assert_eq!(super::setting("PE3_PAIR"), super::PAIR);
     let repo = env!("CARGO_MANIFEST_DIR");
-    let git = |args: &[&str]| {
-        let output = Command::new("git")
-            .arg("-c")
-            .arg(format!("safe.directory={repo}"))
-            .args(args)
-            .current_dir(repo)
-            .output()
-            .unwrap();
-        assert!(output.status.success(), "git metadata unavailable");
-        String::from_utf8(output.stdout).unwrap()
-    };
+    let git = |args: &[&str]| git_metadata(repo, args).unwrap_or_else(|error| panic!("{error}"));
     let sha = git(&["rev-parse", "HEAD"]);
-    assert!(
-        git(&["status", "--porcelain"]).trim().is_empty(),
-        "full run requires reviewed clean source identity"
-    );
+    require_clean_status(&git(&["status", "--porcelain"]))
+        .expect("full run requires reviewed clean source identity");
     validate_snapshot(BUILD_INPUTS, |path| {
         std::fs::read(std::path::Path::new(repo).join(path))
     })
