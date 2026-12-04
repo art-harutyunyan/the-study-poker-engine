@@ -5,76 +5,12 @@ use study_poker_engine::cards::{Card, CardError};
 use study_poker_engine::combos::Combo;
 use study_poker_engine::evaluator::evaluate_best;
 
-#[path = "support/reference_evaluator.rs"]
-mod reference_evaluator;
-use reference_evaluator::oracle_best;
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum OracleError {
-    HoleOverlap(Card),
-    DuplicateBoardCard(Card),
-    BoardHoleOverlap(Card),
-    BoardLength(usize),
-    BoardCard(CardError),
-    DistinctCardCount(usize),
-    InvalidCombinationShape,
-    ArithmeticOverflow,
-    OrdinalOutOfRange(u64),
-    SampleSize(usize),
-    DuplicateOrdinal(u64),
-}
-
-pub fn oracle_outcome(
-    hero: Combo,
-    villain: Combo,
-    board: [Card; 5],
-) -> Result<Ordering, OracleError> {
-    let mut holes = HashSet::new();
-    for card in hero.cards().into_iter().chain(villain.cards()) {
-        if !holes.insert(card) {
-            return Err(OracleError::HoleOverlap(card));
-        }
-    }
-    validate_board(board)?;
-    for card in board {
-        if !holes.insert(card) {
-            return Err(OracleError::BoardHoleOverlap(card));
-        }
-    }
-    if holes.len() != 9 {
-        return Err(OracleError::DistinctCardCount(holes.len()));
-    }
-    let [a, b, c, d, e] = board;
-    let [h0, h1] = hero.cards();
-    let [v0, v1] = villain.cards();
-    Ok(oracle_best(&[h0, h1, a, b, c, d, e]).cmp(&oracle_best(&[v0, v1, a, b, c, d, e])))
-}
-
-fn validate_board(board: [Card; 5]) -> Result<(), OracleError> {
-    let mut seen = HashSet::new();
-    for card in board {
-        if !seen.insert(card) {
-            return Err(OracleError::DuplicateBoardCard(card));
-        }
-    }
-    Ok(())
-}
-
-fn parse_board(text: &str) -> Result<[Card; 5], OracleError> {
-    let tokens: Vec<_> = text.split_whitespace().collect();
-    if tokens.len() != 5 {
-        return Err(OracleError::BoardLength(tokens.len()));
-    }
-    let cards = tokens
-        .into_iter()
-        .map(|s| Card::parse(s).map_err(OracleError::BoardCard))
-        .collect::<Result<Vec<_>, _>>()?;
-    let board: [Card; 5] = cards
-        .try_into()
-        .map_err(|v: Vec<Card>| OracleError::BoardLength(v.len()))?;
-    validate_board(board)?;
-    Ok(board)
-}
+#[path = "support/reference_equity.rs"]
+mod reference_equity;
+use reference_equity::{
+    MAX_SELECTED, OracleError, ReferenceBoards, choose, lex_indices, oracle_outcome, parse_board,
+    spread_ordinals,
+};
 
 fn card(text: &str) -> Card {
     Card::parse(text).unwrap()
@@ -348,140 +284,12 @@ fn production_outcome(hero: Combo, villain: Combo, board: [Card; 5]) -> Ordering
         .cmp(&evaluate_best(&[v0, v1, a, b, c, d, e]).unwrap())
 }
 
-const MAX_SELECTED: usize = 256;
 const PRIMARY_BUDGET: usize = 1024;
 const CANDIDATES: [(&str, &str, &str); 3] = [
     ("A", "Ac Ad", "Ah As"),
     ("B", "As Kh", "Qc Qd"),
     ("C", "7c 6c", "Ad Kh"),
 ];
-
-fn choose(n: u64, k: u64) -> Result<u64, OracleError> {
-    if k > n {
-        return Err(OracleError::InvalidCombinationShape);
-    }
-    let k = k.min(n - k);
-    let mut value = 1_u64;
-    for i in 1..=k {
-        let factor = n
-            .checked_sub(k)
-            .and_then(|base| base.checked_add(i))
-            .ok_or(OracleError::ArithmeticOverflow)?;
-        // Wide intermediate avoids rejecting a fitting coefficient just because
-        // multiplication before exact division would overflow u64 (e.g. C(64,32)).
-        let next = u128::from(value)
-            .checked_mul(u128::from(factor))
-            .and_then(|p| p.checked_div(u128::from(i)))
-            .ok_or(OracleError::ArithmeticOverflow)?;
-        value = u64::try_from(next).map_err(|_| OracleError::ArithmeticOverflow)?;
-    }
-    Ok(value)
-}
-
-fn lex_indices(n: usize, k: usize, ordinal: u64) -> Result<Vec<usize>, OracleError> {
-    if n > 52 || k > 5 || k > n {
-        return Err(OracleError::InvalidCombinationShape);
-    }
-    if ordinal >= choose(n as u64, k as u64)? {
-        return Err(OracleError::OrdinalOutOfRange(ordinal));
-    }
-    let mut residual = ordinal;
-    let mut start = 0;
-    let mut indices = Vec::with_capacity(k);
-    for position in 0..k {
-        let suffix_width = k - position - 1;
-        for candidate in start..n - suffix_width {
-            // All tuples beginning with this prefix form one contiguous block.
-            // Skip its binomial size; never visit the boards inside the block.
-            let block = choose((n - candidate - 1) as u64, suffix_width as u64)?;
-            if residual < block {
-                indices.push(candidate);
-                start = candidate + 1;
-                break;
-            }
-            residual = residual
-                .checked_sub(block)
-                .ok_or(OracleError::ArithmeticOverflow)?;
-        }
-    }
-    if indices.len() != k {
-        return Err(OracleError::OrdinalOutOfRange(ordinal));
-    }
-    Ok(indices)
-}
-
-struct ReferenceBoards {
-    deck: [Card; 48],
-}
-
-impl ReferenceBoards {
-    fn new(hero: Combo, villain: Combo) -> Result<Self, OracleError> {
-        let mut excluded = HashSet::new();
-        for card in hero.cards().into_iter().chain(villain.cards()) {
-            if !excluded.insert(card) {
-                return Err(OracleError::HoleOverlap(card));
-            }
-        }
-        let available = (0..52)
-            .map(Card::try_from_id)
-            .collect::<Result<Vec<_>, _>>()
-            .map_err(OracleError::BoardCard)?;
-        let remaining: Vec<_> = available
-            .into_iter()
-            .filter(|c| !excluded.contains(c))
-            .collect();
-        let deck = remaining
-            .try_into()
-            .map_err(|_| OracleError::InvalidCombinationShape)?;
-        Ok(Self { deck })
-    }
-
-    fn select(&self, ordinals: &[u64]) -> Result<Vec<[Card; 5]>, OracleError> {
-        if ordinals.is_empty() || ordinals.len() > MAX_SELECTED {
-            return Err(OracleError::SampleSize(ordinals.len()));
-        }
-        let count = choose(48, 5)?;
-        let mut seen = HashSet::new();
-        // Validate the whole request before producing any selected board.
-        for &ordinal in ordinals {
-            if ordinal >= count {
-                return Err(OracleError::OrdinalOutOfRange(ordinal));
-            }
-            if !seen.insert(ordinal) {
-                return Err(OracleError::DuplicateOrdinal(ordinal));
-            }
-        }
-        ordinals
-            .iter()
-            .map(|&ordinal| {
-                let indices: [usize; 5] = lex_indices(48, 5, ordinal)?
-                    .try_into()
-                    .map_err(|_| OracleError::InvalidCombinationShape)?;
-                Ok(indices.map(|i| self.deck[i]))
-            })
-            .collect()
-    }
-}
-
-fn spread_ordinals(size: usize) -> Result<Vec<u64>, OracleError> {
-    if size == 0 || size > MAX_SELECTED {
-        return Err(OracleError::SampleSize(size));
-    }
-    if size == 1 {
-        return Ok(vec![0]);
-    }
-    let last = choose(48, 5)?
-        .checked_sub(1)
-        .ok_or(OracleError::ArithmeticOverflow)?;
-    (0..size)
-        .map(|i| {
-            (i as u64)
-                .checked_mul(last)
-                .and_then(|p| p.checked_div((size - 1) as u64))
-                .ok_or(OracleError::ArithmeticOverflow)
-        })
-        .collect()
-}
 
 #[test]
 fn checked_combinatorics_counts_without_traversal_and_rejects_overflow() {
@@ -656,6 +464,13 @@ fn primary_lex_spread_v1_has_768_unique_legal_board_comparisons() {
                 Ordering::Equal => 2,
             }] += 1;
             total += 1;
+        }
+        if id == "B" {
+            assert_eq!(
+                histogram,
+                [114, 142, 0],
+                "Task 5A reference sample regression target"
+            );
         }
         println!(
             "candidate={id} sample=lex-spread-v1 selected=256 mismatches=0 sampled_WLT={histogram:?}; not complete counts"
