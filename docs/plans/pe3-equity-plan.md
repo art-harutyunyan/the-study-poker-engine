@@ -1,0 +1,183 @@
+# PE3 Heads-Up Equity Implementation Plan
+
+> **For agentic workers:** Use applicable Superpowers planning, execution and
+> test-first workflows, one bounded separately authorized task at a time.
+> No task authorizes a commit, push or subsequent phase.
+
+**Goal:** Independently verifiable exact fixed-combo showdown equity, then
+blocker-conditioned fixed-Hero range equity with explicit resource controls.
+**Architecture:** One root Rust library using existing Card/Combo/evaluate_best;
+stream legal boards into exact counters, normalize only at the result boundary.
+**Tech stack:** Rust 1.100.1, edition 2024, standard library only.
+**Spec:** [ADR-0004](../decisions/ADR-0004-equity-semantics.md),
+[mathematical §§4,9,10,12](../specifications/mathematical-specification.md).
+
+## Global constraints and review focus
+
+Only equity semantics and exact-first architecture are accepted. API/control,
+range numerical details and resource proposals in ADR-0004 require their stated
+approvals. No new card encoding, evaluator rewrite, dependencies, CLI, cloud,
+parallelism, matrix, cache, approximation, game or solver. No PE4 automatically.
+Review overlap exclusion (four hole cards only), tie half-credit without integer
+truncation, oriented counts on swap, invalid blocked weights, duplicate range rows,
+denominator underflow/overflow, cancellation and budget errors before publication.
+No partial count prefix may be represented as a complete exact EquityResult.
+
+## Task 1 — Architecture and ADR-0004 (current authorization)
+
+Files: create `docs/decisions/ADR-0004-equity-semantics.md`, this plan,
+`docs/reviews/pe3-task1-evidence.md`; modify `docs/decisions/README.md` only.
+Deliver accepted semantics and separate reviewable API, range and resource proposals.
+
+- [x] Inspect preflight, existing contracts and PE2 measurements.
+- [x] Record equations, exact counts, errors, control/result proposal and budget gate.
+- [x] Validate links/consistency; run available existing regression checks.
+- [x] Independent mathematical/source review; evidence and stop.
+
+Acceptance: documentation is consistent, proposals are visibly unapproved, no
+Rust/test changes or equity execution. Task 2 readiness stays NO until the owner
+approves its initial envelope/API and separately authorizes implementation.
+
+## Task 2 — Exact fixed-combo equity (blocked; separate authorization)
+
+Planned files: create `src/equity.rs`, `tests/equity.rs`,
+`tests/support/equity_experiment_control.rs`, `docs/reviews/pe3-task2-evidence.md`;
+modify `src/lib.rs`. No existing evaluator/card changes.
+Consumes `Combo::cards/mask/compatible`, Card IDs, `evaluate_best(&[Card])` and
+HandRank ordering. Proposed outputs: `exact_equity(hero, villain, &EquityControl)`,
+private checked `EquityResult` and typed errors exactly as ADR-0004 §3.
+
+- [ ] Before code/execution, obtain owner approval of proposed API/control,
+  precise numeric envelope, measurement/termination mechanism, oriented pair and
+  run count, plus separate Task 2 authorization. Missing approval is a stop.
+- [ ] Test-first cheap tests: shared-card rejection (both/one overlap), error
+  precedence, completed-result invariants, synthetic all-win/all-loss/all-tie and
+  odd-tie half-credit arithmetic, expired deadline, preset cancellation. Internal
+  test fixtures must not introduce public unchecked result constructors.
+- [ ] Add failing legal-board enumeration tests: exactly `C(48,5)`, no hole cards,
+  distinct ascending IDs, first/last board for selected exclusions, strict
+  monotonicity and independent total. No giant board set or result table.
+- [ ] Implement streaming ordered boards, unchanged evaluator calls on both
+  seven-card hands, checked `u64` counters and complete-only result publication.
+  Test small explicit boards whose winner/tie is hand-specified; these helpers
+  remain internal/test-only and do not widen the public preflop API.
+- [ ] Test the reviewed watchdog on a controlled stoppable workload before any
+  full matchup: deadline, cancellation, peak-memory/log cap and hard termination.
+  Record mechanism and detection latency. No working controls means stop.
+- [ ] Under the approved release envelope, run one explicitly selected exact
+  pair. Check 1,712,304 boards, W+L+T, H2+V2 and predeclared floating bound.
+  Inspect evidence before using any approved remaining swap/repeat runs; if the
+  three-run proposal is approved, check actual swapped W/L/T and repeated counts.
+- [ ] Required Cargo gate, independent source review, measured time/memory,
+  oriented pair/source/build/control metadata, evidence and stop.
+
+Acceptance: exact full-pair invariants and permitted swap/repeat evidence pass;
+partial/cancelled/error runs are never exact successes. Expensive experiments
+must be explicitly invocable and supervised, with cheap correctness tests in
+ordinary CI; this must not disable the existing census/differential suite.
+Stop on production-evaluator discrepancy, budget breach, count mismatch or missing
+review/approval. No range computation or extra matchups automatically follow.
+
+## Task 3 — Blocker-conditioned range equity (separate authorization)
+
+Planned files: create `src/ranges.rs`, `tests/range_equity.rs`,
+`docs/reviews/pe3-task3-evidence.md`; modify `src/lib.rs` and, only as needed, the
+equity module to consume its checked exact-pair contract. No class-level engine.
+Consumes checked fixed-pair results. Proposed interfaces for Task 3 review:
+`WeightedRange::try_from_entries(&[(Combo,f64)]) -> Result<WeightedRange,RangeEquityError>`
+and `range_equity(hero: Combo, villain: &WeightedRange, control: &RangeEquityControl<'_>)
+-> Result<RangeEquityResult,RangeEquityError>`. The private range stores canonical
+sorted entries. RangeEquityControl combines the parent deadline/cancellation
+control with an explicit approved maximum exact-call count; preflight counts
+compatible positive entries before starting. Private RangeEquityResult exposes
+`hero_equity()`, `villain_equity()` and `compatible_positive_count()`, with
+conditioning metadata in evidence, not synthetic integer win/loss totals.
+These names and representations require Task 3 approval; no Range is authorized now.
+
+- [ ] Approve range API, duplicate rejection, deterministic accumulation,
+  dynamic-range/tolerance policy and explicit maximum exact calls per request.
+- [ ] Test-first source validation before filtering: negative/NaN/infinite
+  weights even if blocked, zero weights, duplicates (including zero/blocked),
+  empty input and all-blocked/all-zero typed errors.
+- [ ] Independent weighting fixtures: unequal unnormalized weights; block a
+  positive row then renormalize remaining rows; fully blocked denominator;
+  deterministic row permutations; common scaling; large finite source weights;
+  underflow/dynamic-range and normalized-sum checks. Use analytic pair-equity
+  fixtures for weighting-unit tests rather than thousands of exact jobs.
+- [ ] Implement only the approved fixed-Hero/weighted-Villain design in ADR-0004
+  §4, reject requests exceeding their exact-call budget before any costly call,
+  and preserve exact pair evidence versus normalized `f64` aggregate semantics.
+- [ ] Full gate, independent weighting/source review and evidence; stop on any
+  numerical invariant, execution-plan or resource-policy failure. No large range
+  run without a separate approved execution strategy and budget.
+
+Acceptance: conditioning and errors match independent expected probabilities;
+no duplicate contribution, false zero equity, class averaging or unapproved job.
+
+## Task 4 — Performance and caching decisions (separate authorization)
+
+Planned files: `tests/equity_performance.rs`,
+`docs/reviews/pe3-task4-performance.md`; an ADR-0004 follow-up only if explicitly
+approved. No cache implementation is implied by this task.
+Consumes the exact-pair/range APIs and approved experiment-control mechanism.
+Expected test entry: explicitly invoked `local_equity_performance`; no new public
+production API or benchmark dependency. It must accept only the approved workload
+through the existing controlled equity calls and supervisor.
+
+- [ ] Approve bounded representative pair/request set and resource envelope.
+- [ ] Use Instant/black_box where appropriate to measure actual release matchup
+  throughput, validation/board costs, time, process memory and storage; label
+  debug results separately and retain source/config/input identities.
+- [ ] Compare realistic request costs with budgets. Propose cache key/version,
+  provenance, orientation, reproducibility and storage/invalidation requirements
+  only if justified. No global precompute, sampling, symmetry reduction or
+  approximation without evidence and separate explicit adoption approval.
+- [ ] Review measurement limits and stopping behavior, full regression gate,
+  decision/evidence and stop. Resource breach means abort/report, not bigger runs.
+
+Acceptance: reproducible bounded workload data and reviewed decisions; no claim
+that hot evaluator kernels measure end-to-end equity or solver runtime.
+
+## Task 5 — Independent equity verification (separate authorization)
+
+Planned files: `tests/equity_differential.rs`,
+`tests/support/reference_evaluator.rs`, `docs/reviews/pe3-final-acceptance.md`;
+refactor imports in `tests/evaluator_differential.rs` only if approved. Keep its
+golden/oracle behavior intact; no production dependency on test support.
+Consumes checked equity APIs; independent reference uses the PE2 OracleRank and
+bitmask-based best-five evaluation, with a distinct board traversal (for example,
+iterative lexicographic successor rather than production nested loops).
+Expected test-only operation: `oracle_outcome(hero: Combo, villain: Combo,
+board: [Card;5]) -> Ordering` for prevalidated distinct cards, followed by separate
+reference counts over its declared traversal/domain. No new public runtime API.
+
+- [ ] Independently derive board totals/exclusions, counters and doubled
+  numerator identities. Recheck explicit hand-specified board winners and ties.
+- [ ] Check actual player-swap counts and repeated-run determinism under an
+  approved experiment envelope, with exact and floating conservation separately.
+- [ ] Differential-check controlled board fixtures and a bounded deterministic
+  sample of board outcomes with the separate traversal/reference evaluator.
+  Any full reference matchup needs a separately measured/approved budget; do not
+  pretend a partial-board check proves the entire preflop result.
+- [ ] Verify the independent suit-bijection golden Ac/Ad versus Ah/As (W=L,
+  equity 1/2), and compare at least one complete fixed-pair W/L/T result with a
+  full separate reference calculation or approved external exact oracle. Missing
+  budget/provenance leaves the final gate incomplete, not automatically waived.
+- [ ] Independently verify range blocking/normalization and numerical tolerances;
+  an external exact oracle, if available, requires model/license/provenance review
+  and matched input conventions. Distinguish it from an authored test reference.
+- [ ] Full gate, independent review, numerical/resource evidence and limitations,
+  final PE3 acceptance recommendation and owner gate. Stop on unresolved mismatch.
+
+Acceptance: independent controlled/reference outcomes, all invariants, bounded
+reproducibility and honest evidence of remaining gaps; no PE4 work automatically.
+
+## Per-task verification and stop rules
+
+Run focused RED/GREEN for authorized Rust changes, then `cargo test --locked`,
+`cargo fmt --all -- --check`, `cargo clippy --all-targets --locked -- -D warnings`,
+`cargo check --all-targets --locked`, `git diff --check`, `git status --short`.
+Documentation tasks validate Markdown links/consistency and available unchanged
+regressions; passing them is not evidence that equity exists. Independent reviewer
+findings, actual execution, derivations and external oracle evidence are separate.
+New resource use, scope, approximation/cache choice or phase requires its approval.
