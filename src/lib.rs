@@ -1,5 +1,6 @@
 pub mod cards;
 pub mod combos;
+pub mod equity;
 pub mod evaluator;
 
 #[cfg(test)]
