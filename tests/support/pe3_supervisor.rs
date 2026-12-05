@@ -381,6 +381,8 @@ struct Report {
     forced: bool,
     trigger: String,
     child_pid: u32,
+    child_nonce: String,
+    child_entry: String,
     peak_working_set: usize,
     output_bytes: u64,
     cancellation_to_exit_ms: Option<u128>,
@@ -422,6 +424,240 @@ impl std::fmt::Debug for Report {
             .field("memory_limit", &self.memory_limit)
             .field("termination_to_exit_ms", &self.termination_to_exit_ms)
             .finish()
+    }
+}
+
+fn ready_state(
+    output: &[u8],
+    pid: u32,
+    nonce: &str,
+    entry: &str,
+    eof: bool,
+) -> Result<bool, &'static str> {
+    // Parse the already capped capture in place: no stream buffer or per-line
+    // allocation. Only the actual launched libtest entry may prefix the token.
+    if output.len() > 1024 * 1024
+        || pid == 0
+        || nonce.len() != 32
+        || !nonce.bytes().all(|b| b.is_ascii_hexdigit())
+        || !matches!(
+            entry,
+            "pe3_exact_acad_ahas" | "pe3_exact_candidate" | "pe3_supervised_smoke"
+        )
+    {
+        return Err("invalid READY context or capture size");
+    }
+    let expected = format!("PE3_READY={pid}:{nonce}");
+    let prefix = format!("test {entry} ... ");
+    let mut seen = false;
+    for fragment in output.split_inclusive(|byte| *byte == b'\n') {
+        let complete = fragment.ends_with(b"\n");
+        let line = fragment.strip_suffix(b"\n").unwrap_or(fragment);
+        let line = line.strip_suffix(b"\r").unwrap_or(line);
+        let token = line.strip_prefix(prefix.as_bytes()).unwrap_or(line);
+        let partial_token =
+            !complete && !token.is_empty() && expected.as_bytes().starts_with(token);
+        // PE3_REA already identifies READY rather than RESULT. Treat even a
+        // truncated/malformed marker as protocol data, wherever it is embedded.
+        let has_marker = fragment
+            .windows(b"PE3_REA".len())
+            .any(|part| part == b"PE3_REA");
+        // A partial PE3_RE could still become PE3_RESULT. Wait while live,
+        // but never accept an ambiguous truncated protocol prefix at EOF.
+        if partial_token && !has_marker {
+            return if eof {
+                Err("unterminated READY prefix")
+            } else {
+                Ok(false)
+            };
+        }
+        if !has_marker {
+            continue;
+        }
+        if seen {
+            return Err("duplicate READY record");
+        }
+        if !complete {
+            if !eof && expected.as_bytes().starts_with(token) {
+                return Ok(false);
+            }
+            return Err("unterminated or malformed READY record");
+        }
+        if token != expected.as_bytes() {
+            return Err("malformed or stale READY record");
+        }
+        seen = true;
+    }
+    Ok(seen)
+}
+
+#[test]
+fn ready_protocol_accepts_only_standalone_or_the_selected_libtest_entry() {
+    let nonce = "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa";
+    let record = "PE3_READY=17:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\n";
+    for entry in [
+        "pe3_exact_acad_ahas",
+        "pe3_exact_candidate",
+        "pe3_supervised_smoke",
+    ] {
+        for output in [
+            record.to_owned(),
+            format!("\nrunning 1 test\ntest {entry} ... {record}ok\n"),
+            record.replace('\n', "\r\n"),
+        ] {
+            assert_eq!(
+                ready_state(output.as_bytes(), 17, nonce, entry, true),
+                Ok(true)
+            );
+        }
+        let other = format!("test wrong_entry ... {record}");
+        assert!(ready_state(other.as_bytes(), 17, nonce, entry, false).is_err());
+    }
+    assert!(ready_state(record.as_bytes(), 17, nonce, "arbitrary", true).is_err());
+}
+
+#[test]
+fn ready_protocol_waits_for_delayed_newline_but_rejects_unterminated_at_exit() {
+    let nonce = "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa";
+    let record = "test pe3_exact_candidate ... PE3_READY=17:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\r\n";
+    for end in 0..record.len() {
+        let partial = &record.as_bytes()[..end];
+        assert_eq!(
+            ready_state(partial, 17, nonce, "pe3_exact_candidate", false),
+            Ok(false)
+        );
+    }
+    assert_eq!(
+        ready_state(record.as_bytes(), 17, nonce, "pe3_exact_candidate", false),
+        Ok(true)
+    );
+    for partial in [
+        "PE3_READY=17:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "PE3_READY=17:aaa",
+        "PE3_READY=",
+    ] {
+        assert!(ready_state(partial.as_bytes(), 17, nonce, "pe3_exact_candidate", true).is_err());
+    }
+}
+
+#[test]
+fn ready_protocol_rejects_wrong_identity_embedded_malformed_and_duplicate_records() {
+    let nonce = "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa";
+    let record = "PE3_READY=17:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\n";
+    for bad in [
+        record.replace("=17:", "=18:"),
+        record.replace(nonce, "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"),
+        record.replace("=17:", "=017:"),
+        record.replace("READY=", "READY ="),
+        format!("arbitrary {record}"),
+        format!(" {record}"),
+        record.replace('\n', "suffix\n"),
+        record.replace('\n', " \n"),
+        record.replace('\n', "\r\r\n"),
+        format!("{record}{record}"),
+        format!("{record}late arbitrary {record}"),
+        format!("{record}PE3_READY=17:aaa"),
+        "PE3_READY\n".into(),
+    ] {
+        assert!(
+            ready_state(bad.as_bytes(), 17, nonce, "pe3_exact_candidate", false).is_err(),
+            "accepted {bad:?}"
+        );
+    }
+}
+
+#[test]
+fn ready_protocol_does_not_mistake_a_split_result_prefix_for_a_duplicate() {
+    let nonce = "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa";
+    let ready = "PE3_READY=17:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\n";
+    let result = "PE3_RESULT W=1\n";
+    for end in 1..=result.len() {
+        let output = format!("{ready}{}", &result[..end]);
+        assert!(ready_state(output.as_bytes(), 17, nonce, "pe3_exact_candidate", false).is_ok());
+    }
+    assert!(
+        ready_state(
+            format!("{ready}PE3_RE").as_bytes(),
+            17,
+            nonce,
+            "pe3_exact_candidate",
+            true
+        )
+        .is_err()
+    );
+}
+
+#[test]
+fn ready_protocol_bounds_capture_and_rejects_invalid_context_and_record_bytes() {
+    let nonce = "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa";
+    let record = b"PE3_READY=17:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\n";
+    assert!(ready_state(record, 0, nonce, "pe3_exact_candidate", true).is_err());
+    assert!(ready_state(record, 17, "bad", "pe3_exact_candidate", true).is_err());
+    assert!(
+        ready_state(
+            &vec![b'x'; 1024 * 1024 + 1],
+            17,
+            nonce,
+            "pe3_exact_candidate",
+            true
+        )
+        .is_err()
+    );
+    assert!(
+        ready_state(
+            b"PE3_READY=17:\xff\n",
+            17,
+            nonce,
+            "pe3_exact_candidate",
+            true
+        )
+        .is_err()
+    );
+}
+
+#[test]
+fn ready_protocol_late_corruption_cannot_receive_verified_success() {
+    let candidate = super::Candidate::B;
+    let record = "PE3_RESULT W=1712304 L=0 T=0 N=1712304 H2=3424608 V2=0 Hero=1 Villain=0";
+    let ready = "PE3_READY=1:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\n";
+    for tail in [
+        ready,
+        "prefix PE3_READY=1:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\n",
+        "PE3_READY=1:aaa",
+    ] {
+        let mut report = synthetic_measurement(candidate, record);
+        assert!(measurement_verification(candidate, &"a".repeat(40), &report).is_ok());
+        report.output.push_str(tail);
+        assert!(measurement_verification(candidate, &"a".repeat(40), &report).is_err());
+    }
+}
+
+#[test]
+fn ready_protocol_rejects_complete_truncated_markers_including_late_corruption() {
+    let nonce = "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa";
+    for malformed in [
+        "PE3_REA\n",
+        "PE3_READ\n",
+        "PE3_READ=17:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\n",
+        "test pe3_exact_candidate ... PE3_READ\n",
+        "arbitrary PE3_READ\n",
+    ] {
+        assert!(
+            ready_state(
+                malformed.as_bytes(),
+                17,
+                nonce,
+                "pe3_exact_candidate",
+                false
+            )
+            .is_err()
+        );
+        let mut report = synthetic_measurement(
+            super::Candidate::B,
+            "PE3_RESULT W=1712304 L=0 T=0 N=1712304 H2=3424608 V2=0 Hero=1 Villain=0",
+        );
+        report.output.push_str(malformed);
+        assert!(measurement_verification(super::Candidate::B, &"a".repeat(40), &report).is_err());
     }
 }
 
@@ -468,16 +704,17 @@ fn run_selected(
     let diagnostic_allowance = if full { 64 * 1024 } else { 0 };
     let retained_limit = log_limit - diagnostic_allowance;
     let executable = std::env::current_exe().unwrap();
+    let child_entry = if (full && !legacy) || matches!(fixture, "guard-b" | "guard-c") {
+        "pe3_exact_candidate"
+    } else if full || fixture == "guard" {
+        "pe3_exact_acad_ahas"
+    } else {
+        "pe3_supervised_smoke"
+    };
     let mut command = Command::new(executable);
     command
         .args([
-            if (full && !legacy) || matches!(fixture, "guard-b" | "guard-c") {
-                "pe3_exact_candidate"
-            } else if full || fixture == "guard" {
-                "pe3_exact_acad_ahas"
-            } else {
-                "pe3_supervised_smoke"
-            },
+            child_entry,
             "--ignored",
             "--exact",
             "--nocapture",
@@ -488,7 +725,15 @@ fn run_selected(
         .stdout(Stdio::piped())
         .stderr(Stdio::piped())
         .env("PE3_MODE", if full { "full" } else { "smoke" })
-        .env("PE3_FIXTURE", fixture)
+        // Exercise a late parent monitor with the unchanged synthetic child.
+        .env(
+            "PE3_FIXTURE",
+            if fixture == "gap" {
+                "uncooperative"
+            } else {
+                fixture
+            },
+        )
         .env("PE3_NONCE", &nonce)
         .env("PE3_PAIR", candidate.pair())
         .env("PE3_SUPERVISOR_PID", std::process::id().to_string())
@@ -540,8 +785,13 @@ fn run_selected(
     let mut pipe_closed = false;
     let mut control_forced = false;
     let mut control_forced_at = None;
+    let mut gap_injected = false;
     let exit;
     loop {
+        if fixture == "gap" && ready && !gap_injected {
+            thread::sleep(Duration::from_millis(260));
+            gap_injected = true;
+        }
         let now = Instant::now();
         gap = gap.max(now.duration_since(previous));
         previous = now;
@@ -559,8 +809,15 @@ fn run_selected(
         let (observed_peak, _working) = memory(&owned.child);
         peak = peak.max(observed_peak);
         let data = output.lock().unwrap();
-        let text = String::from_utf8_lossy(&data.stdout);
-        let has_ready = text.contains(&format!("PE3_READY={pid}:{nonce}"));
+        let has_ready = match ready_state(&data.stdout, pid, &nonce, child_entry, false) {
+            Ok(value) => value,
+            Err(_) => {
+                if trigger.is_empty() {
+                    trigger = "ready-protocol".into();
+                }
+                false
+            }
+        };
         let bytes = data.bytes;
         let reader_error = data.error;
         drop(data);
@@ -638,6 +895,12 @@ fn run_selected(
         "job did not acknowledge complete child cleanup"
     );
     let data = output.lock().unwrap();
+    // Recheck after joining both readers: the last bytes (including a duplicate
+    // or unterminated READY) may arrive after the final process-status sample.
+    let final_ready = ready_state(&data.stdout, pid, &nonce, child_entry, true);
+    if (final_ready.is_err() || (ready && final_ready != Ok(true))) && trigger.is_empty() {
+        trigger = "ready-protocol".into();
+    }
     if data.bytes.saturating_add(diagnostic_allowance as u64) > log_limit as u64
         && trigger.is_empty()
     {
@@ -681,6 +944,8 @@ fn run_selected(
         forced,
         trigger,
         child_pid: pid,
+        child_nonce: nonce,
+        child_entry: child_entry.into(),
         peak_working_set: peak,
         output_bytes: data.bytes,
         cancellation_to_exit_ms: cancellation
@@ -694,12 +959,7 @@ fn run_selected(
 }
 
 pub fn smoke() {
-    let _single = SingleRun::acquire();
-    assert!(
-        super::setting("PE3_AUTHORIZATION").is_empty(),
-        "smoke must not enable full guard"
-    );
-    for fixture in [
+    smoke_fixtures(&[
         "success",
         "cancel",
         "uncooperative",
@@ -710,13 +970,43 @@ pub fn smoke() {
         "guard",
         "guard-b",
         "guard-c",
-    ] {
+    ]);
+}
+
+#[test]
+#[ignore = "bounded synthetic Windows READY safety suite; no real child entries or authorization"]
+fn ready_protocol_synthetic_smoke() {
+    // Preserve the original suite, including its denied real-entry guards, but
+    // select only the existing synthetic child for this task's smoke execution.
+    smoke_fixtures(&[
+        "success",
+        "cancel",
+        "uncooperative",
+        "memory",
+        "log",
+        "expired",
+        "deadline",
+        "gap",
+    ]);
+}
+
+fn smoke_fixtures(fixtures: &[&str]) {
+    let _single = SingleRun::acquire();
+    assert!(
+        super::setting("PE3_AUTHORIZATION").is_empty(),
+        "smoke must not enable full guard"
+    );
+    for &fixture in fixtures {
         let result = run(fixture, None);
         assert_eq!(result.fixture, fixture);
         assert_eq!(result.attempts, 1, "no automatic retry");
         assert!(result.reaped, "child must exit and be reaped");
         assert!(result.elapsed_ms < 3000, "bounded smoke runtime");
-        assert!(result.max_sample_gap_ms <= 250, "monitoring interval");
+        if fixture == "gap" {
+            assert!(result.max_sample_gap_ms > 250, "injected late monitor");
+        } else {
+            assert!(result.max_sample_gap_ms <= 250, "monitoring interval");
+        }
         assert!(
             result.retained_bytes <= result.log_limit,
             "retained output cap"
@@ -771,6 +1061,8 @@ pub fn smoke() {
                     result.trigger,
                     if fixture == "uncooperative" {
                         "deadline"
+                    } else if fixture == "gap" {
+                        "monitor-gap"
                     } else {
                         fixture
                     }
@@ -1233,6 +1525,15 @@ fn measurement_verification(
         return Err("unsuccessful process, limit violation or incomplete cleanup");
     }
     reviewed_checkout(source, source, "")?;
+    if !ready_state(
+        report.output.as_bytes(),
+        report.child_pid,
+        &report.child_nonce,
+        &report.child_entry,
+        true,
+    )? {
+        return Err("one complete exact READY record required");
+    }
     let lines: Vec<_> = report
         .output
         .lines()
@@ -1299,12 +1600,14 @@ fn synthetic_measurement(candidate: super::Candidate, record: &str) -> Report {
         outcome: "success".into(),
         ready: true,
         output: format!(
-            "{record}\n{}\n",
+            "PE3_READY=1:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\n{record}\n{}\n",
             super::measurement_record(candidate, &source, 1_000_000)
         ),
         forced: false,
         trigger: String::new(),
         child_pid: 1,
+        child_nonce: "a".repeat(32),
+        child_entry: "pe3_exact_candidate".into(),
         peak_working_set: 1024,
         output_bytes: 512,
         cancellation_to_exit_ms: None,
