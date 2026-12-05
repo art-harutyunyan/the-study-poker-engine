@@ -13,6 +13,7 @@ enum Candidate {
     A,
     B,
     C,
+    BR,
 }
 
 impl Candidate {
@@ -21,6 +22,7 @@ impl Candidate {
             PAIR => Ok(Self::A),
             "As Kh|Qc Qd" => Ok(Self::B),
             "7c 6c|Ad Kh" => Ok(Self::C),
+            "Qc Qd|As Kh" => Ok(Self::BR),
             _ => Err("unsupported pair"),
         }
     }
@@ -29,6 +31,7 @@ impl Candidate {
             Self::A => PAIR,
             Self::B => "As Kh|Qc Qd",
             Self::C => "7c 6c|Ad Kh",
+            Self::BR => "Qc Qd|As Kh",
         }
     }
     fn id(self) -> &'static str {
@@ -36,6 +39,7 @@ impl Candidate {
             Self::A => "A",
             Self::B => "B",
             Self::C => "C",
+            Self::BR => "BR",
         }
     }
     fn authorization(self) -> &'static str {
@@ -43,6 +47,7 @@ impl Candidate {
             Self::A => AUTHORIZATION,
             Self::B => "EXECUTE-ONE-PE3-CANDIDATE-B",
             Self::C => "EXECUTE-ONE-PE3-CANDIDATE-C",
+            Self::BR => "EXECUTE-ONE-PE3-CANDIDATE-B-REVERSE",
         }
     }
     fn cards(self) -> [&'static str; 4] {
@@ -50,6 +55,7 @@ impl Candidate {
             Self::A => ["Ac", "Ad", "Ah", "As"],
             Self::B => ["As", "Kh", "Qc", "Qd"],
             Self::C => ["7c", "6c", "Ad", "Kh"],
+            Self::BR => ["Qc", "Qd", "As", "Kh"],
         }
     }
 }
@@ -88,11 +94,231 @@ fn result_equity(value: f64) -> String {
 }
 
 #[test]
+fn reversed_b_identity_requires_the_single_approved_orientation_and_card_order() {
+    let candidate = Candidate::parse("Qc Qd|As Kh").expect("reversed B must be allowlisted");
+    assert_eq!(candidate.id(), "BR");
+    assert_eq!(candidate.pair(), "Qc Qd|As Kh");
+    assert_eq!(candidate.cards(), ["Qc", "Qd", "As", "Kh"]);
+    assert_eq!(
+        candidate
+            .cards()
+            .map(|text| study_poker_engine::cards::Card::parse(text).unwrap().id()),
+        [40, 41, 51, 46]
+    );
+    assert_eq!(Candidate::parse("As Kh|Qc Qd"), Ok(Candidate::B));
+    assert_ne!(candidate, Candidate::B);
+    for invalid in [
+        "BR",
+        "Qd Qc|As Kh",
+        "Qc Qd|Kh As",
+        "Qd Qc|Kh As",
+        "Qc Qd |As Kh",
+        "Qc Qd| As Kh",
+        "Qc Qd|As Kh ",
+        "qc qd|as kh",
+        "Qc Qd|As Kh|Ac Ad",
+        "Qc Qd|As Ks",
+    ] {
+        assert!(Candidate::parse(invalid).is_err(), "accepted {invalid}");
+    }
+    assert_eq!(
+        measurement_record(candidate, &"a".repeat(40), 1_000_000),
+        "PE3_MEASUREMENT candidate=BR pair=Qc_Qd|As_Kh source=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa kernel_ns=1000000"
+    );
+}
+
+#[test]
+fn reversed_b_authorization_is_distinct_and_cannot_authorize_other_candidates() {
+    let reversed = Candidate::parse("Qc Qd|As Kh").unwrap();
+    let br_authorization = "EXECUTE-ONE-PE3-CANDIDATE-B-REVERSE";
+    assert_eq!(reversed.authorization(), br_authorization);
+    let source = "a".repeat(40);
+    let limits = [115000, 120000, 536870912, 1048576];
+    let candidates = [Candidate::A, Candidate::B, Candidate::C, reversed];
+    for candidate in candidates {
+        for authorization_owner in candidates {
+            let result = validate_candidate_guard(
+                candidate,
+                authorization_owner.authorization(),
+                &source,
+                &source,
+                true,
+                true,
+                limits,
+            );
+            if candidate == authorization_owner {
+                assert_eq!(result, Ok(()));
+            } else {
+                assert_eq!(result, Err("authorization required"));
+            }
+        }
+    }
+    assert_eq!(
+        validate_candidate_guard(reversed, "", &source, &source, true, true, limits),
+        Err("authorization required")
+    );
+}
+
+#[test]
+fn reversed_b_guard_preserves_source_release_platform_and_every_limit_check() {
+    let reversed = Candidate::parse("Qc Qd|As Kh").unwrap();
+    let authorization = "EXECUTE-ONE-PE3-CANDIDATE-B-REVERSE";
+    let source = "a".repeat(40);
+    let limits = [115000, 120000, 536870912, 1048576];
+    assert_eq!(
+        validate_candidate_guard(
+            reversed,
+            authorization,
+            &source,
+            &source,
+            true,
+            true,
+            limits
+        ),
+        Ok(())
+    );
+    for (actual, reviewed) in [
+        ("".into(), source.clone()),
+        ("bad".into(), source.clone()),
+        ("g".repeat(40), source.clone()),
+        (source.clone(), "".into()),
+        (source.clone(), "b".repeat(40)),
+    ] {
+        assert_eq!(
+            validate_candidate_guard(
+                reversed,
+                authorization,
+                &actual,
+                &reviewed,
+                true,
+                true,
+                limits
+            ),
+            Err("reviewed source SHA required")
+        );
+    }
+    assert_eq!(
+        validate_candidate_guard(
+            reversed,
+            authorization,
+            &source,
+            &source,
+            false,
+            true,
+            limits
+        ),
+        Err("release required")
+    );
+    assert_eq!(
+        validate_candidate_guard(
+            reversed,
+            authorization,
+            &source,
+            &source,
+            true,
+            false,
+            limits
+        ),
+        Err("Windows supervisor required")
+    );
+    for index in 0..limits.len() {
+        for value in [limits[index] - 1, limits[index] + 1] {
+            let mut invalid = limits;
+            invalid[index] = value;
+            assert_eq!(
+                validate_candidate_guard(
+                    reversed,
+                    authorization,
+                    &source,
+                    &source,
+                    true,
+                    true,
+                    invalid
+                ),
+                Err("incorrect limits")
+            );
+        }
+    }
+}
+
+#[test]
+fn reversed_b_count_predictions_follow_checked_player_swap_not_a_new_execution() {
+    let reversed = Candidate::parse("Qc Qd|As Kh").unwrap();
+    assert_eq!(reversed.cards(), ["Qc", "Qd", "As", "Kh"]);
+    let mut original_holes = Candidate::B.cards();
+    let mut reversed_holes = reversed.cards();
+    original_holes.sort_unstable();
+    reversed_holes.sort_unstable();
+    assert_eq!(original_holes, reversed_holes); // Same exclusions, hence same boards.
+
+    // Historical B1 integers, independently matched by Task 5C2. Swapping the
+    // perspective exchanges W/L and H2/V2; it does not enumerate any new board.
+    let [w, l, t, n, h2, v2]: [u64; 6] = [730541, 975909, 5854, 1712304, 1466936, 1957672];
+    let prediction = [l, w, t, n, v2, h2];
+    assert_eq!(
+        prediction,
+        [975909, 730541, 5854, 1712304, 1957672, 1466936]
+    );
+    let [rw, rl, rt, rn, rh2, rv2] = prediction;
+    let independent_board_count = [48_u64, 47, 46, 45, 44]
+        .into_iter()
+        .try_fold(1_u64, |product, factor| product.checked_mul(factor))
+        .unwrap()
+        .checked_div(120)
+        .unwrap();
+    assert_eq!(rn, independent_board_count);
+    assert_eq!(
+        rw.checked_add(rl).and_then(|sum| sum.checked_add(rt)),
+        Some(rn)
+    );
+    assert_eq!(
+        rw.checked_mul(2).and_then(|twice| twice.checked_add(rt)),
+        Some(rh2)
+    );
+    assert_eq!(
+        rl.checked_mul(2).and_then(|twice| twice.checked_add(rt)),
+        Some(rv2)
+    );
+    assert_eq!(rh2.checked_add(rv2), rn.checked_mul(2));
+}
+
+#[test]
+fn historical_a_b_c_candidate_identities_remain_unchanged() {
+    for (pair, id, authorization, cards) in [
+        (
+            "Ac Ad|Ah As",
+            "A",
+            "EXECUTE-ONE-ACAD-AHAS",
+            ["Ac", "Ad", "Ah", "As"],
+        ),
+        (
+            "As Kh|Qc Qd",
+            "B",
+            "EXECUTE-ONE-PE3-CANDIDATE-B",
+            ["As", "Kh", "Qc", "Qd"],
+        ),
+        (
+            "7c 6c|Ad Kh",
+            "C",
+            "EXECUTE-ONE-PE3-CANDIDATE-C",
+            ["7c", "6c", "Ad", "Kh"],
+        ),
+    ] {
+        let candidate = Candidate::parse(pair).unwrap();
+        assert_eq!(candidate.pair(), pair);
+        assert_eq!(candidate.id(), id);
+        assert_eq!(candidate.authorization(), authorization);
+        assert_eq!(candidate.cards(), cards);
+    }
+}
+
+#[test]
 fn candidate_allowlist_is_exact_oriented_and_not_an_execution_grant() {
     for (pair, expected) in [
         (PAIR, Candidate::A),
         ("As Kh|Qc Qd", Candidate::B),
         ("7c 6c|Ad Kh", Candidate::C),
+        ("Qc Qd|As Kh", Candidate::BR),
     ] {
         assert_eq!(Candidate::parse(pair), Ok(expected));
         // Valid metadata still lacks permission to evaluate.
@@ -113,7 +339,6 @@ fn candidate_allowlist_is_exact_oriented_and_not_an_execution_grant() {
         "",
         "A",
         "Ah As|Ac Ad",
-        "Qc Qd|As Kh",
         "Ad Kh|7c 6c",
         "Ad Ac|Ah As",
         "Ac Ad |Ah As",
@@ -131,7 +356,7 @@ fn candidate_authorization_source_and_limits_fail_closed() {
         validate_candidate_guard(c, a, s, r, release, windows, limits)
     };
     let limits = [115000, 120000, 536870912, 1048576];
-    for c in [Candidate::A, Candidate::B, Candidate::C] {
+    for c in [Candidate::A, Candidate::B, Candidate::C, Candidate::BR] {
         assert_eq!(
             guard(c, c.authorization(), &source, &source, true, true, limits),
             Ok(())
@@ -197,6 +422,7 @@ fn candidate_card_mapping_and_exact_ignored_selection_are_bound_to_identity() {
         (Candidate::A, [48, 49, 50, 51]),
         (Candidate::B, [51, 46, 40, 41]),
         (Candidate::C, [20, 16, 49, 46]),
+        (Candidate::BR, [40, 41, 51, 46]),
     ] {
         assert_eq!(
             candidate
