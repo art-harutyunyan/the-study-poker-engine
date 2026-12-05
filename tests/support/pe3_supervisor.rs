@@ -442,7 +442,10 @@ fn ready_state(
         || !nonce.bytes().all(|b| b.is_ascii_hexdigit())
         || !matches!(
             entry,
-            "pe3_exact_acad_ahas" | "pe3_exact_candidate" | "pe3_supervised_smoke"
+            "pe3_exact_acad_ahas"
+                | "pe3_exact_candidate"
+                | "pe3_supervised_smoke"
+                | "pe3_public_range_child"
         )
     {
         return Err("invalid READY context or capture size");
@@ -661,6 +664,278 @@ fn ready_protocol_rejects_complete_truncated_markers_including_late_corruption()
     }
 }
 
+#[derive(Clone, Copy)]
+enum Workload {
+    Fixed {
+        candidate: super::Candidate,
+        legacy: bool,
+    },
+    PublicRange,
+}
+
+impl Workload {
+    fn child_entry(self, fixture: &str) -> &'static str {
+        match self {
+            Self::PublicRange => {
+                assert_eq!(
+                    fixture, "full",
+                    "real range mode cannot be a synthetic fixture"
+                );
+                "pe3_public_range_child"
+            }
+            Self::Fixed { legacy, .. }
+                if (fixture == "full" && !legacy) || matches!(fixture, "guard-b" | "guard-c") =>
+            {
+                "pe3_exact_candidate"
+            }
+            Self::Fixed { .. } if fixture == "full" || fixture == "guard" => "pe3_exact_acad_ahas",
+            Self::Fixed { .. } => "pe3_supervised_smoke",
+        }
+    }
+
+    fn authorization(self) -> &'static str {
+        match self {
+            Self::Fixed { candidate, .. } => candidate.authorization(),
+            Self::PublicRange => super::PUBLIC_RANGE_AUTHORIZATION,
+        }
+    }
+}
+
+fn parse_public_range_result(
+    source: &str,
+    output: &str,
+) -> Result<super::PublicRangeCompletion, &'static str> {
+    reviewed_checkout(source, source, "")?;
+    if output.len() > 1048576 {
+        return Err("range result capture exceeds limit");
+    }
+    let mut record = None;
+    for fragment in output.split_inclusive('\n') {
+        if fragment.contains("PE3_RESULT")
+            || fragment.contains("PE3_MEASUREMENT")
+            || fragment.contains("PE3_VERIFIED")
+        {
+            return Err("fixed-pair records cannot certify a range result");
+        }
+        if !fragment.contains("PE3_RANGE") {
+            continue;
+        }
+        if record.is_some() || !fragment.ends_with('\n') {
+            return Err("exactly one complete range result required");
+        }
+        let line = fragment
+            .strip_suffix('\n')
+            .unwrap()
+            .strip_suffix('\r')
+            .unwrap_or(fragment.strip_suffix('\n').unwrap());
+        if !line.starts_with("PE3_RANGE_RESULT ") {
+            return Err("malformed or embedded range result");
+        }
+        record = Some(line);
+    }
+    let record = record.ok_or("range result missing")?;
+    let fields: Vec<_> = record.split(' ').collect();
+    if fields.len() != 10
+        || fields[1] != format!("input={}", super::PUBLIC_RANGE_INPUT)
+        || fields[2] != format!("source={source}")
+        || fields[3] != "compatible=1"
+        || fields[4] != "completed=1"
+        || fields[8] != "complete=true"
+        || fields[9] != "status=success"
+    {
+        return Err("range input, source or completion mismatch");
+    }
+    let hero = fields[5]
+        .strip_prefix("Hero=")
+        .ok_or("Hero equity missing")?
+        .parse::<f64>()
+        .map_err(|_| "invalid Hero equity")?;
+    let villain = fields[6]
+        .strip_prefix("Villain=")
+        .ok_or("Villain equity missing")?
+        .parse::<f64>()
+        .map_err(|_| "invalid Villain equity")?;
+    let time = fields[7]
+        .strip_prefix("kernel_ns=")
+        .ok_or("range timing missing")?;
+    if time.is_empty() || !time.bytes().all(|b| b.is_ascii_digit()) {
+        return Err("invalid range timing");
+    }
+    let result = super::PublicRangeCompletion {
+        compatible: 1,
+        completed: 1,
+        hero,
+        villain,
+        kernel_ns: time.parse::<u128>().map_err(|_| "invalid range timing")?,
+    };
+    super::validate_public_range_completion(&result)?;
+    Ok(result)
+}
+
+fn public_range_verification(source: &str, report: &Report) -> Result<String, &'static str> {
+    if report.child_entry != "pe3_public_range_child" {
+        return Err("dedicated range child required");
+    }
+    validate_complete_report(source, report)?;
+    let result = parse_public_range_result(source, &report.output)?;
+    if result.kernel_ns >= (report.elapsed_ms + 1) * 1_000_000 {
+        return Err("range timing outside supervised window");
+    }
+    // Historical expectations are used only after validating actual completion.
+    if (result.hero - 1466936.0 / 3424608.0).abs() > super::NORMALIZATION_TOLERANCE
+        || (result.villain - 1957672.0 / 3424608.0).abs() > super::NORMALIZATION_TOLERANCE
+    {
+        return Err("historical B range equity mismatch");
+    }
+    Ok(format!(
+        "PE3_RANGE_VERIFIED {}",
+        report
+            .output
+            .lines()
+            .find(|line| line.starts_with("PE3_RANGE_RESULT "))
+            .unwrap()
+    ))
+}
+
+fn synthetic_public_range_record() -> String {
+    "PE3_RANGE_RESULT input=As_Kh|Qc_Qd:3.0,As_Ac:10.0,2c_3d:0.0|max=1 source=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa compatible=1 completed=1 Hero=0.42835150767620706 Villain=0.571648492323793 kernel_ns=1000000 complete=true status=success\n".into()
+}
+
+fn synthetic_public_range_report() -> Report {
+    let mut report = synthetic_measurement(super::Candidate::B, "");
+    report.child_entry = "pe3_public_range_child".into();
+    report.output = format!(
+        "test pe3_public_range_child ... PE3_READY=1:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\n{}",
+        synthetic_public_range_record()
+    );
+    report
+}
+
+#[test]
+fn public_range_launch_and_ready_are_bound_to_the_dedicated_child() {
+    let workload = Workload::PublicRange;
+    assert_eq!(workload.child_entry("full"), "pe3_public_range_child");
+    assert_eq!(workload.authorization(), "EXECUTE-ONE-PE3-PUBLIC-RANGE-B");
+    let nonce = "a".repeat(32);
+    let ready = "test pe3_public_range_child ... PE3_READY=1:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\n";
+    assert_eq!(
+        ready_state(
+            ready.as_bytes(),
+            1,
+            &nonce,
+            workload.child_entry("full"),
+            true
+        ),
+        Ok(true)
+    );
+    assert!(ready_state(ready.as_bytes(), 1, &nonce, "pe3_exact_candidate", true).is_err());
+    for candidate in [
+        super::Candidate::A,
+        super::Candidate::B,
+        super::Candidate::C,
+        super::Candidate::BR,
+    ] {
+        let fixed = Workload::Fixed {
+            candidate,
+            legacy: false,
+        };
+        assert_eq!(fixed.child_entry("full"), "pe3_exact_candidate");
+        assert_eq!(fixed.authorization(), candidate.authorization());
+        assert_ne!(fixed.authorization(), workload.authorization());
+    }
+}
+
+#[test]
+fn public_range_protocol_requires_one_complete_exact_record_before_comparison() {
+    let source = "a".repeat(40);
+    let valid = synthetic_public_range_record();
+    assert!(parse_public_range_result(&source, &valid).is_ok());
+    // Conserved synthetic shares are structurally valid but fail the later B comparison.
+    let other_equity = valid.replace(
+        "Hero=0.42835150767620706 Villain=0.571648492323793",
+        "Hero=0.25 Villain=0.75",
+    );
+    assert!(parse_public_range_result(&source, &other_equity).is_ok());
+    let mut report = synthetic_public_range_report();
+    report.output = report.output.replace(&valid, &other_equity);
+    assert_eq!(
+        public_range_verification(&source, &report).err(),
+        Some("historical B range equity mismatch")
+    );
+    for bad in [
+        String::new(),
+        valid.trim_end().into(),
+        format!("{valid}{valid}"),
+        format!("arbitrary {valid}"),
+        format!("{valid}PE3_RANGE_RESUL\n"),
+        valid.replace(&source, &"b".repeat(40)),
+        valid.replace("Qc_Qd:3.0", "Qc_Qd:4.0"),
+        valid.replace("compatible=1", "compatible=2"),
+        valid.replace("completed=1", "completed=0"),
+        valid.replace("complete=true", "complete=false"),
+        valid.replace("status=success", "status=cancelled"),
+        valid.replace("Hero=0.42835150767620706", "Hero=NaN"),
+        valid.replace("Villain=0.571648492323793", "Villain=1.5"),
+        valid.replace("kernel_ns=1000000", "kernel_ns=0"),
+        valid.replace("kernel_ns=1000000", "kernel_ns=-1"),
+        format!("{valid}PE3_RESULT W=1\n"),
+    ] {
+        assert!(
+            parse_public_range_result(&source, &bad).is_err(),
+            "accepted {bad}"
+        );
+    }
+}
+
+#[test]
+fn public_range_verification_requires_success_identity_limits_ready_and_cleanup() {
+    let source = "a".repeat(40);
+    let valid = synthetic_public_range_report();
+    assert!(
+        public_range_verification(&source, &valid)
+            .unwrap()
+            .starts_with("PE3_RANGE_VERIFIED PE3_RANGE_RESULT ")
+    );
+    for defect in 0..20 {
+        let mut r = synthetic_public_range_report();
+        match defect {
+            0 => r.outcome = "cancelled".into(),
+            1 => r.exit_code = Some(21),
+            2 => r.reaped = false,
+            3 => r.active_after_exit = 1,
+            4 => r.attempts = 2,
+            5 => r.trigger = "deadline".into(),
+            6 => r.forced = true,
+            7 => r.ready = false,
+            8 => r.child_pid = 2,
+            9 => r.child_nonce = "b".repeat(32),
+            10 => r.child_entry = "pe3_exact_candidate".into(),
+            11 => r.max_sample_gap_ms = 251,
+            12 => r.elapsed_ms = 120001,
+            13 => r.peak_working_set = 536870913,
+            14 => r.memory_limit = 536870913,
+            15 => r.output_bytes = 1048577,
+            16 => r.log_limit = 1048577,
+            17 => r
+                .output
+                .push_str("PE3_READY=1:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\n"),
+            18 => r.output.push_str("PE3_READ\n"),
+            _ => r.output = r.output.replace("kernel_ns=1000000", "kernel_ns=11000000"),
+        }
+        assert!(
+            public_range_verification(&source, &r).is_err(),
+            "accepted defect {defect}"
+        );
+    }
+    assert!(measurement_verification(super::Candidate::B, &source, &valid).is_err());
+    let fixed = synthetic_measurement(
+        super::Candidate::B,
+        "PE3_RESULT W=1712304 L=0 T=0 N=1712304 H2=3424608 V2=0 Hero=1 Villain=0",
+    );
+    assert!(measurement_verification(super::Candidate::B, &source, &fixed).is_ok());
+    assert!(public_range_verification(&source, &fixed).is_err());
+}
+
 fn run(fixture: &str, source: Option<&str>) -> Report {
     let candidate = match fixture {
         "guard-b" => super::Candidate::B,
@@ -676,6 +951,10 @@ fn run_selected(
     candidate: super::Candidate,
     legacy: bool,
 ) -> Report {
+    run_workload(fixture, source, Workload::Fixed { candidate, legacy })
+}
+
+fn run_workload(fixture: &str, source: Option<&str>, workload: Workload) -> Report {
     let full = fixture == "full";
     let (cooperative_ms, hard_ms, mut memory_limit, log_limit) = if full {
         (115000_u64, 120000_u64, 512 * 1024 * 1024, 1024 * 1024)
@@ -704,13 +983,7 @@ fn run_selected(
     let diagnostic_allowance = if full { 64 * 1024 } else { 0 };
     let retained_limit = log_limit - diagnostic_allowance;
     let executable = std::env::current_exe().unwrap();
-    let child_entry = if (full && !legacy) || matches!(fixture, "guard-b" | "guard-c") {
-        "pe3_exact_candidate"
-    } else if full || fixture == "guard" {
-        "pe3_exact_acad_ahas"
-    } else {
-        "pe3_supervised_smoke"
-    };
+    let child_entry = workload.child_entry(fixture);
     let mut command = Command::new(executable);
     command
         .args([
@@ -735,7 +1008,6 @@ fn run_selected(
             },
         )
         .env("PE3_NONCE", &nonce)
-        .env("PE3_PAIR", candidate.pair())
         .env("PE3_SUPERVISOR_PID", std::process::id().to_string())
         .env("PE3_COOP_MS", cooperative_ms.to_string())
         .env("PE3_HARD_MS", hard_ms.to_string())
@@ -744,8 +1016,25 @@ fn run_selected(
         .env("PE3_TOOLCHAIN", "1.100.1")
         .env("PE3_SOURCE_SHA", source.unwrap_or(""))
         .env("PE3_REVIEWED_SHA", source.unwrap_or(""));
+    match workload {
+        Workload::Fixed { candidate, .. } => {
+            command
+                .env("PE3_PAIR", candidate.pair())
+                .env_remove("PE3_RANGE_INPUT");
+        }
+        Workload::PublicRange => {
+            assert!(
+                full,
+                "range execution requires the full supervised envelope"
+            );
+            command
+                .env("PE3_MODE", "public-range")
+                .env("PE3_RANGE_INPUT", super::PUBLIC_RANGE_INPUT)
+                .env_remove("PE3_PAIR");
+        }
+    }
     if full {
-        command.env("PE3_AUTHORIZATION", candidate.authorization());
+        command.env("PE3_AUTHORIZATION", workload.authorization());
     } else {
         command.env_remove("PE3_AUTHORIZATION");
     }
@@ -1329,26 +1618,7 @@ fn full_for(candidate: super::Candidate, legacy: bool) {
         candidate.authorization()
     );
     assert_eq!(super::setting("PE3_PAIR"), candidate.pair());
-    let repo = env!("CARGO_MANIFEST_DIR");
-    let git = |args: &[&str]| git_metadata(repo, args).unwrap_or_else(|error| panic!("{error}"));
-    let sha = git(&["rev-parse", "HEAD"]);
-    require_clean_status(&git(&["status", "--porcelain"]))
-        .expect("full run requires reviewed clean source identity");
-    if !legacy {
-        reviewed_checkout(sha.trim(), &super::setting("PE3_REVIEWED_SHA"), "")
-            .expect("reviewed source SHA required");
-    }
-    validate_snapshot(BUILD_INPUTS, |path| {
-        std::fs::read(std::path::Path::new(repo).join(path))
-    })
-    .expect(
-        "stale executable: rebuild from the reviewed checkout before attributing its source SHA",
-    );
-    let compiler = Command::new("rustc").arg("-V").output().unwrap();
-    assert!(
-        compiler.status.success()
-            && String::from_utf8_lossy(&compiler.stdout).starts_with("rustc 1.100.1 ")
-    );
+    let sha = full_source(legacy);
     // Only the explicitly authorized parent sets this identity for the child.
     // Pass it via a parameter rather than changing the process-wide environment.
     let result = run_selected("full", Some(sha.trim()), candidate, legacy);
@@ -1370,6 +1640,75 @@ fn full_for(candidate: super::Candidate, legacy: bool) {
     println!(
         "{}",
         verified.expect("complete candidate result, timing and applicable golden required")
+    );
+}
+
+fn full_source(legacy: bool) -> String {
+    let repo = env!("CARGO_MANIFEST_DIR");
+    let git = |args: &[&str]| git_metadata(repo, args).unwrap_or_else(|error| panic!("{error}"));
+    let sha = git(&["rev-parse", "HEAD"]);
+    require_clean_status(&git(&["status", "--porcelain"]))
+        .expect("full run requires reviewed clean source identity");
+    if !legacy {
+        reviewed_checkout(sha.trim(), &super::setting("PE3_REVIEWED_SHA"), "")
+            .expect("reviewed source SHA required");
+    }
+    validate_snapshot(BUILD_INPUTS, |path| {
+        std::fs::read(std::path::Path::new(repo).join(path))
+    })
+    .expect(
+        "stale executable: rebuild from the reviewed checkout before attributing its source SHA",
+    );
+    let compiler = Command::new("rustc").arg("-V").output().unwrap();
+    assert!(
+        compiler.status.success()
+            && String::from_utf8_lossy(&compiler.stdout).starts_with("rustc 1.100.1 ")
+    );
+    sha
+}
+
+pub fn public_range_full() {
+    let _single = SingleRun::acquire();
+    super::require_release();
+    assert_eq!(
+        super::setting("PE3_AUTHORIZATION"),
+        super::PUBLIC_RANGE_AUTHORIZATION,
+        "public range authorization required"
+    );
+    assert_eq!(
+        super::setting("PE3_RANGE_INPUT"),
+        super::PUBLIC_RANGE_INPUT,
+        "fixed range identity required"
+    );
+    let sha = full_source(false);
+    super::validate_public_range_guard(
+        &super::setting("PE3_AUTHORIZATION"),
+        &super::setting("PE3_RANGE_INPUT"),
+        sha.trim(),
+        &super::setting("PE3_REVIEWED_SHA"),
+        true,
+        cfg!(windows),
+        [115000, 120000, 536870912, 1048576],
+    )
+    .expect("public range parent guard rejected");
+    super::public_range_workload().expect("fixed range preflight failed");
+    let result = run_workload("full", Some(sha.trim()), Workload::PublicRange);
+    let verified = public_range_verification(sha.trim(), &result);
+    let label = if verified.is_ok() {
+        "PE3_RANGE_RUN"
+    } else {
+        "PE3_RANGE_ABORT"
+    };
+    let report = format!(
+        "{label} source={} input={} build=release toolchain=1.100.1 {result:?}",
+        sha.trim(),
+        super::PUBLIC_RANGE_INPUT
+    );
+    assert!(report.len() < 60 * 1024, "bounded parent metadata budget");
+    println!("{report}");
+    println!(
+        "{}",
+        verified.expect("complete supervised public range result required")
     );
 }
 
@@ -1500,11 +1839,7 @@ fn reviewed_checkout(actual: &str, expected: &str, status: &str) -> Result<(), &
     Ok(())
 }
 
-fn measurement_verification(
-    candidate: super::Candidate,
-    source: &str,
-    report: &Report,
-) -> Result<String, &'static str> {
+fn validate_complete_report(source: &str, report: &Report) -> Result<(), &'static str> {
     if report.outcome != "success"
         || report.exit_code != Some(0)
         || report.active_after_exit != 0
@@ -1534,6 +1869,21 @@ fn measurement_verification(
     )? {
         return Err("one complete exact READY record required");
     }
+    Ok(())
+}
+
+fn measurement_verification(
+    candidate: super::Candidate,
+    source: &str,
+    report: &Report,
+) -> Result<String, &'static str> {
+    if !matches!(
+        report.child_entry.as_str(),
+        "pe3_exact_acad_ahas" | "pe3_exact_candidate"
+    ) {
+        return Err("fixed-pair child required");
+    }
+    validate_complete_report(source, report)?;
     let lines: Vec<_> = report
         .output
         .lines()

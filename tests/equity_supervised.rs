@@ -4,9 +4,458 @@ use std::sync::atomic::{AtomicBool, AtomicU8, Ordering};
 use std::sync::{Arc, mpsc};
 use std::thread;
 use std::time::{Duration, Instant};
+use study_poker_engine::cards::Card;
+use study_poker_engine::combos::Combo;
+use study_poker_engine::ranges::{
+    NORMALIZATION_TOLERANCE, RangeEquityControl, RangeEvaluationError, WeightedRange,
+};
 
 const PAIR: &str = "Ac Ad|Ah As";
 const AUTHORIZATION: &str = "EXECUTE-ONE-ACAD-AHAS";
+const PUBLIC_RANGE_AUTHORIZATION: &str = "EXECUTE-ONE-PE3-PUBLIC-RANGE-B";
+const PUBLIC_RANGE_INPUT: &str = "As_Kh|Qc_Qd:3.0,As_Ac:10.0,2c_3d:0.0|max=1";
+
+fn public_range_workload() -> Result<(Combo, WeightedRange), &'static str> {
+    let hero = range_hand("As", "Kh");
+    let range = WeightedRange::try_from_entries(&[
+        (range_hand("Qc", "Qd"), 3.0),
+        (range_hand("As", "Ac"), 10.0),
+        (range_hand("2c", "3d"), 0.0),
+    ])
+    .map_err(|_| "invalid fixed range source")?;
+    validate_public_range_input(hero, &range)?;
+    Ok((hero, range))
+}
+
+fn range_hand(a: &str, b: &str) -> Combo {
+    Combo::new(
+        Card::parse(a).expect("fixed card"),
+        Card::parse(b).expect("fixed card"),
+    )
+    .expect("distinct fixed cards")
+}
+
+fn validate_public_range_input(hero: Combo, range: &WeightedRange) -> Result<(), &'static str> {
+    if hero != range_hand("As", "Kh") || range.entries().len() != 3 {
+        return Err("fixed range Hero and three source rows required");
+    }
+    for (combo, weight) in [
+        (range_hand("Qc", "Qd"), 3.0_f64),
+        (range_hand("As", "Ac"), 10.0_f64),
+        (range_hand("2c", "3d"), 0.0_f64),
+    ] {
+        if !range
+            .entries()
+            .iter()
+            .any(|&(actual, value)| actual == combo && value.to_bits() == weight.to_bits())
+        {
+            return Err("fixed range source identity required");
+        }
+    }
+    let conditioned = range
+        .conditioned_for(hero)
+        .map_err(|_| "fixed range conditioning failed")?;
+    if conditioned.hero() != hero || conditioned.entries() != [(range_hand("Qc", "Qd"), 1.0)] {
+        return Err("exactly one conditioned QQ opponent with probability one required");
+    }
+    Ok(())
+}
+
+fn validate_public_range_guard(
+    authorization: &str,
+    input: &str,
+    source: &str,
+    reviewed: &str,
+    release: bool,
+    windows: bool,
+    limits: [u64; 4],
+) -> Result<(), &'static str> {
+    if authorization != PUBLIC_RANGE_AUTHORIZATION {
+        return Err("public range authorization required");
+    }
+    if input != PUBLIC_RANGE_INPUT {
+        return Err("exact fixed range identity required");
+    }
+    // Reuse only the established platform/resource policy after the independent
+    // range permission check. This does not grant legacy fixed-pair permission.
+    validate_full_guard(AUTHORIZATION, PAIR, release, windows, limits)?;
+    if source.len() != 40 || !source.bytes().all(|b| b.is_ascii_hexdigit()) || source != reviewed {
+        return Err("reviewed source SHA required");
+    }
+    Ok(())
+}
+
+struct PublicRangeCompletion {
+    compatible: usize,
+    completed: usize,
+    hero: f64,
+    villain: f64,
+    kernel_ns: u128,
+}
+
+fn public_range_record(
+    source: &str,
+    result: &PublicRangeCompletion,
+    cancelled: &AtomicBool,
+    deadline: Instant,
+) -> Result<String, &'static str> {
+    if source.len() != 40 || !source.bytes().all(|b| b.is_ascii_hexdigit()) {
+        return Err("reviewed source SHA required");
+    }
+    validate_public_range_completion(result)?;
+    if cancelled.load(Ordering::Acquire) || Instant::now() >= deadline {
+        return Err("range publication cancelled or expired");
+    }
+    let record = format!(
+        "PE3_RANGE_RESULT input={PUBLIC_RANGE_INPUT} source={source} compatible={} completed={} Hero={} Villain={} kernel_ns={} complete=true status=success",
+        result.compatible, result.completed, result.hero, result.villain, result.kernel_ns
+    );
+    if cancelled.load(Ordering::Acquire) || Instant::now() >= deadline {
+        return Err("range publication cancelled or expired");
+    }
+    Ok(record)
+}
+
+fn validate_public_range_completion(result: &PublicRangeCompletion) -> Result<(), &'static str> {
+    if result.compatible != 1
+        || result.completed != 1
+        || !result.hero.is_finite()
+        || !result.villain.is_finite()
+        || !(0.0..=1.0).contains(&result.hero)
+        || !(0.0..=1.0).contains(&result.villain)
+        || (result.hero + result.villain - 1.0).abs() > NORMALIZATION_TOLERANCE
+        || (result.villain - (1.0 - result.hero)).abs() > NORMALIZATION_TOLERANCE
+        || result.kernel_ns == 0
+        || result.kernel_ns > 120_000_000_000
+    {
+        return Err("invalid complete range aggregate");
+    }
+    Ok(())
+}
+
+fn public_range_stop_code(error: &RangeEvaluationError) -> Option<i32> {
+    use study_poker_engine::equity::EquityError;
+    match error {
+        RangeEvaluationError::Cancelled { .. }
+        | RangeEvaluationError::ExactMatchup {
+            source: EquityError::Cancelled { .. },
+            ..
+        } => Some(20),
+        RangeEvaluationError::DeadlineExceeded { .. }
+        | RangeEvaluationError::ExactMatchup {
+            source: EquityError::DeadlineExceeded { .. },
+            ..
+        } => Some(21),
+        _ => None,
+    }
+}
+
+#[test]
+fn public_range_stop_errors_preserve_outer_and_nested_cancellation_deadlines() {
+    use study_poker_engine::equity::EquityError;
+    for error in [
+        RangeEvaluationError::Cancelled {
+            completed_matchups: 0,
+        },
+        RangeEvaluationError::ExactMatchup {
+            villain: range_hand("Qc", "Qd"),
+            source: EquityError::Cancelled {
+                completed_boards: 7,
+            },
+        },
+    ] {
+        assert_eq!(public_range_stop_code(&error), Some(20));
+    }
+    for error in [
+        RangeEvaluationError::DeadlineExceeded {
+            completed_matchups: 0,
+        },
+        RangeEvaluationError::ExactMatchup {
+            villain: range_hand("Qc", "Qd"),
+            source: EquityError::DeadlineExceeded {
+                completed_boards: 7,
+            },
+        },
+    ] {
+        assert_eq!(public_range_stop_code(&error), Some(21));
+    }
+    assert_eq!(
+        public_range_stop_code(&RangeEvaluationError::MatchupBudgetExceeded {
+            required: 2,
+            permitted: 1
+        }),
+        None
+    );
+}
+
+#[test]
+fn public_range_input_has_three_source_rows_and_one_conditioned_opponent() {
+    let (hero, range) = public_range_workload().unwrap();
+    let hand = |a, b| Combo::new(Card::parse(a).unwrap(), Card::parse(b).unwrap()).unwrap();
+    assert_eq!(hero, hand("As", "Kh"));
+    assert_eq!(range.entries().len(), 3);
+    for (combo, weight) in [
+        (hand("Qc", "Qd"), 3.0),
+        (hand("As", "Ac"), 10.0),
+        (hand("2c", "3d"), 0.0),
+    ] {
+        assert!(range.entries().contains(&(combo, weight)));
+    }
+    assert!(!hero.compatible(hand("As", "Ac")));
+    assert!(hero.compatible(hand("2c", "3d")));
+    let conditioned = range.conditioned_for(hero).unwrap();
+    assert_eq!(conditioned.hero(), hero);
+    assert_eq!(conditioned.entries(), &[(hand("Qc", "Qd"), 1.0)]);
+    assert_eq!(validate_public_range_input(hero, &range), Ok(()));
+}
+
+#[test]
+fn public_range_input_rejects_changed_hero_weights_rows_and_opponent() {
+    let (hero, range) = public_range_workload().unwrap();
+    let hand = |a, b| Combo::new(Card::parse(a).unwrap(), Card::parse(b).unwrap()).unwrap();
+    assert!(validate_public_range_input(hand("Ah", "Kh"), &range).is_err());
+    for bad in [
+        vec![(hand("Qc", "Qd"), 3.0)],
+        vec![
+            (hand("Qc", "Qd"), 4.0),
+            (hand("As", "Ac"), 10.0),
+            (hand("2c", "3d"), 0.0),
+        ],
+        vec![
+            (hand("Qc", "Qd"), 3.0),
+            (hand("As", "Ac"), 0.0),
+            (hand("2c", "3d"), 0.0),
+        ],
+        vec![
+            (hand("Qc", "Qd"), 3.0),
+            (hand("As", "Ac"), 10.0),
+            (hand("2c", "3d"), 1.0),
+        ],
+        vec![
+            (hand("Qh", "Qd"), 3.0),
+            (hand("As", "Ac"), 10.0),
+            (hand("2c", "3d"), 0.0),
+        ],
+    ] {
+        assert!(
+            validate_public_range_input(hero, &WeightedRange::try_from_entries(&bad).unwrap())
+                .is_err()
+        );
+    }
+}
+
+#[test]
+fn public_range_authorization_source_platform_and_limits_are_separate() {
+    let sha = "a".repeat(40);
+    let limits = [115000, 120000, 536870912, 1048576];
+    let check =
+        |auth: &str, input: &str, actual: &str, reviewed: &str, release, windows, limits| {
+            validate_public_range_guard(auth, input, actual, reviewed, release, windows, limits)
+        };
+    assert_eq!(
+        check(
+            PUBLIC_RANGE_AUTHORIZATION,
+            PUBLIC_RANGE_INPUT,
+            &sha,
+            &sha,
+            true,
+            true,
+            limits
+        ),
+        Ok(())
+    );
+    for candidate in [Candidate::A, Candidate::B, Candidate::C, Candidate::BR] {
+        assert!(
+            check(
+                candidate.authorization(),
+                PUBLIC_RANGE_INPUT,
+                &sha,
+                &sha,
+                true,
+                true,
+                limits
+            )
+            .is_err()
+        );
+        assert!(
+            validate_candidate_guard(
+                candidate,
+                PUBLIC_RANGE_AUTHORIZATION,
+                &sha,
+                &sha,
+                true,
+                true,
+                limits
+            )
+            .is_err()
+        );
+    }
+    for auth in ["", "EXECUTE-ONE-PE3-PUBLIC-RANGE", "wrong"] {
+        assert!(check(auth, PUBLIC_RANGE_INPUT, &sha, &sha, true, true, limits).is_err());
+    }
+    for input in [
+        "",
+        "As Kh|Qc Qd",
+        "As_Kh|Qc_Qd:3.0,As_Ac:10.0,2c_3d:0.0|max=2",
+    ] {
+        assert!(
+            check(
+                PUBLIC_RANGE_AUTHORIZATION,
+                input,
+                &sha,
+                &sha,
+                true,
+                true,
+                limits
+            )
+            .is_err()
+        );
+    }
+    for (actual, reviewed) in [
+        ("bad".to_owned(), sha.clone()),
+        ("g".repeat(40), "g".repeat(40)),
+        (sha.clone(), "b".repeat(40)),
+        (sha.clone(), String::new()),
+    ] {
+        assert!(
+            check(
+                PUBLIC_RANGE_AUTHORIZATION,
+                PUBLIC_RANGE_INPUT,
+                &actual,
+                &reviewed,
+                true,
+                true,
+                limits
+            )
+            .is_err()
+        );
+    }
+    for (release, windows) in [(false, true), (true, false)] {
+        assert!(
+            check(
+                PUBLIC_RANGE_AUTHORIZATION,
+                PUBLIC_RANGE_INPUT,
+                &sha,
+                &sha,
+                release,
+                windows,
+                limits
+            )
+            .is_err()
+        );
+    }
+    for index in 0..4 {
+        let mut wrong = limits;
+        wrong[index] += 1;
+        assert!(
+            check(
+                PUBLIC_RANGE_AUTHORIZATION,
+                PUBLIC_RANGE_INPUT,
+                &sha,
+                &sha,
+                true,
+                true,
+                wrong
+            )
+            .is_err()
+        );
+    }
+}
+
+#[test]
+fn public_range_budget_cancel_and_deadline_tests_stop_before_any_board() {
+    use study_poker_engine::ranges::range_equity;
+    let (hero, range) = public_range_workload().unwrap();
+    let cancelled = AtomicBool::new(true);
+    let expired = Instant::now() - Duration::from_secs(1);
+    assert!(matches!(
+        RangeEquityControl::new(&cancelled, expired, 2),
+        Err(RangeEvaluationError::UnapprovedRequestedMatchups {
+            requested: 2,
+            approved: 1
+        })
+    ));
+    let zero = RangeEquityControl::new(&cancelled, expired, 0).unwrap();
+    assert!(matches!(
+        range_equity(hero, &range, &zero),
+        Err(RangeEvaluationError::MatchupBudgetExceeded {
+            required: 1,
+            permitted: 0
+        })
+    ));
+    let stopped = RangeEquityControl::new(&cancelled, expired, 1).unwrap();
+    assert!(matches!(
+        range_equity(hero, &range, &stopped),
+        Err(RangeEvaluationError::Cancelled {
+            completed_matchups: 0
+        })
+    ));
+    let live_flag = AtomicBool::new(false);
+    let timed_out = RangeEquityControl::new(&live_flag, expired, 1).unwrap();
+    assert!(matches!(
+        range_equity(hero, &range, &timed_out),
+        Err(RangeEvaluationError::DeadlineExceeded {
+            completed_matchups: 0
+        })
+    ));
+}
+
+#[test]
+fn public_range_publication_is_complete_only_and_never_emits_a_census() {
+    let sha = "a".repeat(40);
+    let flag = AtomicBool::new(false);
+    let deadline = Instant::now() + Duration::from_secs(60);
+    // Synthetic scalar completion; no public result is fabricated or evaluated.
+    let valid = PublicRangeCompletion {
+        compatible: 1,
+        completed: 1,
+        hero: 0.25,
+        villain: 0.75,
+        kernel_ns: 1_000_000,
+    };
+    let record = public_range_record(&sha, &valid, &flag, deadline).unwrap();
+    assert!(
+        record.starts_with(
+            "PE3_RANGE_RESULT input=As_Kh|Qc_Qd:3.0,As_Ac:10.0,2c_3d:0.0|max=1 source="
+        )
+    );
+    assert!(record.ends_with(" compatible=1 completed=1 Hero=0.25 Villain=0.75 kernel_ns=1000000 complete=true status=success"));
+    assert!(!record.contains(" W=") && !record.contains(" N=") && !record.contains("H2="));
+    flag.store(true, Ordering::Release);
+    assert!(public_range_record(&sha, &valid, &flag, deadline).is_err());
+    flag.store(false, Ordering::Release);
+    assert!(
+        public_range_record(&sha, &valid, &flag, Instant::now() - Duration::from_secs(1)).is_err()
+    );
+    for bad in [
+        PublicRangeCompletion {
+            completed: 0,
+            ..valid
+        },
+        PublicRangeCompletion {
+            compatible: 2,
+            ..valid
+        },
+        PublicRangeCompletion {
+            hero: f64::NAN,
+            ..valid
+        },
+        PublicRangeCompletion {
+            hero: -0.25,
+            ..valid
+        },
+        PublicRangeCompletion {
+            villain: 0.5,
+            ..valid
+        },
+        PublicRangeCompletion {
+            kernel_ns: 0,
+            ..valid
+        },
+    ] {
+        assert!(public_range_record(&sha, &bad, &flag, deadline).is_err());
+    }
+}
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum Candidate {
@@ -433,7 +882,12 @@ fn candidate_card_mapping_and_exact_ignored_selection_are_bound_to_identity() {
         let [h0, h1, v0, v1] = candidate.cards();
         assert_eq!(format!("{h0} {h1}|{v0} {v1}"), candidate.pair());
     }
-    for name in ["pe3_supervisor_candidate", "pe3_exact_candidate"] {
+    for name in [
+        "pe3_supervisor_candidate",
+        "pe3_exact_candidate",
+        "pe3_public_range_supervisor",
+        "pe3_public_range_child",
+    ] {
         let args = |items: &[&str]| items.iter().map(|s| s.to_string()).collect::<Vec<_>>();
         assert!(exact_selection(
             &args(&[
@@ -550,6 +1004,84 @@ fn pe3_supervisor_candidate() {
     );
     #[cfg(windows)]
     supervisor::candidate_full(candidate);
+}
+
+#[test]
+#[ignore = "REAL public range supervisor: fresh separate owner execution approval required"]
+fn pe3_public_range_supervisor() {
+    require_exact_selection("pe3_public_range_supervisor");
+    require_windows();
+    require_release();
+    assert_eq!(
+        setting("PE3_AUTHORIZATION"),
+        PUBLIC_RANGE_AUTHORIZATION,
+        "public range authorization required"
+    );
+    assert_eq!(
+        setting("PE3_RANGE_INPUT"),
+        PUBLIC_RANGE_INPUT,
+        "exact fixed range identity required"
+    );
+    #[cfg(windows)]
+    supervisor::public_range_full();
+}
+
+#[test]
+#[ignore = "REAL public range child: only the separately authorized exact Windows parent may launch"]
+fn pe3_public_range_child() {
+    require_exact_selection("pe3_public_range_child");
+    validate_public_range_guard(
+        &setting("PE3_AUTHORIZATION"),
+        &setting("PE3_RANGE_INPUT"),
+        &setting("PE3_SOURCE_SHA"),
+        &setting("PE3_REVIEWED_SHA"),
+        !cfg!(debug_assertions),
+        cfg!(windows),
+        [
+            number("PE3_COOP_MS"),
+            number("PE3_HARD_MS"),
+            number("PE3_MEMORY_BYTES"),
+            number("PE3_LOG_BYTES"),
+        ],
+    )
+    .expect("public range guard rejected");
+    assert_eq!(setting("PE3_MODE"), "public-range");
+    assert_eq!(setting("PE3_TOOLCHAIN"), "1.100.1");
+    let (hero, range) = public_range_workload().expect("fixed range preflight failed");
+    // connect verifies the nonce/Job and requires the current parent's START.
+    let bridge = connect();
+    let deadline = Instant::now() + bridge.remaining;
+    let control =
+        RangeEquityControl::new(&bridge.cancelled, deadline, 1).expect("one-matchup control");
+    let started = Instant::now();
+    let result = study_poker_engine::ranges::range_equity(hero, &range, &control);
+    let kernel_ns = started.elapsed().as_nanos();
+    match result {
+        Ok(result) => {
+            let completion = PublicRangeCompletion {
+                compatible: result.compatible_positive_count(),
+                completed: result.completed_exact_matchups(),
+                hero: result.hero_equity(),
+                villain: result.villain_equity(),
+                kernel_ns,
+            };
+            let record = public_range_record(
+                &setting("PE3_SOURCE_SHA"),
+                &completion,
+                &bridge.cancelled,
+                deadline,
+            )
+            .expect("complete range publication rejected");
+            println!("{record}");
+        }
+        Err(error) => {
+            if let Some(code) = public_range_stop_code(&error) {
+                println!("PE3_RANGE_ABORT {error}");
+                std::process::exit(code);
+            }
+            panic!("PE3_RANGE_ERROR {error}");
+        }
+    }
 }
 
 fn validate_full_guard(
