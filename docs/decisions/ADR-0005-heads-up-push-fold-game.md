@@ -1,0 +1,596 @@
+# ADR-0005 — Heads-Up Push/Fold Game and Utility Semantics
+
+Status: PROPOSED — independent review and explicit owner acceptance required
+Date: 2026-12-07 (Asia/Yerevan)
+Decision owner: Arthur Harutyunyan
+Authorization: PE4.1 contract preparation only; no PE4.2 implementation
+
+## 1. Context, baseline and approval boundary
+
+The approved product documents specify a restricted HU engineering game before
+CFR, independent solver-quality verification and application integration. This
+ADR makes that game's accounting, chance, information and utility contracts
+precise. It is not a complete tournament model or a strategy recommendation.
+
+Accepted PE3 merge: `3ada06252ce32dd4be0e7f9766e2e20d3fecd8a4`.
+Reviewed CLI commit: `0d705386f788bca1434d55395ffe60795ee53bf6`.
+GitHub confirms PR #6 merged into main at actual merge commit
+`102c5f06b7a0bfbf6a13d3693463c17a07382a0e`; local main and HEAD match.
+Both required commits are ancestors of main. Initial working tree was clean.
+The checkout was already on `feature/pe4-heads-up-game`, at that same merge,
+rather than main. This existing task branch was preserved without overwrite,
+reset or changes on main. The owner records CLI independent review/CI acceptance
+and merge; no new CLI calculation or CI result is claimed here.
+
+The user-specified game/utility constraints below are binding design inputs.
+The ADR as a whole, including its representation and numerical recommendations,
+remains PROPOSED. Approval of it will not itself authorize implementation or CFR.
+Historical pending-acceptance text in unchanged product documents/ADRs is read in
+light of the subsequent explicit PE3/CLI owner approvals, not silently rewritten.
+
+## 2. Options considered
+
+- **Inclusive pot with explicit unmatched returns (recommended):** every live
+  committed chip is in the pot; settlement separately records returns and awards.
+  Simple conservation at every state, and no double-counting of refunds.
+- **Track matched and unmatched funds separately throughout:** equivalent final
+  balances, but more live fields/invariants for this two-decision game. Deferred.
+- **Award the entire live pot on folds:** final stacks can be identical, but
+  reporting the whole transfer as winnings obscures returned own chips. Rejected
+  as the settlement record convention; equivalence is shown in section 5.
+
+Keep the current Card/Combo/equity components and a small game/utility boundary.
+A general betting engine or new module framework is unnecessary. Arbitrary-size
+chip arithmetic and a large unchecked machine-integer domain add complexity;
+the proposed bounded machine-integer/f64 domain is explained in section 12.
+
+## 3. Supported configuration and rejection boundary
+
+Exactly two distinct occupied seats, identified for the hand as SB/Button and
+BB. SB is Button and acts first; the BB is the other player. No extra seats,
+duplicate identities or alternative position assignments. Positions are fixed
+within one hand; multi-hand button rotation is outside this contract.
+
+Both pre-hand stacks equal the positive integer `S`, with integer blinds `s,b`:
+
+`S > b > s > 0`.
+
+Each chip is one indivisible unit. The effective starting depth is `S/b` BB,
+which may be fractional. No requirement that `b=2s` or that `S` is a multiple of
+either blind. Both posts come from the original stacks, never from extra funds.
+No ante, rake, bounty, ICM, external payouts or postflop betting.
+
+Reject unsupported fields/features rather than dropping them. Conceptual failure
+classes (names are not a public API commitment): `InvalidConfiguration` for bad
+integer/sign/order/seat assignments, `UnsupportedConfiguration` for unequal
+stacks, extra players, ante/rake/payout features; `ArithmeticOverflow` or
+`ChipDomainUnsupported` for unsafe representation. Missing values, fractional
+chips, zero/negative amounts, `S<=b`, `b<=s`, repeated seats, SB not Button or BB
+not the other seat must fail before blind posting. No partial initial state.
+The proposed machine domain in section 12 adds an explicit upper bound, not a
+new poker rule.
+
+## 4. State, legal actions and invariants
+
+Minimal semantic fields, without prescribing serialization or a class hierarchy:
+
+| Field | Meaning |
+|---|---|
+| Configuration/identity | Validated rule version, chip unit, ordered seats/positions and `(S,s,b)`; value identity, not a Rust hash or pointer. |
+| Starting stacks | Immutable `(S,S)` before posts. |
+| Posted blinds | Immutable historical `(s,b)`, included in contributions, not extra live money. |
+| Remaining stacks `r` | Uncommitted chips owned by each player; final stacks after settlement. |
+| Live contributions `k` | Chips currently committed by each player, including posts and unmatched chips. |
+| Live pot `P` | Inclusive total `k_SB+k_BB`; not additional money on top of those contributions. |
+| Public history | Exact actor-tagged sequence of legal actions; blind posting is fixed setup, not a player action. |
+| Phase | SB decision, BB response, called-all-in chance pending, or settled terminal. |
+| Acting player/legal actions | Derived from phase/history; never independently mutable inconsistent fields. |
+| Terminal outcome/settlement | Only after settlement: fold/winner/tie, historical gross contributions, unmatched returns, pot awards, final stacks and signed net utilities. |
+
+Additional action cost is a transfer from remaining stack to live contribution;
+it is not the player's total contribution. A return refunds uncalled committed
+chips; an award distributes the matched pot. Neither is itself net utility.
+
+Complete tree (the fold labels are actor-specific):
+
+```text
+SB decision: []                       legal {SB Fold, SB Shove}
+  SB Fold                            -> settle; no actions
+  SB Shove
+    BB response: [SB Shove]          legal {BB Fold, BB Call}
+      BB Fold                        -> settle; no actions
+      BB Call                        -> called-all-in chance -> win/loss/tie settlement
+```
+
+Only these prefixes and terminal histories are legal. Reject wrong actor,
+unknown action, repeated shove/call, wrong history, any terminal action and any
+attempt to reopen betting. There is no check, limp, partial raise, re-raise or
+extra street. Rejection leaves the prior state unchanged. Posting, transfers and
+settlement must be atomic after all validation/checked arithmetic succeeds.
+
+The called-all-in phase has no acting player or legal strategic actions. Its pot
+remains escrowed until a showdown outcome is settled; it is a chance/settlement
+boundary, not an extra betting state. A complete expectation may integrate that
+chance node for value evaluation, but does not fabricate fractional final chip
+stacks or mark an unresolved deterministic settlement as paid.
+
+For every live state: `r_i>=0`, `k_i>=0`, `r_i+k_i=S`,
+`P=k_SB+k_BB`, and `r_SB+r_BB+P=2S`. Do not add `P` and `k` a second time.
+At settled states, `P=0` and both live `k_i=0`; final `r_SB+r_BB=2S`.
+Preserve gross contributions, returns and awards in the immutable settlement
+record, not as live chips. Posted-blind/history records persist but are not added
+to conservation. The table in section 5 exhausts legal live monetary states.
+
+## 5. Chip transfers and terminal settlement
+
+| Live phase | Remaining `(SB,BB)` | Live contributions `(SB,BB)` | Inclusive pot | Next actor |
+|---|---|---|---|---|
+| After blind posting | `(S-s,S-b)` | `(s,b)` | `s+b` | SB |
+| After SB shove | `(0,S-b)` | `(S,b)` | `S+b` | BB |
+| After BB call, chance pending | `(0,0)` | `(S,S)` | `2S` | None |
+
+SB shove adds `S-s`, not `S`; BB call adds `S-b`, not `S` or `S-s`.
+All unresolved contributions, including unmatched ones, remain in the pot until
+the response determines settlement. No refund is performed twice.
+
+| Terminal event | Unmatched returns `(SB,BB)` | Matched-pot awards `(SB,BB)` | Final stacks `(SB,BB)` | Net utilities `(SB,BB)` |
+|---|---|---|---|---|
+| SB folds | `(0,b-s)` | `(0,2s)` | `(S-s,S+s)` | `(-s,+s)` |
+| SB shoves, BB folds | `(S-b,0)` | `(2b,0)` | `(S+b,S-b)` | `(+b,-b)` |
+| SB wins called showdown | `(0,0)` | `(2S,0)` | `(2S,0)` | `(+S,-S)` |
+| BB wins called showdown | `(0,0)` | `(0,2S)` | `(0,2S)` | `(-S,+S)` |
+| Called showdown ties | `(0,0)` | `(S,S)` | `(S,S)` | `(0,0)` |
+
+For each seat, `final = remaining_before_settlement + return + award` and
+`utility = final - S`. Utility is signed net profit from the **pre-hand** stack,
+not final balance and not a result relative to the post-blind remaining stack.
+No additional blind/call-cost penalty is subtracted from this utility.
+
+On SB fold, BB receives `(b-s)+2s=b+s`, the entire initial pot: gross pot award
+`s+b` would have the same final balance `S-b+s+b=S+s`. The chosen ledger identifies
+`b-s` as returned money and `2s` as matched award. On BB fold, SB receives
+`(S-b)+2b=S+b`, equal to the entire shove-state pot. This proves the alternative
+gross-transfer representation gives identical final stacks without adding both
+versions. In each case returns plus awards exhaust the pre-settlement pot.
+
+All five final-stack pairs sum to `2S`; subtracting `(S,S)` proves zero-sum utility.
+Called pot `2S` is even even when `S` is odd, so a tie pays exactly `S` each.
+No odd-chip priority rule or side-pot model is needed.
+
+## 6. Independent integer-chip fixtures
+
+Primary `(S,s,b)=(1000,50,100)`, effective pre-hand depth `10 BB`:
+
+| Live phase | Remaining | Contributions | Pot | Additional cost just paid |
+|---|---|---|---:|---|
+| Posted | `(950,900)` | `(50,100)` | 150 | Posts `(50,100)` |
+| Shoved | `(0,900)` | `(1000,100)` | 1100 | SB 950 |
+| Called, before settlement | `(0,0)` | `(1000,1000)` | 2000 | BB 900 |
+
+| Terminal | Returns | Awards | Final stacks | Net utilities |
+|---|---|---|---|---|
+| SB fold | `(0,50)` | `(0,100)` | `(950,1050)` | `(-50,+50)` |
+| BB fold | `(900,0)` | `(200,0)` | `(1100,900)` | `(+100,-100)` |
+| SB win | `(0,0)` | `(2000,0)` | `(2000,0)` | `(+1000,-1000)` |
+| BB win | `(0,0)` | `(0,2000)` | `(0,2000)` | `(-1000,+1000)` |
+| Tie | `(0,0)` | `(1000,1000)` | `(1000,1000)` | `(0,0)` |
+
+Second fixture `(101,3,7)` uses odd amounts and nonstandard blind ratio `7/3`;
+effective starting depth is `101/7 BB`. Its legal live states are:
+
+| Live phase | Remaining | Contributions | Pot | Additional cost just paid |
+|---|---|---|---:|---|
+| Posted | `(98,94)` | `(3,7)` | 10 | Posts `(3,7)` |
+| Shoved | `(0,94)` | `(101,7)` | 108 | SB 98 |
+| Called, before settlement | `(0,0)` | `(101,101)` | 202 | BB 94 |
+
+| Terminal | Returns | Awards | Final stacks | Net utilities |
+|---|---|---|---|---|
+| SB fold | `(0,4)` | `(0,6)` | `(98,104)` | `(-3,+3)` |
+| BB fold | `(94,0)` | `(14,0)` | `(108,94)` | `(+7,-7)` |
+| SB win | `(0,0)` | `(202,0)` | `(202,0)` | `(+101,-101)` |
+| BB win | `(0,0)` | `(0,202)` | `(0,202)` | `(-101,+101)` |
+| Tie | `(0,0)` | `(101,101)` | `(101,101)` | `(0,0)` |
+
+All terminal live pots/contributions are zero. Check the above using simple chip
+transfers, independently of a future transition function. Invalid fixtures:
+`(100,50,100)` rejects `S<=b`; `(1000,100,50)` rejects reversed blinds;
+`(1000,0,100)` and negative/fractional inputs reject invalid chip amounts;
+per-seat stacks `(1000,900)` reject unequal stacks; extra seat,
+duplicate seat, wrong Button, ante/rake/ICM fields and unsafe-size input reject
+under section 3/12. No invalid fixture may post blinds or silently coerce values.
+
+## 7. Called showdown expectation and PE3 compatibility
+
+For compatible exact hands `h=H_SB`, `v=H_BB`, use SB as PE3 Hero and BB as
+Villain. The existing `exact_equity(hero, villain, &EquityControl)` returns a
+private complete `EquityResult` or typed `EquityError`. Its read-only W/L/T/N and
+equity/numerator accessors remain unchanged. Existing Card/Combo identities and
+compatibility checks are authoritative; no second evaluator or board iterator.
+
+`W+L+T=N=C(48,5)=1712304`, so `p_win=W/N`, `p_loss=L/N`, `p_tie=T/N`
+sum to one. Then:
+
+`E_SB=(2W+T)/(2N)=p_win+p_tie/2`;
+
+`U_SB=S*p_win-S*p_loss=S*(W-L)/N`;
+
+`2E_SB-1=(2W+T-N)/N=(W-L)/N`, hence
+`U_SB=S*(2E_SB-1)` and `U_BB=-U_SB`.
+
+This is an expected **net** called-showdown utility, not the gross `2S*E_SB`
+expected award; subtract `S` to pass from award to net utility. Keep counts and
+rational numerators exact through the reference derivation, then convert once at
+the declared numeric boundary. Signed subtraction must precede multiplication;
+never subtract unsigned `W-L` when `W<L`.
+
+Overlap, evaluator/invariant/count failure, cancellation or deadline must propagate
+with the original typed equity cause and private evaluation context to the caller
+of future utility evaluation. Do not forge a game result, zero equity, zero utility,
+partial expectation or settled stacks. Already settled fold outcomes do not need
+equity. Zero-probability called branches may be skipped without an equity request;
+every required positive-weight payoff must be present and valid or fail explicitly.
+No default unlimited control, automatic retry or new execution authorization is
+introduced. Hidden hands in failure context must not enter a strategy observation.
+
+### Historical Candidate B, not a new calculation
+
+Independent [full-reference evidence](../reviews/pe3-task5c2-full-oracle-result.md)
+provides `h=As Kh`, `v=Qc Qd`, `W=730541,L=975909,T=5854,N=1712304`.
+For `S=1000,b=100`:
+
+`W-L=-245368`;
+`U_SB=-245368000/1712304=-15335500/107019` chips
+`= -143.29698464758593` chips `= -153355/107019 BB`
+`= -1.4329698464758593 BB`.
+
+`U_BB=+15335500/107019` chips `=+143.29698464758593` chips
+`=+1.4329698464758593 BB`. Exact `H2=1466936`, `D2=3424608` gives
+`1000*(2H2/D2-1)` equal to the same rational. These are fixed-pair called
+showdown values; shove optimality requires fold EV and a compatible calling
+strategy, not this fixed-pair equity alone. No matchup was rerun.
+
+## 8. Private-card chance law
+
+Two unordered distinct cards per player, with ordered player identities. Deal
+SB uniformly from 1326 combinations, then BB uniformly from 1225 compatible
+combinations. Internal Card IDs and sorted Combo pairs follow ADR-0002.
+
+`D=C(52,2)*C(50,2)=1326*1225=1624350`.
+
+`P(h,v)=1/D` if compatible, otherwise `0`.
+There are D legal ordered pairs, so the joint sum is `D/D=1`.
+For any fixed h, summing 1225 compatible v gives `P(h)=1225/D=1/1326`;
+symmetrically `P(v)=1/1326`. Thus each player's marginal sums to one.
+Conditioning on own hand gives `P(v|h)=1/1225` for compatible v (zero otherwise),
+and `P(h|v)=1/1225` for compatible h. Each conditional sum is `1225/1225=1`.
+This conditioning is separate from the uniform N-board law conditional on both
+hands; do not multiply the private-deal prior into a fixed-pair equity twice.
+
+169-category probabilities are not uniform: an individual pair class has `6/1326`,
+suited nonpair `4/1326`, offsuit nonpair `12/1326` marginal mass.
+`13*6+78*4+78*12=1326`. Conditional class masses require counting compatible
+exact combos after blockers; category counts cannot replace that computation.
+No full private-hand/payoff matrix is enumerated by this contract task.
+
+## 9. Full state, observations and information sets
+
+- **Full internal state:** validated public state, both exact hands and, when
+  resolving chance, the legal board/outcome. Before showdown, future board state
+  is unavailable to players, whether internally deferred or held by chance.
+- **Public state:** section 4 configuration, monetary state and action history;
+  no private hands or future board. This initial game has no public flop decision.
+- **Acting-player observation:** public configuration/history, own canonical
+  Combo, actor/position and applicable legal actions. Public monetary fields are
+  deterministic from validated configuration/history, not independent hidden keys.
+- **Strategy information-set identity (proposed):** `(rule/config value identity,
+  acting seat/position, canonical own Combo, exact public action history)`.
+  SB uses `[]`; BB uses `[SB Shove]`. Include stack/blind/unit/seat assignment
+  identity; changing them must not alias another game. No production key encoding,
+  strategy-file schema or hash algorithm is selected here.
+- **Terminal payoff evaluator:** may use both hands and the board/outcome or
+  complete conditional equity. It does not choose a player's strategy/action.
+
+Two histories with the same legitimate observation must map to the same info set
+despite differing hidden opponent cards. No opponent Combo, future cards/action,
+equity against the actual hidden hand, terminal outcome, payoff-cache identity,
+hidden-state pointer or hidden error context may influence observation, key,
+available actions or policy lookup. Own-card argument order canonicalizes to the
+same Combo/key. No 169-class merging or suit-isomorphic information compression.
+BB may use the public shove as evidence via a policy-conditioned posterior, but
+must not read the actual SB hand to choose its action.
+
+Later tests must vary hidden hands/boards while holding legitimate observations
+fixed and assert identical keys/actions/policy outputs; vary own hand, public
+history or configuration and check that distinct legitimate states do not alias.
+No acting-player view exists after termination; no terminal result is retroactively
+available to the decision that preceded it. Public showdown revelation, if ever
+represented, occurs only after the last strategy decision.
+
+## 10. Fixed policies and conditional action values
+
+`q(h)` is SB shove probability, `1-q(h)` its fold probability.
+`c(v)` is BB call probability **after observing a shove**, `1-c(v)` its fold
+probability then. For a fixed configuration these are functions only of their
+own legitimate info sets. Require every needed exact-hand entry, unique canonical
+identity, finite probability in `[0,1]`, legal action names and normalization.
+Missing entries do not default to zero/uniform, including at unreachable sets.
+Invalid policies fail explicitly; validate the whole supplied policy before
+filtering to compatible hands. A storage format is not selected.
+
+A policy may assign the same probability to several exact hands (including all
+members of a class), but keys, compatibility and chance weights remain exact-combo.
+No implicit class expansion or uniform 169-class chance law is introduced.
+
+The primary mathematical parameter is one scalar q/c with the complement derived
+as `1-p`. If a later boundary accepts both action probabilities, validate both and
+their sum using the approved numerical rule before deriving the complement; do
+not silently repair negative/NaN/out-of-range or materially non-normalized data.
+
+### 10.1 SB holding h
+
+`EV_SB_fold(h)=-s`.
+
+`EV_SB_shove(h)=sum_compatible_v P(v|h)*[(1-c(v))*b+c(v)*U_SB(h,v)]`.
+
+Let `C(h)=sum P(v|h)*c(v)`. If `C(h)>0`,
+
+`E_called(h)=[sum P(v|h)*c(v)*E_SB(h,v)]/C(h)`.
+
+Expanding the sum, using `sum P(v|h)=1`, gives:
+
+`EV_SB_shove(h)=(1-C(h))*b+C(h)*S*(2E_called(h)-1)`.
+
+If `C(h)=0`, every compatible nonnegative call mass is zero. Shove EV is `b`
+and called equity is explicitly `UndefinedNoCalls`, not zero, NaN or a division.
+The SB mixed-policy value at h is `(1-q(h))*(-s)+q(h)*EV_SB_shove(h)`.
+Equity against all opponent hands differs from the call-conditioned equity
+because calling reweights/selects hands; C itself varies with h because blockers
+remove different v. A player's known cards change effective calling frequency
+without revealing the opponent's actual hand.
+
+### 10.2 BB holding v after observing a shove
+
+Prior `P(h|v)=1/1225` on compatible hands. Let
+`Z(v)=sum_compatible_h P(h|v)*q(h)`.
+For `Z(v)>0`, Bayes gives
+
+`P(h|v,shove)=P(h|v)*q(h)/Z(v)`;
+
+its sum is `Z/Z=1`. Equivalently it is `q(h)/sum_compatible q`, using the
+uniform prior. The actual hidden h is never a conditioning input to policy lookup.
+
+`EV_BB_fold(v)=-b`;
+`EV_BB_call(v)=sum P(h|v,shove)*U_BB(h,v)` with `U_BB=-U_SB`.
+Reachable mixed BB value is `(1-c(v))*(-b)+c(v)*EV_BB_call(v)`.
+
+If `Z(v)=0`, report an explicit `UnreachableInformationSet` value status:
+posterior, conditional call value and mixed conditional value are undefined.
+The fold terminal payoff is still mathematically `-b`, but do not present a
+reachable action comparison/recommendation. Neither uniform posterior nor zero
+call EV is an acceptable fallback. This contributes exactly zero reached value
+to the whole-game expression, without computing an undefined posterior. Invalid
+policy and numerical failure are errors, distinct from valid zero reach. No
+CFR-specific regret/average convention at unreachable sets is decided in PE4.
+
+### 10.3 Whole-game independent direct form
+
+`V_SB=sum_compatible_(h,v) P(h,v)*[(1-q(h))*(-s)
+       +q(h)*((1-c(v))*b+c(v)*U_SB(h,v))]`.
+
+Per pair, branch masses are `1-q`, `q*(1-c)` and `q*c`; their sum is
+`1-q+q-q*c+q*c=1`. The called branch splits into W/N, L/N and T/N, also summing
+to one. Every terminal is zero-sum, hence `V_BB=-V_SB` exactly. Weight once by
+private-deal chance; expected fixed-pair U already includes community-card chance.
+
+This direct algebra is a future verification path independent of CFR traversal,
+regret updates and strategy averaging. It must accept fixed policies and bounded
+independent payoff fixtures. Correct values alone do not verify future regret
+timing or equilibrium quality. No full sum, solver or best response is executed.
+
+## 11. Independently hand-derived analytic fixtures
+
+Primary game units: `S=10 BB`, `s=0.5 BB`, `b=1 BB`; multiply BB values by 100
+to get chips. These are conditional assumptions/analytic tests, not generated GTO.
+
+| Fixture | Direct derivation | SB value | BB value / conclusion |
+|---|---|---|---|
+| A. SB always folds | Keeps original 1000 minus 50, so loses 50 | `-0.5 BB` | `+0.5 BB`; independent of c/equities. |
+| B. SB always shoves, BB always folds | Wins only BB's committed 100 net | `+1 BB` | `-1 BB`. |
+| C. Called equity 1/2 | Expected gross award is `20*(1/2)=10`, subtract own 10 | `0 BB` | `0 BB`; not a shove EV unless fold/call frequencies specified. |
+| D. Called equity 35%, call frequency 40% | Called award `20*0.35=7`, net `-3`; shove `0.6*1+0.4*(-3)=-0.6` | Fold `-0.5`; shove `-0.6 BB` | Fold higher by `0.1 BB=10 chips`; shove minus fold `-0.1`. |
+| E. Called equity 47%, call frequency 100% | Called award `20*0.47=9.4`, net `-0.6` | Fold `-0.5`; shove `-0.6 BB` | Fold higher by exactly `1/10 BB=10 chips`; absolute pre-hand loss differs from incremental comparison. |
+
+F. Let `e_B` be BB's posterior-conditioned equity when facing a shove.
+BB call absolute utility is `S*(2e_B-1)`; folding gives `-b`.
+Incremental call over fold is `S*(2e_B-1)+b`.
+Thus break-even `e_B=(S-b)/(2S)=(1-b/S)/2` (call weakly preferred above it).
+Alternatively, from remaining `S-b` after the post, a call pays `S-b` for an
+expected gross award `2S*e_B`: the same incremental value is
+`2S*e_B-(S-b)`. Do not confuse it with absolute pre-hand call utility.
+For 1000/50/100: threshold `900/2000=9/20=45%`; call utility is `-100` chips,
+fold utility `-100`, incremental advantage zero. This is a conditional comparison,
+not an unconditioned always-call strategy recommendation.
+
+G. Boundary fixtures:
+
+- No opponent calls: `C=0`, shove value `+b`, called equity undefined.
+- All opponents call: `C=1`, shove value is mean called utility; no fold reward.
+- Called E=0: utility `-S`; general shove value `(1-C)*b-C*S`.
+- Called E=1: utility `+S`; general shove value `(1-C)*b+C*S`.
+- Tie-only W=L=0,T=N: E=1/2, called utility 0, realized final stacks `(S,S)`;
+  shove value `(1-C)*b` if mixed with folds. E=1/2 alone need not mean every board ties.
+- No compatible SB shove mass for v: `Z=0`, posterior/call comparison unreachable;
+  whole-game contribution of shove branches at v is zero, not fabricated call EV.
+
+Additional posterior fixture: within the uniform 1225-hand compatible prior,
+let only three hands have q values `1,1/2,0`, all others zero. Then
+`Z=3/(2*1225)` and posterior on them is `2/3,1/3,0` (not uniform). With bounded
+synthetic BB called payoffs `+S,-S,0`, BB call EV is `S/3`; fold EV is `-b`.
+This is synthetic payoff arithmetic, not a claimed real three-hand equity run.
+
+A whole-profile synthetic fixture uses constant `q=1/3`, `c=1/4` and supplied
+called SB payoff `-2 BB` (not an asserted real-poker payoff matrix). Direct terminal
+branch masses are `2/3,1/4,1/12`; multiplying by `-0.5,+1,-2 BB` gives
+`-1/3+1/4-1/6=-1/4 BB` for SB, `+1/4 BB` for BB. Since the supplied terms are
+constant, summing the normalized private-deal law changes nothing; no pairwise
+matrix calculation is needed. This supplies a mixed-policy whole-game check
+independent of an implementation's traversal or regrets.
+
+## 12. Proposed numerical representation and safeguards
+
+All recommendations in this section require owner approval before implementation.
+
+1. **Exact chips:** propose `u64` for nonnegative live stacks/contributions/pot
+   and `i64` for signed deterministic utilities, with `S<=2^52` chips, in addition
+   to `S>b>s>0`. Then `2S<=2^53`, every possible final stack/pot and starting
+   integer converts exactly to f64; signed utilities lie in `[-S,S]` and fit i64.
+   This is a numerical support bound, not a claimed poker constraint. A wider
+   integer-only domain is possible later but needs a separate f64 error contract.
+   Checked adds/subtractions/multiplications remain mandatory even under the bound:
+   `2S`, `s+b`, `S+b`, `2s`, `2b`, `S-s`, `S-b`, `b-s`, all transfers,
+   settlement awards, conservation and final-minus-starting signed conversion.
+   Reject overflow/underflow before mutation; do not wrap, saturate or clamp.
+2. **Reference rationals:** use literal fractions/independent hand arithmetic.
+   For fixed-pair `S*(W-L)/N`, propose checked i128 intermediate numerator and
+   signed conversion before subtraction. Here magnitude is below `2^73`, safely
+   below signed i128, even at the proposed maximum S. No arbitrary-precision
+   dependency is needed. Do not claim arbitrary whole-policy sums have a bounded
+   exact common denominator or implement a rational library for them.
+3. **Expected values:** propose finite f64 probabilities/expected chips, canonical
+   exact-combo iteration and compensated weighted reductions. Deterministic chip
+   accounting/conservation uses exact integer equality, never float tolerances.
+   Convert chip EV to BB EV by dividing by b; label units. Compute paired BB
+   utility as the negative of SB at this boundary. Do not mutate PE3 calculations.
+4. **Probability validation:** reject NaN/infinity and any scalar outside `[0,1]`
+   strictly. Mathematical action probabilities sum to one. Propose absolute
+   `tau_p=1e-12` for normalization/complement-consistency tests only, not for
+   declaring reach zero or accepting out-of-range scalars. If a dual-action input
+   passes consistency, use its validated primary q/c and derive the complement;
+   do not repeatedly renormalize policy data. A full supplied policy must cover
+   all own exact-hand info sets without missing/duplicate entries.
+   For scale, 1225 nonnegative conditional weights summed naively have a standard
+   first-order rounding bound `gamma_1224=1224*u/(1-1224*u)<1.36e-13`, where
+   `u=2^-53`, assuming representable inputs and no underflow. `1e-12` conservatively
+   exceeds that local sum budget; compensated sums improve the ordinary case.
+   This motivates a proposed local normalization test, not a guarantee for
+   arbitrary posterior products, large traversals or ill-conditioned utility differences.
+5. **Reach and tiny probabilities:** structural no-calls/unreachable means every
+   compatible relevant scalar is exactly zero. Never treat positive mass smaller
+   than a tolerance as zero. Avoid first forming q/1225 when deriving the BB
+   posterior: cancel the uniform factor, maximum-scale positive q and compensate
+   its sum. Equivalent stable treatment is needed for C/called-equity weights.
+   If any required positive reach, normalized probability or weighted product
+   is lost to underflow, or a finite result cannot be represented, return an
+   explicit `NumericalDynamicRangeUnsupported`; do not report unreachable or
+   silently erase it. Exact/representable cancellation to zero utility is valid,
+   and differs from losing positive probability mass. Undefined conditionals are
+   explicit statuses, never numeric sentinels. No CFR reach cutoff is chosen.
+6. **Bounds and error tests:** exact terminal and conditional/whole expected
+   utilities lie in `[-S,S]` chips, action differences in `[-2S,2S]`; BB units
+   divide these limits by b. Do not clamp a violating computation into range.
+   For future bounded reference comparisons propose an absolute chip tolerance
+   `tau_U(S)=(4*tau_p+64*f64::EPSILON)*S`, about `4.0143e-9` chips at S=1000;
+   use `tau_U/b` in BB units and `2*tau_U` for differences or independently
+   computed zero-sum pairs. This scales probability error into chips, allows the
+   few local conversions/products and compensated sum rounding, and remains
+   dimensionally distinct from PE3's equity tolerances. It is a proposed test
+   budget, not a proof of accuracy for every large policy computation. Reject
+   nonfinite results and failures of this budget; do not widen it to obtain a pass.
+   At very large S the absolute tolerance may exceed a chip; future tests must
+   disclose scale. Accuracy for action ranking closer than its error budget is
+   unresolved, not a justified strict action preference.
+
+Before an implementation accepts any broader numerical workload, it must justify
+error accumulation for its actual operation count, conditioning and reductions
+with independent fixtures. PE4.6 bounded tests do not certify solver-scale
+rounding or near-zero-reach accuracy. PE3's accepted `4*EPSILON` fixed-pair and
+`1e-12` range-equity policies are unchanged; no unscaled reuse for chip utility.
+
+## 13. Subsequent responsibilities and acceptance boundaries
+
+The [approved roadmap](../plans/implementation-roadmap.md#8-pe4--heads-up-game-and-utilities)
+already defines PE4.2-PE4.6; no duplicate standalone plan is needed. Subject to
+contract approval and separate task authorization, use the smallest cohesive
+game/configuration/state and utility responsibilities, reusing existing types:
+
+| Task | Minimum responsibility | Independent acceptance tests |
+|---|---|---|
+| PE4.2 | Validated config, public state, phases, derived actor/legal actions, invariant checks. | Valid/invalid configs including odd amounts, all legal history prefixes, rejected illegal/repeated/terminal actions and unchanged state on rejection. |
+| PE4.3 | Posting, transfers, unmatched returns, settlement ledger and signed net chips. | Both section 6 tables from independent chip transfers; every legal intermediate and five terminals; conservation and checked arithmetic boundary failures. |
+| PE4.4 | Narrow expected utility conversion from accepted PE3 results; original typed errors/controls retained. | Rational section 7 fixtures, tie-only/zero/full equity synthetic counts at a private seam without weakening EquityResult, Player orientation, failure/no partial publication. No newly authorized full calculation. |
+| PE4.5 | Compatible private-deal law, own-card observations/info keys, conditional distributions and unreachable statuses. | Combinatorial identities, small independent deal fixtures, hidden-state variation, blocker-dependent C/Z, posterior 2/3:1/3, tiny positive vs structural zero. Cheap card/compatibility counts need task-specific scope; no payoff matrix. |
+| PE4.6 | Independent fixed-policy direct-form evaluator/test oracle, separate from any future solver traversal. | Section 11 rational values, q/c endpoints and mixtures, normalization, unit scaling, error propagation and agreement between independently derived bounded formulas. |
+
+Each subsequent task follows TDD, ordinary regressions, independent review and
+its owner gate. Do not select a production strategy format, instantiate a general
+game-engine hierarchy or implement CFR/regret matching, best response or solving.
+
+## 14. Limitations, approval decisions and validation record
+
+Fixed-pair PE3 equity exhaustively evaluates 1712304 boards and representative
+requests take several seconds. Its public range ceiling remains one compatible
+positive opponent. D and the full-game sums above define mathematics, not practical
+or authorized full-matrix/CFR execution. Future repeated work may justify validated
+precomputation/optimization only under separate measured product/solver requirements.
+Use hand-derived, analytic or bounded synthetic payoff providers for PE4 tests;
+do not weaken production EquityResult or compute a full payoff matrix for fixtures.
+
+Unsupported: unequal stacks, extra players, antes/rake/bounties/ICM/payouts,
+side pots, postflop/general betting, implicit category expansion, suit reduction,
+caching/tables, sampling, parallelism, solver/GTO claims and application integration.
+This two-seat game does not stand for an eight-handed MTT decision without later
+validated applicability. Showdown equity, conditional action EV and whole-game
+strategy value are distinct quantities.
+
+Explicit owner decisions required after independent review:
+
+- Accept this proposed game, inclusive-pot/refund convention, chance-pending vs
+  settled distinction and immutable historical contribution record.
+- Accept the observation/information-key boundaries and explicit undefined/no-calls/
+  unreachable/error distinctions, with no PE5 regret convention implied.
+- Accept or revise the proposed chip widths/domain cap, i128 intermediate, f64
+  reductions, probability/complement rules, dynamic-range rejection and scale-aware
+  utility test budgets. They are not accepted by placement in this ADR.
+- Separately authorize PE4.2 after approval. PE4.3-PE4.6 and PE5 still require
+  their own task/phase approvals; no new equity workload is authorized here.
+
+Verification: main's two ancestry checks returned exit 0; GitHub PR metadata
+confirms the actual PR #6 merge SHA above. Bounded ad hoc rational arithmetic
+checked Candidate B, the chance counts, examples D/E/F and both chip configurations.
+This was arithmetic on retained constants, not poker enumeration or new executable
+verification infrastructure. Final documentation links, scope, whitespace and
+independent mathematical review outcomes are recorded before handoff below.
+No production source, accepted ADR, tests/oracles, CLI, dependency, approved product
+document or CI configuration is changed. Ordinary Cargo checks are not needed for
+this documentation-only contract; no test/build/calculation/solver workload ran.
+
+Independent review: fresh-context `pe4_1_math_review` read the actual new ADR,
+tracked diff, task and governing contracts, then independently derived transfers,
+counts, normalized posteriors, all analytic examples and numerical bounds.
+All 25 requested criteria passed at contract scope: **0 Critical, 0 Important,
+0 Minor findings**. The reviewer made no edits and ran no builds, tests, equity
+or matrix workloads. External ChatGPT review and owner acceptance remain pending;
+status remains **PROPOSED**, and PE4.2 is not authorized.
+
+Final verification: `git diff --check` passed; all 36 local Markdown file/anchor
+references checked in the four changed documents resolve. New-file whitespace
+was checked separately because it is untracked. Protected-file diff is empty:
+production source/CLI, tests/oracles, dependencies/toolchain, accepted ADR-0001
+through ADR-0004, approved PRD/architecture/roadmap, mathematical specification
+and CI remain unchanged. Git status contains only modified `README.md`,
+`AGENTS.md`, `docs/decisions/README.md` and this untracked proposed ADR; nothing
+is staged. No commit/push/merge/deploy or production game implementation occurred.
+
+## References
+
+- [Approved PRD](../PRD/poker-engine-prd.md)
+- [Approved Technical Architecture](../architecture/technical-architecture.md)
+- [Approved roadmap, PE4](../plans/implementation-roadmap.md#8-pe4--heads-up-game-and-utilities)
+- [Mathematical specification, initial payoffs](../specifications/mathematical-specification.md#5-initial-hu-terminal-chip-payoffs)
+- [Mathematical specification, direct-form contract](../specifications/mathematical-specification.md#12-v02-formal-chance-and-independent-normal-form-verification-contract)
+- [ADR-0002, canonical cards and combos](ADR-0002-card-representation.md)
+- [ADR-0003, evaluator](ADR-0003-hand-evaluator.md)
+- [ADR-0004, accepted exact equity](ADR-0004-equity-semantics.md)
+- [Historical independent Candidate B counts](../reviews/pe3-task5c2-full-oracle-result.md)
+- [PE3/CLI acceptance and smoke evidence](../reviews/pe3-final-acceptance.md)

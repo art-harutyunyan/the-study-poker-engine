@@ -35,8 +35,8 @@ establish verified larger execution capability.
 
 **PE3 was finally accepted by Arthur Harutyunyan; PR #5 was merged at
 `3ada06252ce32dd4be0e7f9766e2e20d3fecd8a4`.** The accepted mathematical baseline
-remains intact. The developer CLI is separately authorized following PE3 and
-preceding PE4; its implementation awaits independent review and owner acceptance. See the
+remains intact. The developer CLI was independently reviewed, accepted and merged
+in PR #6 at `102c5f06b7a0bfbf6a13d3693463c17a07382a0e`. See the
 [active PE3 checklist](docs/plans/pe3-equity-plan.md#active-product-completion-checklist).
 
 The engineering MVP remains an independently verified HU push/fold solver.
@@ -48,7 +48,8 @@ research does not establish complete tournament GTO advice or production strateg
 The approved progression is PE0 foundation → PE1 cards/combinations → PE2 evaluator
 → PE3 equity → PE4 game/utilities → PE5 vanilla CFR → PE6 independent solver
 verification → PE7 conditional multi-player research → PE8 validated strategies
-→ PE9 The Study integration. PE4 is pending authorization; PE5–PE9 are future
+→ PE9 The Study integration. PE4.1 contract preparation is authorized; PE4
+implementation is not. PE5–PE9 are future
 phases under their applicable approval and feasibility gates. An optional early
 interface after PE3 acceptance needs separate approval and must not displace
 PE4–PE6 without a product decision.
@@ -131,8 +132,11 @@ calculation authorization. JSON is tested using bounded presentation fixtures.
 - [Mathematical specification](docs/specifications/mathematical-specification.md) and [accepted ADRs](docs/decisions/README.md): mathematical and implementation conventions.
 - [AGENTS.md](AGENTS.md): development instructions.
 
-The next implementation phase is **PE4: heads-up game and utilities**, only after
-its own separate explicit authorization. D01's representative
+The next implementation task is **PE4.2: game configuration and state**, only
+after independent review and explicit owner acceptance of the
+[PROPOSED PE4.1 game contract](docs/decisions/ADR-0005-heads-up-push-fold-game.md)
+and separate implementation authorization. PE4.1 prepares documentation only;
+no production game code or new equity calculation is authorized. D01's representative
 20-second criterion and request-specific timing mapping, D02 targeted component
 measurements and D03 uncached operation are accepted within their bounded scope.
 D04 is supported under the owner-approved repository evidence policy and tracked
