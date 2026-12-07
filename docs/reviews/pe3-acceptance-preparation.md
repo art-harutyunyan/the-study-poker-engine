@@ -2,6 +2,38 @@
 
 Original review: 2026-12-07, source `8030782a51364bfdf2fa4dc639ea794a23f7051e`.
 
+## PE3-R5 final pending-acceptance status - 2026-12-07
+
+Reviewed committed baseline `6029c26fc43b913aaf45c345587068b0aa4c3881` on
+`feature/pe3-heads-up-equity`. Implementation and verification are complete within
+the approved PE3 preflop HU scope and one-compatible-positive-opponent ceiling.
+The [current 61-ID assessment](pe3-final-acceptance.md#pe3-r5-current-checkpoint-assessment---2026-12-07)
+is authoritative for the scoped recommendation; historical totals below remain
+historical. Final acceptance still requires external independent review of
+committed final changes, applicable successful CI and Arthur's explicit approval.
+PR #5 is open/unmerged with matching head; baseline CI 47861015791 completed
+successfully on both existing platforms. No R3 calculation or R4 measurement
+was repeated in R5.
+
+The owner accepts D01 representative observations on their distinct clocks,
+D02's targeted component results with their limitations, and D03 uncached
+operation within this scope. The [R5 D04 policy](pe3-operational-acceptance-decisions.md#pe3-r5-final-scoped-operational-dispositions---2026-12-07)
+names Arthur as custodian, uses existing repository storage/access with lifetime
+retention and makes an independent backup optional. Earlier backup/retention
+proposals below describe their historical checkpoints, not remaining blockers.
+D04 read-back verified 37 committed files and four matching GitHub records,
+material transcripts, historical sources and internal link paths independently
+of local edits; details and object IDs are retained in the final assessment.
+D04 is recommended satisfied under this revised policy, not proof of external
+artifact or disaster recoverability. New acceptance edits await authorized commit.
+
+The following R3/R4 evidence remains unchanged: actual source/fixture/output,
+independent ratios and counts, 4.669882800-second direct request, six bounded
+component timings, workload counts, hashes and limitations. One-opponent public
+execution and synthetic multi-opponent arithmetic remain distinct. PE4 is the
+next implementation phase only after final PE3 acceptance and separate explicit
+authorization; no staging, commit, push, merge or later phase is authorized here.
+
 ## Owner-directed scope update - 2026-12-07
 
 The owner discontinued T01 and Windows-specific security investigation,
@@ -404,7 +436,7 @@ combined into a complete pass. Their supplemental acceptance requirement is now
 superseded. The original investigation-only checklist is retained solely in
 [Git history](https://github.com/art-harutyunyan/the-study-poker-engine/blob/645288c0a7d4917d2b18b6e745df193c2224da4f/docs/reviews/pe3-acceptance-preparation.md); it is not an active work plan.
 
-## Current PE3 completion checklist
+## Historical pre-R5 completion checklist
 
 - Preserve exact heads-up showdown mathematics, complete-only publication,
   blocker-conditioned range weighting and the existing explicit workload budgets.

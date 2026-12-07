@@ -33,10 +33,10 @@ errors, cancellation/deadlines, explicit budgets and complete-only results.
 positive-weight opponent combination.** Larger range representations do not
 establish verified larger execution capability.
 
-**PE3 acceptance is incomplete.** Actual bounded public-range verification,
-applicable performance/component evidence, durable evidence and final independent
-review/owner acceptance remain required. Historical acceptance counts do not
-certify the current checkpoint. See the
+**PE3 implementation and verification are complete within the approved bounded
+scope.** Final acceptance is recommended pending external independent review of
+the committed final acceptance changes, successful applicable CI and explicit
+owner approval. Historical acceptance counts are not current certification. See the
 [active PE3 checklist](docs/plans/pe3-equity-plan.md#active-product-completion-checklist).
 
 The engineering MVP remains an independently verified HU push/fold solver.
@@ -88,11 +88,14 @@ shell and compiler checks. Remote CI for this diff is not yet verified.
 - [Mathematical specification](docs/specifications/mathematical-specification.md) and [accepted ADRs](docs/decisions/README.md): mathematical and implementation conventions.
 - [AGENTS.md](AGENTS.md): development instructions.
 
-After independent review and owner approval of this baseline alignment, the next
-task is **PE3-R2: bounded public-range verification preparation**. It is not
-authorized here. D01's historical timing boundary needs a separately reviewed and
-approved mapping; D02 component costs, D03 conditional uncached eligibility and
-D04 proportionate evidence requirements remain applicable. Discontinued T01 and
+The next implementation phase is **PE4: heads-up game and utilities**, only after
+final PE3 acceptance and separate explicit authorization. D01's representative
+20-second criterion and request-specific timing mapping, D02 targeted component
+measurements and D03 uncached operation are accepted within their bounded scope.
+D04 is supported under the owner-approved repository evidence policy and tracked
+read-back; no independent backup or external-file recoverability is claimed.
+Cooperative controls do not guarantee forced termination or memory/output caps;
+documented execution exceptions remain workload-specific. Discontinued T01 and
 Windows-specific supplemental gates are superseded, not passed; their retained
 legacy launch paths remain disabled. Genuine calculation execution, API work,
 PE4, staging, commits, pushes, merge and deployment require separate authorization.

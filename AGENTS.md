@@ -84,21 +84,28 @@ alternatives or installing software.
 
 ## Current phase and acceptance gate
 
-PE0–PE2 are implemented. PE3 is implemented within bounded scope; acceptance is
-incomplete. Public range-equity execution permits at most one compatible positive-
+PE0–PE2 are implemented. PE3 implementation and verification are complete within
+approved scope; its final acceptance recommendation awaits external independent
+review of committed acceptance changes, applicable successful CI and explicit
+owner approval. Public range-equity execution permits at most one compatible positive-
 weight opponent combination. PE4 is pending authorization; PE5–PE9 remain future
 phases under their approval and feasibility gates. Preserve this sequencing.
 
-The next product task after independent review and owner approval of this baseline
-is **PE3-R2: bounded public-range verification preparation**. PE3-R2, genuine
-calculation execution, API implementation and PE4 are not authorized by alignment.
+The next implementation phase is **PE4: heads-up game and utilities**, after final
+PE3 acceptance and separate owner authorization. Passing checks or an acceptance
+recommendation does not authorize it. API/integration and genuine calculation or
+measurement repetitions still require separate authorization.
 
-Actual bounded public-range verification, D01's 20-second representative criterion
-with an explicitly reviewed/approved mapping of its historical timing boundary,
-D02 validation/enumeration/seven-card evaluator costs, D03 conditional uncached
-eligibility, D04 proportionate custody/retention/recoverability, independent review
-and owner acceptance remain required. D01 is not satisfied and no replacement
-measurement mechanism is designed here. Historical counts do not certify this head.
+PE3-R3 established one genuine conditioned public-range result. D01 representative
+performance and its distinct historical/direct clocks, D02 targeted component
+costs and D03 uncached acceptance are owner-approved within PE3 scope. D04 uses
+the existing repository as primary evidence storage, project-lifetime retention
+and tracked read-back; external artifacts are supplemental where committed
+transcripts suffice. No independent backup or external-file recoverability is
+claimed. Cooperative controls and narrow execution exceptions are not universal
+hard-time/memory/output guarantees. See the [final assessment](docs/reviews/pe3-final-acceptance.md)
+and [operational decisions](docs/reviews/pe3-operational-acceptance-decisions.md).
+Historical counts remain historical; final owner acceptance is still outstanding.
 
 T01, native artifact/namespace infrastructure, Microsoft investigations and retired
 wrapper-specific gates are superseded, not passed. Keep the 12 removed files

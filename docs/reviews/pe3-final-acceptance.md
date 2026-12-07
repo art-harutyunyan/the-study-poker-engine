@@ -5,7 +5,229 @@ Repository: `art-harutyunyan/the-study-poker-engine`.
 Branch: `feature/pe3-heads-up-equity`.
 Reviewed source: `11e9eb4d42a46043257543c0fdd6f9973aa26937`.
 
-## Owner-directed scope update - 2026-12-07
+## PE3-R5 current-checkpoint assessment - 2026-12-07
+
+Reviewed branch `feature/pe3-heads-up-equity`, committed baseline
+`6029c26fc43b913aaf45c345587068b0aa4c3881`; clean before documentation edits.
+Implementation and verification are complete **within the approved PE3 scope**:
+exact preflop HU fixed-combo showdown equity and fixed-Hero blocker-conditioned
+weighted ranges, public execution at most one compatible positive-weight opponent.
+This is a scoped acceptance recommendation, not final owner acceptance, a solver,
+strategic EV, multi-player capability, unrestricted range execution or integration.
+
+GitHub confirmed [CI run 47861015791](https://github.com/art-harutyunyan/the-study-poker-engine/actions/runs/47861015791)
+completed/success for this commit; jobs 146774816853 (Ubuntu) and 146774817432
+(Windows) both succeeded. PR #5 is open/unmerged with matching head. These are
+baseline results, not a CI pass for the final documentation edits.
+
+### Scope, evidence types and operational decisions
+
+Mathematical support combines accepted derivations and unchanged source, current
+ordinary regressions, authored independent historical full execution, synthetic
+multi-opponent aggregation, and genuine **one-opponent** public integration.
+These are distinct evidence types. Independent references share Card conventions;
+samples do not prove all matchups and synthetic weights do not expand real scope.
+
+[Acceptance preparation](pe3-acceptance-preparation.md) retains the actual R3
+record: Hero As Kh, Qc Qd:3.0 / As Ac:10.0 / 2c 3d:0.0; conditioning leaves
+Qc Qd with probability 1.0; compatible/completed=1/1; Hero
+0.42835150767620706, opponent 0.57164849232379300, differences from independent
+f64 expectations 0.0, tolerance 1e-12, exit 0, one attempt/no retry. Independent
+5C2 source `759cb6850b6fa20ac5fe195feca5b3236f7417f5` supplies historical
+W/L/T=730541/975909/5854, N=1712304, H2/V2=1466936/1957672. They are reference
+counts, not public range-result fields. No execution was repeated in R5.
+
+[Final owner-approved D01-D04 dispositions](pe3-operational-acceptance-decisions.md#pe3-r5-final-scoped-operational-dispositions---2026-12-07)
+accept D01 representative observations on their distinct clocks, D02 bounded
+components with stated limitations, D03 uncached operation within ceiling one,
+and revise D04 explicitly. R3 direct duration 4.669882800 s is below 20 s; the
+five historical supervised durations 10.587/5.431/6.869/6.259/6.217 s are also
+below 20 s on their original definition. They are not equivalent clocks or
+predeclared historical performance trials. No universal latency/solver claim.
+
+R4 actual averages: 117.400 ns per eight-parse/four-combo batch, 524.800 ns per
+three-row source construction, 427.000 ns conditioning, 336.600 ns per two-call
+early-return preflight batch (1000 each); 158.185 ns/board (32768 boards),
+1228.824 ns/evaluation (54000 calls, nine hands). Raw output, release conditions,
+20-second cooperative budgets and all counts are committed. Measured and final
+source SHA-256 identities and the sole release-guard lint correction are retained;
+no timing or mathematical operation changed and no measurement rerun occurred.
+Small/hot inputs, prefix enumeration and check/assertion overhead prevent whole-
+request attribution; no percentages or cost summation are inferred.
+
+### D04 committed evidence read-back
+
+One bounded read-back/content-verification exercise used `git show <ref>:<path>`
+at the exact baseline, independently of working-tree edits: **37 files, 485178
+bytes**. It covered five ADR/index files, the mathematical specification, all six
+source modules, the eight ordinary integration-test targets, two independent
+reference modules, the three acceptance records, and twelve historical reports
+(Task 1, 2A, successful 2C, 3A/3B, A1/A2/B1/C1, 5C2, 5E1 and 5E3).
+Git blob IDs from `git rev-parse <ref>:<path>` matched the SHA-1 of each retrieved
+Git blob header plus bytes. Primary-record relative file links resolved at that
+committed tree. No current working-tree edit supplied baseline evidence.
+
+Four GitHub `fetch_file` reads at the same explicit commit returned matching local
+Git blob identities:
+
+| Committed record | Matching Git blob |
+|---|---|
+| pe3-final-acceptance.md | `f3b3ff999c030b90709fdaa3bf4ed9c952fbb6fc` |
+| pe3-acceptance-preparation.md | `bde3af87a72bfb3ab9ff160dc590e92ee0a0824d` |
+| pe3-operational-acceptance-decisions.md | `24bf3ff3b04bb94ff8fa34953a42f654c1b71117` |
+| pe3-task5c2-full-oracle-result.md | `e6e5cf88a9fe487c70c83724d4393f484b6c4b69` |
+
+Read-back confirmed actual R3/R4 output and counts, source/timing/control
+identities, full B reference transcript and comparison, actual BR transcript,
+repeat evidence and prior verification/review outcomes, not merely summary labels.
+Relevant historical source files were retrieved at `759cb6850b6fa20ac5fe195feca5b3236f7417f5`
+(reference full), `8e4d04a8cf2a6dcb92828abc442460ae3806804f` (BR),
+`5b84251819c7a3f35ff49174fe6fdce45d9ad108` (public test), and
+`890f8fe3c6bbfe0d946d3b5bee68fc5c44583dce` (pre-R4 equity source).
+Current committed equity SHA-256 matches the retained final R4 source hash
+`4A20A2A8D6980D4502C99B12A336C20E6FD27688A77849ADC03444881F6CBE1F`.
+Reversing only the documented lint guard in memory reconstructs measured hash
+`6FB62C4CEBE0CF43505B46A3D35C92B4213501F2B4E427EE4D582E20C4974A80`.
+No program or calculation was executed for that reconstruction.
+
+The retained committed transcripts plus source/derivations sufficiently support
+scoped material acceptance claims; no such claim requires an unavailable external
+file. External permits, raw logs and markers remain referenced supplemental
+artifacts, with accessibility/integrity/recoverability **unverified**. D04 is
+recommended satisfied under the revised repository/lifetime-retention policy,
+not under the superseded mandatory external-backup policy. This exercise is not
+disaster recovery or a backup restoration; no archive/backup/storage/access change
+occurred. The new R5 edits remain local until a separately authorized commit.
+
+### Current requirement-by-requirement assessment
+
+Original IDs and meanings are preserved. The historical **48 satisfied / 6 partial /
+2 outstanding / 5 not applicable**, and reconciled **50 / 5 / 1 / 5**, remain
+unchanged below. Current classifications are derived per row, not copied from
+those totals. SUPERSEDED means an owner-retired operational gate, **not passed**.
+T01 and wrapper supplemental gates outside these 61 rows are likewise superseded,
+not added as successes. Accepted future capabilities remain outside PE3.
+
+| ID and original requirement | Current status | Evidence and classification explanation |
+|---|---|---|
+| 01. Accepted model and architecture/approval boundary | SATISFIED | ADR-0004 accepted semantics; approved v1.0 scope; source and explicit R3/R4 exceptions. Unchanged bounded HU model. |
+| 02. Existing Card/Combo/evaluator; stdlib, streaming state | SATISFIED | Committed cards/combos/evaluator/equity source and ordinary tests; standard library and streaming boards retained. |
+| 03. Exclude exactly four hole cards | SATISFIED | LegalBoards excludes the four hole cards; ordinary exclusion fixtures and historical complete runs support it. |
+| 04. Independent C(48,5) derivation | SATISFIED | ADR-0004 binomial derivation plus independent choose/unranking tests: C(48,5)=1712304. |
+| 05. Unique ascending legal board traversal and complete count | SATISFIED | Ordinary full board-inventory tests, deterministic production iterator and historical complete count evidence; no outcome archive. |
+| 06. Seven-card ranking and ties | SATISFIED | PE2 census/differential evidence and authored full B reference; ordinary evaluator suite unchanged. |
+| 07. Checked W/L/T and no integer half-tie truncation | SATISFIED | Checked private counters and half-tie fixtures; historical complete W/L/T, with no integer T/2 truncation. |
+| 08. Doubled numerators and exact conservation | SATISFIED | Private result validation, ordinary synthetic counter tests and B/full-reference integers conserve H2+V2=2N. |
+| 09. Boundary f64 and fixed 4EPS absolute bound | SATISFIED | ADR fixed-pair 4*EPSILON policy unchanged; counts primary, f64 division at boundary. Range tolerance remains 1e-12. |
+| 10. Private complete-only result and accessors | SATISFIED | Private complete EquityResult construction and publication; ordinary incomplete/count/error tests reject false success. |
+| 11. Typed overlap and deterministic validation precedence | SATISFIED | Public overlap rejection before controls; lowest shared Card regression tests and unchanged source. |
+| 12. Board/count/evaluator failures retain context and causes | SATISFIED | Typed duplicate/board/evaluator/count causes preserved in source and ordinary failure fixtures. |
+| 13. Explicit cancellation/absolute deadline, no unbounded default | SATISFIED | Atomic cancellation and explicit absolute Instant deadline, no Default/unbounded control; ordinary rejection tests. |
+| 14. Mid-work and prepublication stop, no partial exact result | SATISFIED | Ordinary bounded mid-traversal and prepublication stop tests; cooperative checks do not guarantee forced termination. |
+| 15. Approved release full-pair completion | SATISFIED | Historical approved 2C/A1/A2/B1/C1 full completions retained; no new full execution in R5. |
+| 16. Actual completed asymmetric player-swap counts | SATISFIED | Changed from original OUTSTANDING; reconciled SATISFIED retained: Task 5E3 actual BR W=975909,L=730541,T=5854 exchanges B counts. |
+| 17. Repeated-run count determinism | SATISFIED | A1/A2 actual repeated counts with documentation-only source delta; this establishes count repeatability, not stable timings. |
+| 18. AA suit-bijection golden proof and actual counts | SATISFIED | Suit-bijection proof and actual AA counts W=L=37210,T=1637884; no prediction of T from symmetry alone. |
+| 19. Independent explicit winners/ties | SATISFIED | Hand-reasoned winner/tie fixtures and PE2 goldens in ordinary tests, distinct from whole-matchup claims. |
+| 20. Bounded differential outcomes, swap and suit maps | SATISFIED | Independent reference outcomes on 768 selected boards and explicit suit/swap fixtures; bounded samples only. |
+| 21. Independent ranking and distinct full traversal | SATISFIED | Committed authored reference evaluator and distinct traversal/unranking; shared Card conventions disclosed, not a third-party oracle. |
+| 22. At least one complete independent W/L/T comparison | SATISFIED | 5C2 retained full transcript W=730541,L=975909,T=5854,N=1712304 matches B production exactly; independent source retrievable. |
+| 23. Full reference source/permit/result attestation | SATISFIED | 5C2 committed source/attempt/READY/complete result and comparison records support historical attestation. No claim of a current runtime byte-binding gate; external permit files supplemental under revised D04. |
+| 24. External third-party oracle alternative | NOT APPLICABLE | Authored full-reference alternative used; no external third-party oracle certification is required or claimed. |
+| 25. Validate weights before blocking | SATISFIED | WeightedRange validates source before conditioning; blocked invalid-weight regressions remain active. |
+| 26. Canonical ordering, duplicate/zero/blocked rejection rules | SATISFIED | Canonical Combo ordering and duplicate identity rules; zero weights allowed in source but excluded from conditioning; ordinary tests. |
+| 27. Empty/all-blocked/all-zero typed errors | SATISFIED | Empty/all-zero/all-blocked inputs return typed failures rather than fabricated zero equity; ordinary tests. |
+| 28. Maximum inventory and positive-compatible counts | SATISFIED | Ordinary 1326-inventory and 1225-compatible count fixtures; not an authorization to evaluate those ranges. |
+| 29. Block before max scaling and renormalize | SATISFIED | Blockers/zero weights removed before maximum scaling and normalization; rational and blocked-large-weight fixtures. |
+| 30. Compensated denominator, finite checks and underflow rejection | SATISFIED | Neumaier compensation, finite checks and dynamic-range/underflow rejection; ordinary extreme-value tests; no universal relative-error claim. |
+| 31. Analytic fixtures and 1e-12 numerical argument | SATISFIED | Retained analytic range fixtures and fixed 1e-12 absolute policy; no tolerance relaxation. |
+| 32. Permutation/repeat/common-scale determinism | SATISFIED | Ordinary permutation, repeat-conditioning and common-rescaling tests within supported f64 dynamic range. |
+| 33. Correct unequal-weight aggregation and blocking | SATISFIED | Private synthetic unequal-weight/provider fixtures establish arithmetic and blockers; not genuine multi-opponent execution. |
+| 34. Finite compensated weighted products/complement | SATISFIED | Compensated weighted products and complement; finite/bounds/underflow fixtures remain active. |
+| 35. Public budget ceiling one and reject before exact work | SATISFIED | Public maximum one and whole-workload rejection before exact evaluation; zero budget supported and >1 rejected. |
+| 36. Whole-request deadline/cancellation, complete-only aggregate | SATISFIED | Shared absolute deadline/cancellation, before/after provider and final publication checks; bounded synthetic interruption tests. |
+| 37. Preserve exact error source and opponent context | SATISFIED | Typed source chains and opponent context retained; ordinary provider/error tests; range result is not an integer census. |
+| 38. Successful public real range integration | SATISFIED | Changed from PARTIALLY SATISFIED: R3 actual public range call, compatible=1/completed=1, correct conditioned fixture, independent-equity differences 0 within 1e-12. |
+| 39. Multi-opponent real range execution | NOT APPLICABLE | Public ceiling one excludes genuine multi-opponent execution; synthetic aggregation remains covered by row 33. |
+| 40. Supervised smoke/control failure checks before costly runs | SUPERSEDED | Owner discontinued native supervisor smoke gate; historical outcomes retained. Current cooperative mathematical controls are assessed in rows 13,14,36. |
+| 41. Windows one-child Job, nonce, heartbeat, watchdog and cleanup | SUPERSEDED | Windows Job/nonce/heartbeat/watchdog/cleanup infrastructure is retired by owner directive, not passed at this checkpoint. No restoration. |
+| 42. Strict production READY framing | SUPERSEDED | Historical gap was closed in 5E1, explaining reconciled 50-count; the retired READY gate is now superseded, not a current successful verification. |
+| 43. Reviewed clean source identity and fail-closed metadata | SATISFIED | Current clean preflight, committed source identities, read-back and CI verified. Historical fail-closed metadata evidence retained; no current executable-byte binding or native attestation claim. |
+| 44. Consumed attempts; no retry/automatic budget expansion | SATISFIED | R3 one consumed attempt/zero retries; R4 one component entry/zero measurement retries; earlier NOT STARTED stays zero; R5 invokes neither. |
+| 45. Time/memory/log/monitor metrics and abort policy | SUPERSEDED | Historical external hard-time/memory/log/monitor gate superseded for the scoped owner-approved R3/R4 executions; not enforced or satisfied. No waiver for arbitrary future workloads. |
+| 46. Compilation separate from experiment accounting | SATISFIED | R3/R4 records distinguish compilation, direct/kernel/supervised, test-harness and tool clocks; no compile time in component timings. |
+| 47. Durable identified output/ledgers and tracked evidence | SATISFIED | Actual required transcripts, commands, identities, hashes and accounting are committed at reviewed baseline and independently read back; external ledgers supplemental under R5 D04. |
+| 48. Long-term recoverable evidence ownership | SATISFIED | Changed from PARTIALLY SATISFIED: R5 owner names custody, lifetime repository retention/access and revised retrieval scope; 37 committed files and four matching GitHub blob reads verified. No backup/disaster/external recovery claim. |
+| 49. Representative bounded release matchup timings | SATISFIED | Reused A1/A2/B1/C1/BR release measurements with original sources, scopes and clocks; not universal throughput. |
+| 50. Measured full authored-reference feasibility | SATISFIED | Historical calibration/full authored B reference completed within its separately approved 600/660-second envelope (full 181.0299638 s kernel); not subject to the 20-second production-request criterion. |
+| 51. Separate validation/board/evaluator component costs | SATISFIED | Changed from PARTIALLY SATISFIED: actual R4 four validation phases, 32768 boards, 54000 evaluator calls; source hashes and guard-only reconstruction checked. Overhead/prefix/hot-input limits disclosed. |
+| 52. Real request costs versus owner latency budgets | SATISFIED | Changed from PARTIALLY SATISFIED: R3 genuine direct request 4.669882800 s and historical S observations below 20 s on distinct approved definitions; R5 owner accepts bounded D01 evidence. |
+| 53. Reviewed post-measurement cache/performance decision | SATISFIED | Changed from PARTIALLY SATISFIED: R5 owner accepts uncached implementation only within existing PE3 ceiling using correctness, R3, representative durations and R4 components; no solver-scale claim. |
+| 54. No unapproved cache/precompute/MC/parallelism/limit increase | SATISFIED | Source/tests/config unchanged in R5; no cache/table/Monte Carlo/parallelism/dependency or limit increase. |
+| 55. Ordinary regression, fmt, lint and check gate | SATISFIED | Current ordinary regression and fmt/Clippy/check results recorded below; all three ignored entries remain unexecuted. |
+| 56. Current Windows/Linux CI and PR evidence | SATISFIED | Commit-matched CI 47861015791 completed successfully on both existing platforms; PR #5 metadata confirms open, unmerged, matching head. New final-doc edits need later applicable CI. |
+| 57. Separate final read-only review and disposition | SATISFIED | Fresh independent R5 review of the actual six-file diff and supporting records completed with 0 Critical, 0 Important and 0 Minor findings. External ChatGPT review of committed final changes remains a separate pending gate. |
+| 58. Owner final acceptance/phase gate | OUTSTANDING | Final owner PE3 acceptance remains outstanding, alongside external ChatGPT review of committed final acceptance edits and applicable successful CI. PE4/merge not authorized. |
+| 59. All ordered pairs/full matrix verification | NOT APPLICABLE | All-pairs/full matrix excluded by approved bounded roadmap; no exhaustive pairwise claim or execution. |
+| 60. Partial board/dead cards/multiway/range-v-range models | NOT APPLICABLE | Partial boards, dead cards, multiway and range-v-range are explicitly outside current preflop fixed-Hero HU scope. |
+| 61. CFR/pot utilities/BR/GTOpen/strategy publication | NOT APPLICABLE | Game/pot utilities, strategic EV, CFR, best response, GTOpen and strategy publication belong to later separately authorized phases. |
+
+Final current totals after the focused independent R5 review:
+**51 SATISFIED, 0 PARTIALLY SATISFIED, 1 OUTSTANDING (58),
+4 SUPERSEDED (40,41,42,45), 5 NOT APPLICABLE (24,39,59,60,61)**; total 61.
+No substantive mathematical/implementation blocker was identified. Row 57 closes
+from the actual independent review; row 58 is not closed by documentation, tests
+or this recommendation.
+
+### Independent final review
+
+A fresh-context reviewer (`pe3_r5_final_review`) independently read the R5 request,
+applicable instructions, actual six-file diff, original/current requirement rows,
+R3/R4 retained output and full-reference evidence. It checked the scoped claims,
+D01-D04 dispositions, historical classifications, unchanged protected files and
+final approval boundaries. Findings: **0 Critical, 0 Important, 0 Minor**; scoped
+readiness supported. The reviewer ran no workload and changed no files. This is
+the focused local review, not the still-required external ChatGPT review of the
+committed final acceptance changes. Final administrative edits record this actual
+disposition and checklist totals without changing the reviewed acceptance scope.
+
+### Current ordinary verification
+
+```text
+cargo test --locked --lib --test cards --test combos --test evaluator --test evaluator_census --test evaluator_differential --test equity --test equity_differential --test range_equity
+cargo fmt --all -- --check
+cargo clippy --all-targets --locked -- -D warnings
+cargo check --all-targets --locked
+git -c safe.directory=C:/Arthur/Repos/Poker/the-study-poker-engine diff --check
+git -c safe.directory=C:/Arthur/Repos/Poker/the-study-poker-engine status --short
+```
+
+Ordinary regression passed, exit 0: **108 passed, 0 failed, 3 ignored**. The genuine
+R3 integration, R4 component entry and historical evaluator benchmark stayed
+ignored. The census and independent ordinary differential fixtures passed.
+Formatting, Clippy and all-target compilation passed, exit 0. The whitespace and
+scope/link checks are recorded with the final diff. No test implementation,
+production source, public API, tolerance, dependency, CI configuration, approved
+product document, mathematical specification or accepted ADR changed. No ignored
+entry or retired execution path was invoked. New changes are confined to six
+existing documentation files, all unstaged; new acceptance text is not yet committed.
+
+### Accepted limitations and final gate
+
+No genuine larger-range, range-v-range, partial-board/dead-card or multi-player
+execution is established; no strategic action EV, decision grading, solver,
+application integration, cache/table, solver-scale throughput or production SLO.
+Cancellation/deadlines are cooperative; scoped R3/R4 exceptions do not enforce
+external hard time/memory/output caps or authorize future experiments. Retained
+native harness code is disabled historical coupling, not active infrastructure.
+
+The focused independent review supports recommending scoped PE3 acceptance through
+external ChatGPT review of the **committed final acceptance changes**, successful
+applicable CI and explicit owner approval. PR #5 may then be recommended for merge;
+this task does not authorize staging, commit, push, merge or PE4. Final phase
+acceptance and subsequent implementation authorization remain separate decisions.
+
+## Historical cleanup scope update - 2026-12-07
 
 The owner discontinued T01 and Windows-specific security investigation,
 executable-byte binding, artifact/directory leases and wrapper supplemental gates.
@@ -506,7 +728,7 @@ repository commit IDs resolve locally, with the CI synthetic merge identity
 verified from job logs and the compiler identity from `rustc -Vv`, rather than
 misclassifying either as an engine commit. HEAD remains the reviewed baseline.
 
-## Current PE3 completion checklist
+## Historical pre-R5 completion checklist
 
 - Preserve exact heads-up showdown mathematics, complete-only publication,
   blocker-conditioned range weighting and the existing explicit workload budgets.

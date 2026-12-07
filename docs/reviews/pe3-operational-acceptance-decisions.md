@@ -5,6 +5,57 @@ Arthur subsequently approved D01-D03 and D04 in principle, as recorded in
 [the owner update](pe3-owner-decisions-and-security-update.md). The decisions below
 supersede the earlier proposal statuses; they do not supply missing measurements.
 
+## PE3-R5 final scoped operational dispositions - 2026-12-07
+
+Authority: Arthur Harutyunyan's **PE3-R5 — Final Equity Engine Acceptance**
+instruction, reviewed baseline `6029c26fc43b913aaf45c345587068b0aa4c3881`.
+These explicit decisions supersede conflicting earlier pending-decision text
+below; they neither rewrite historical outcomes nor grant final phase acceptance.
+
+| Decision | Owner-approved disposition |
+|---|---|
+| D01 | Accepted within bounded PE3 scope. Reuse A1 10.587 s, A2 5.431 s, B1 6.869 s, C1 6.259 s and BR 6.217 s on their original supervised clock, plus PE3-R3 4.669882800 s on its approved direct-request clock. All are below 20 s; clocks are not equivalent and the earlier experiments did not predeclare the later criterion. No universal/percentile or larger-range guarantee. |
+| D02 | Accepted after confirming the retained PE3-R4 output, workload definitions, source hashes, release settings and cooperative budgets. Four 1,000-batch validation phases, 32,768 generated boards and 54,000 evaluator calls were measured once; include documented loop/check/assertion overhead, hot-input/prefix bias and incomplete internal-path isolation. No full-request attribution or repeat required. |
+| D03 | **UNCACHED ACCEPTABLE WITHIN APPROVED PE3 SCOPE.** No cache/table/optimization is required. Applies only to at most one compatible positive opponent; no larger-range, repeated solver, CFR or tournament-throughput feasibility is established. |
+| D04 | Revised proportionate policy below; tracked-evidence read-back supports recommending satisfaction under that policy, not under superseded external-backup requirements. |
+
+### D04 approved policy and verification boundary
+
+- Primary custodian and final acceptance authority: **Arthur Harutyunyan**.
+  Codex prepares authorized evidence; ChatGPT/authorized reviewers independently
+  review it. The existing private GitHub repository is the primary durable store;
+  the local repository is an additional working copy, not a certified backup.
+- Retain required source revisions, specifications/ADRs, mathematical tests,
+  independent derivations, actual execution/measurement transcripts, fixtures,
+  counts/controls, timing definitions/limitations, verification/review records and
+  owner decisions throughout the project's lifetime unless the owner explicitly
+  revises retention. Use existing access permissions; no permissions change.
+- An independent backup is recommended, **not a PE3 acceptance prerequisite**.
+  No dedicated backup custodian or external destination is required by the revised
+  policy. Their previous pending requirements are superseded, not fulfilled.
+- Historical external logs, permits and consumed markers are supplemental where
+  committed records sufficiently support material claims. Keep references/hashes;
+  no external artifact was deleted or asserted accessible/intact/recoverable.
+  A materially unsupported claim would still be a gap; a summary alone is not
+  automatically equivalent to the underlying record.
+- The R5 tracked-evidence read-back verified committed objects and material
+  transcripts independently of working-tree edits, with GitHub retrieval checks.
+  Exact scope/results are in [final acceptance](pe3-final-acceptance.md#pe3-r5-current-checkpoint-assessment---2026-12-07).
+  This is retrieval/content verification, **not** disaster recovery, full backup
+  restoration or historical external-file recovery certification. No archive,
+  backup infrastructure, external backup or automated recovery was created.
+
+Disposition: **D04 SATISFIED UNDER REVISED PE3 POLICY**, recommended on the verified
+committed evidence. This task's new decision/acceptance edits are still local and
+must pass the later authorized commit, external review, CI and owner gate before
+final PE3 acceptance. No more measurement/calculation, merge or PE4 is authorized.
+
+### Historical operational context
+
+Earlier R3/R4 approval boundaries, recommendations and pending owner decisions
+below describe their original checkpoints. The scoped exceptions remain narrow;
+R5 accepts their retained evidence and revises D04 explicitly, not retrospectively.
+
 ## PE3-R4 bounded component measurement scope - 2026-12-07
 
 The owner authorized D01 evidence consolidation, D02 small sequential component
@@ -186,7 +237,7 @@ the owner are recorded as follows, without asserting completed operational setup
 This is approval in principle only. No archive, transfer, manifest addition,
 storage change or recovery operation is authorized by it or this task.
 
-## 5. Remaining operational decisions
+## 5. Historical pending operational decisions (superseded by R5 where specified)
 
 D04 still needs an external backup destination, backup custodian, access
 arrangements, final retention details and recovery verification. No backup is
@@ -220,7 +271,7 @@ measurement boundaries, resource observations, artifact hashes and independent
 review provenance. Hashes do not prove correctness or recover missing artifacts.
 No archive, transfer, recovery exercise or external evidence access is performed.
 
-## Current PE3 completion checklist
+## Historical pre-R5 completion checklist
 
 - Preserve exact heads-up showdown mathematics, complete-only publication,
   blocker-conditioned range weighting and the existing explicit workload budgets.

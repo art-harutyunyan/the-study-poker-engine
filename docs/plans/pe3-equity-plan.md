@@ -14,21 +14,21 @@ stream legal boards into exact counters, normalize only at the result boundary.
 
 ## Global constraints and review focus
 
-**Current authority (2026-12-07 final baseline alignment):** Approved
+**Current authority (2026-12-07 PE3-R5 acceptance assessment):** Approved
 [PRD v1.0](../PRD/poker-engine-prd.md),
 [Technical Architecture v1.0](../architecture/technical-architecture.md) and
 [Implementation Roadmap v1.0](implementation-roadmap.md) govern product scope,
 architecture and sequencing. PE0–PE2 are implemented. PE3 is implemented within
-bounded scope; acceptance remains incomplete. PE4 is pending authorization and
+bounded scope; implementation and verification are complete, with final scoped
+acceptance recommended pending external independent review of committed acceptance
+changes, applicable successful CI and explicit owner approval. PE4 is pending authorization and
 PE5–PE9 remain future phases under their approval and feasibility gates.
-PE3-R2 is accepted. The owner-approved PE3-R3 policy exception and direct-request
-D01 boundary are recorded in [operational decisions](../reviews/pe3-operational-acceptance-decisions.md#pe3-r3-scoped-owner-approval---2026-12-07).
-Its one genuine public-range result is retained in
-[acceptance preparation](../reviews/pe3-acceptance-preparation.md#pe3-r3-genuine-public-range-result---2026-12-07)
-for independent review and owner acceptance. PE3-R4's separately authorized
-bounded component measurements, representative evidence consolidation and scoped
-D03/D04 assessment are now retained there as well, pending independent review
-and owner acceptance. No genuine repetition, PE3-R5 or PE4 is authorized. The active
+PE3-R2 preparation, PE3-R3 genuine integration and PE3-R4 bounded component evidence
+are retained in [acceptance preparation](../reviews/pe3-acceptance-preparation.md).
+The owner accepts D01-D03 and revises D04 in the
+[R5 operational decisions](../reviews/pe3-operational-acceptance-decisions.md#pe3-r5-final-scoped-operational-dispositions---2026-12-07).
+See the [current requirement assessment](../reviews/pe3-final-acceptance.md#pe3-r5-current-checkpoint-assessment---2026-12-07).
+No calculation/measurement repeat, merge or PE4 implementation is authorized. The active
 completion checklist below supersedes operational requirements from the
 discontinued Windows-specific direction. The original task descriptions that
 follow retain design and historical acceptance context; their original
@@ -48,32 +48,31 @@ Do not replace them with equivalent process-supervision workloads in this cleanu
 
 ## Active product completion checklist
 
-- [ ] Confirm exact showdown mathematics: legal complete board enumeration,
+- [x] Confirm bounded exact showdown mathematics: legal complete board enumeration,
   win/loss/tie counts, half-credit ties, conservation and typed input/control errors.
-- [ ] Retain independent mathematical oracle comparisons, including complete
+- [x] Retain independent mathematical oracle comparisons, including complete
   fixed-pair evidence and honest distinction from partial-board comparisons.
-- [ ] Verify blocker-conditioned range weighting, validation before filtering,
+- [x] Verify blocker-conditioned range weighting, validation before filtering,
   normalization, numerical boundaries and independent expected probabilities.
 - [x] Obtain actual bounded public `range_equity` verification: PE3-R3 completed
-  the approved one-opponent fixture; independent review and owner acceptance
-  remain separate, and no larger execution scope is established.
-- [ ] Publish successful results only after complete calculation; cancellation,
+  the approved one-opponent fixture; no larger execution scope is established.
+- [x] Publish successful results only after complete calculation; cancellation,
   deadlines, budget failures and partial counts remain errors/incomplete outcomes.
-- [ ] Retain meaningful performance/resource measurements and approved D01–D03:
+- [x] Retain meaningful performance/resource measurements and owner-accepted D01–D03:
   **D01** representative bounded-request latency criterion of 20 seconds in its
   applicable host/measurement context. The approved direct boundary applies only
   to the scoped PE3-R3 public request; its observed 4.669882800 seconds met that
   criterion. Preserve historical child-spawn-to-observed-exit clocks separately;
   **D02** targeted input-validation, board-enumeration and seven-card evaluator
   costs measured in PE3-R4, with documented overhead and input limitations;
-  **D03** scoped uncached acceptance recommended, subject to owner review.
+  **D03** uncached implementation accepted within the approved PE3 scope.
   Do not infer eligibility from removal
   of Windows-specific infrastructure or reinterpret historical timings as new measurements.
-- [ ] Preserve reproducibility, source/config/input identities, measurements,
-  failures and durable evidence under **D04**, proportionate custody and retention.
-- [ ] Independently review the cleaned implementation and explicitly review the
-  material acceptance change from Windows-specific supplemental gates to portable
-  product verification; obtain final owner acceptance. No PE4 authorization follows.
+- [x] Preserve reproducibility, source/config/input identities, measurements,
+  failures and required tracked evidence under owner-revised **D04**. Committed
+  read-back supports satisfaction; external artifacts/backup recovery are not claimed.
+- [ ] Complete external independent review of committed final acceptance changes,
+  applicable successful CI and explicit final owner acceptance. No PE4 authorization follows.
 
 The historical **50 satisfied / 5 partial / 1 outstanding / 5 not applicable**
 assessment remains evidence of its original reviewed snapshot, not certification
@@ -92,9 +91,11 @@ API, PE4, cache, solver or new calculation workload.
 
 D01 is met for the single PE3-R3 request under its explicitly approved mapping,
 not automatically for other representative workloads or all PE3 performance
-requirements. D02's targeted components are measured with their stated limitations;
-D03 has a scoped recommendation pending owner acceptance, and D04 retains
-unresolved custody, retention and recoverability decisions/verification.
+requirements. The owner accepts D01 representative evidence, D02 targeted
+components with limitations and D03 scoped uncached operation. D04 is recommended
+satisfied under the explicitly revised tracked-evidence policy/read-back, not
+under superseded mandatory external-backup requirements. Final phase acceptance
+and separate PE4 authorization remain outstanding.
 
 ## Original task scope and mathematical review focus
 
