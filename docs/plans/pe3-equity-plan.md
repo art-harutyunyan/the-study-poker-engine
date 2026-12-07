@@ -25,8 +25,10 @@ PE3-R2 is accepted. The owner-approved PE3-R3 policy exception and direct-reques
 D01 boundary are recorded in [operational decisions](../reviews/pe3-operational-acceptance-decisions.md#pe3-r3-scoped-owner-approval---2026-12-07).
 Its one genuine public-range result is retained in
 [acceptance preparation](../reviews/pe3-acceptance-preparation.md#pe3-r3-genuine-public-range-result---2026-12-07)
-for independent review and owner acceptance. No repetition, PE3-R4 or PE4 is
-authorized. The active
+for independent review and owner acceptance. PE3-R4's separately authorized
+bounded component measurements, representative evidence consolidation and scoped
+D03/D04 assessment are now retained there as well, pending independent review
+and owner acceptance. No genuine repetition, PE3-R5 or PE4 is authorized. The active
 completion checklist below supersedes operational requirements from the
 discontinued Windows-specific direction. The original task descriptions that
 follow retain design and historical acceptance context; their original
@@ -62,8 +64,10 @@ Do not replace them with equivalent process-supervision workloads in this cleanu
   applicable host/measurement context. The approved direct boundary applies only
   to the scoped PE3-R3 public request; its observed 4.669882800 seconds met that
   criterion. Preserve historical child-spawn-to-observed-exit clocks separately;
-  **D02** targeted input-validation, board-enumeration and seven-card evaluator costs;
-  **D03** conditional uncached eligibility. Do not infer eligibility from removal
+  **D02** targeted input-validation, board-enumeration and seven-card evaluator
+  costs measured in PE3-R4, with documented overhead and input limitations;
+  **D03** scoped uncached acceptance recommended, subject to owner review.
+  Do not infer eligibility from removal
   of Windows-specific infrastructure or reinterpret historical timings as new measurements.
 - [ ] Preserve reproducibility, source/config/input identities, measurements,
   failures and durable evidence under **D04**, proportionate custody and retention.
@@ -74,8 +78,9 @@ Do not replace them with equivalent process-supervision workloads in this cleanu
 The historical **50 satisfied / 5 partial / 1 outstanding / 5 not applicable**
 assessment remains evidence of its original reviewed snapshot, not certification
 of the cleaned implementation. Historical failed or not-started runs retain
-those classifications. Removing discontinued operational gates does not satisfy
-the outstanding actual public range calculation or authorize blocked workloads.
+those classifications. Removing discontinued operational gates did not provide
+an actual public range result; the separate scoped PE3-R3 execution did. No new
+calculation or blocked workload is authorized by this plan.
 See [final acceptance](../reviews/pe3-final-acceptance.md) and
 [operational decisions](../reviews/pe3-operational-acceptance-decisions.md)
 for evidence and decision provenance.
@@ -87,8 +92,9 @@ API, PE4, cache, solver or new calculation workload.
 
 D01 is met for the single PE3-R3 request under its explicitly approved mapping,
 not automatically for other representative workloads or all PE3 performance
-requirements. D02 remains outstanding, D03 remains conditional and D04 retains
-proportionate custody, retention and recoverability requirements.
+requirements. D02's targeted components are measured with their stated limitations;
+D03 has a scoped recommendation pending owner acceptance, and D04 retains
+unresolved custody, retention and recoverability decisions/verification.
 
 ## Original task scope and mathematical review focus
 

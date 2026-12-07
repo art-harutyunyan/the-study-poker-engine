@@ -5,6 +5,52 @@ Arthur subsequently approved D01-D03 and D04 in principle, as recorded in
 [the owner update](pe3-owner-decisions-and-security-update.md). The decisions below
 supersede the earlier proposal statuses; they do not supply missing measurements.
 
+## PE3-R4 bounded component measurement scope - 2026-12-07
+
+The owner authorized D01 evidence consolidation, D02 small sequential component
+measurements, a scoped D03 recommendation and D04 retention assessment. Baseline
+`890f8fe3c6bbfe0d946d3b5bee68fc5c44583dce` matched the clean checkout. GitHub
+confirmed CI run [47851156695](https://github.com/art-harutyunyan/the-study-poker-engine/actions/runs/47851156695)
+completed successfully, with both existing platform jobs successful. No CI change
+or alternative environment investigation is required.
+
+Exact workloads selected and recorded **before measurement** for the ignored
+unit entry `equity::tests::pe3_r4_component_costs`:
+
+- Validation: four sequential phases of 1,000 batches each (4,000 measured
+  batches total). Each card/combo batch parses eight cards and constructs four
+  combos from the PE3-R3 fixture; each range-construction batch validates the
+  three source weights; each conditioning batch filters/normalizes that source;
+  each exact-preflight batch makes two public calls, overlap rejection followed
+  by pre-cancelled disjoint-hole rejection with zero completed boards.
+- Enumeration: 32,768 boards from the production `LegalBoards` iterator, As Kh
+  versus Qc Qd exclusions, deterministic lexicographic prefix. Iterator setup is
+  outside the measured loop; no ranking or board collection is performed.
+- Evaluator: 54,000 calls to production `evaluate_best`, round-robin over nine
+  distinct seven-card hands (6,000 each), spanning the nine hand categories.
+  Input parsing is setup, outside evaluator timing. No warmup or retry.
+
+The four validation phases share one 20-second cooperative deadline; enumeration
+and evaluation each have their own 20-second deadline. Checks occur before and
+after each operation/batch. Standard `Instant` timing and `black_box` are used;
+timings include loop, deadline-check, black-box, result handling/assertion and
+applicable allocation/drop overhead. Fixed fixture setup is not warmup and is
+excluded from component timings. No complete showdown calculation or historical
+ignored benchmark is authorized. Release mode and exact single-entry selection
+are required; ordinary regression execution must keep this entry ignored.
+
+The owner permits ordinary execution for these bounded components without custom
+external supervision. Hard termination and memory/output caps are not provided
+or claimed. This policy applies only to these measurements, not larger workloads.
+Actual evidence and D03/D04 conclusions are retained in
+[acceptance preparation](pe3-acceptance-preparation.md). The single measurement
+entry completed within the recorded bounds without a genuine showdown or retry.
+The recommendation is **D03 — UNCACHED ACCEPTABLE WITHIN APPROVED PE3 SCOPE**,
+limited to the existing one-opponent ceiling and subject to owner acceptance;
+it establishes no larger-range or solver feasibility. D04's outstanding owner
+decisions and final PE3 acceptance are not waived. PE3-R5, merge and PE4 remain
+unauthorized.
+
 ## PE3-R3 scoped owner approval - 2026-12-07
 
 Arthur explicitly approved the revised PE3-R3 execution policy and direct-request
@@ -153,10 +199,11 @@ D01 evidence for the single scoped public-range request is now recorded in
 [acceptance preparation](pe3-acceptance-preparation.md); its criterion was met
 under the newly approved direct boundary. Other applicable representative evidence
 must be assessed separately; historical clocks are not reinterpreted.
-D02 still needs separately approved instrumentation/scenarios/counts/budgets and
-actual component evidence. D03 does not resolve those dependencies. Any remaining
-measurement design is a future proposal until expressly approved, not a new
-permission inferred from these decisions.
+D02 now has the separately authorized PE3-R4 bounded validation, enumeration and
+seven-card measurements with their limitations in acceptance preparation. D03's
+scoped uncached recommendation follows that evidence, not an optimization or
+waiver. Remaining measurement designs or workloads still need explicit approval;
+none is authorized by this decision record.
 
 
 ## Evidence and limitations
@@ -182,9 +229,9 @@ No archive, transfer, recovery exercise or external evidence access is performed
 - Review the completed scoped PE3-R3 public `range_equity` result for owner
   acceptance. Preserve ceiling one; larger genuine ranges remain unverified.
 - Retain the met D01 criterion for that request under its approved direct boundary,
-  assess other applicable representative evidence separately, and complete D02
-  validation, enumeration and seven-card evaluator measurements.
-- Apply D03's conditional uncached eligibility and complete proportionate D04
+  assess the consolidated historical supervised evidence on its original clock,
+  and review the completed targeted D02 measurements and limitations.
+- Review D03's bounded uncached recommendation and complete proportionate D04
   custody, retention and recoverability evidence with unresolved storage explicit.
 - Verify the cleaned checkpoint with applicable bounded regressions and ordinary
   static gates, identify actual current CI evidence, then obtain independent review
@@ -195,6 +242,6 @@ acceptance approach; independent review and final owner acceptance must assess
 that change explicitly. It does not waive mathematical verification, resource
 safeguards, complete results, durable evidence or performance requirements.
 
-Following independent review and owner acceptance of PE3-R3, the remaining
-performance/resource work requires separate authorization. No repeat calculation,
-PE3-R4 or harness rewrite is authorized by this record.
+PE3-R4 measurement work is recorded for independent review and owner acceptance.
+No repeat measurement/calculation, PE3-R5 or harness rewrite is authorized by this
+record; the remaining D04 decisions and final PE3 acceptance are not waived.

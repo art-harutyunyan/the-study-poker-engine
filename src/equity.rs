@@ -658,4 +658,149 @@ mod tests {
             assert_eq!(result, before);
         }
     }
+
+    /// PE3-R4 only: sequential component costs, never a complete showdown.
+    /// Fixed budgets: 4 * 1,000 validation batches, 32,768 boards and 54,000
+    /// evaluations over nine hands; no warmup, retry or historical benchmark.
+    #[test]
+    #[ignore = "PE3-R4 bounded release component measurement; select this exact entry only"]
+    fn pe3_r4_component_costs() {
+        use crate::ranges::WeightedRange;
+        use std::hint::black_box;
+        use std::time::Duration;
+
+        fn timed(label: &str, count: usize, deadline: Instant, mut operation: impl FnMut(usize)) {
+            let started = Instant::now();
+            for index in 0..count {
+                assert!(Instant::now() < deadline, "{label}: stopped before {index}");
+                operation(index);
+                assert!(Instant::now() < deadline, "{label}: stopped after {index}");
+            }
+            let elapsed = started.elapsed();
+            assert!(!elapsed.is_zero());
+            println!(
+                "PE3_D02 phase={label} count={count} elapsed_ns={} units_per_second={:.3} ns_per_unit={:.3}",
+                elapsed.as_nanos(),
+                count as f64 / elapsed.as_secs_f64(),
+                elapsed.as_nanos() as f64 / count as f64
+            );
+        }
+
+        if cfg!(debug_assertions) {
+            panic!("component measurements require release mode");
+        }
+        const VALIDATION_BATCHES: usize = 1_000;
+        const BOARDS: usize = 32_768;
+        const EVALUATIONS: usize = 54_000;
+        const LIMIT: Duration = Duration::from_secs(20);
+        // Setup is outside component timings: four combos and one source range.
+        let hero = text_pair("As", "Kh");
+        let opponent = text_pair("Qc", "Qd");
+        let entries = [
+            (opponent, 3.0),
+            (text_pair("As", "Ac"), 10.0),
+            (text_pair("2c", "3d"), 0.0),
+        ];
+        let range = WeightedRange::try_from_entries(&entries).unwrap();
+        let cancelled = AtomicBool::new(true);
+        let validation_started = Instant::now();
+        let validation_deadline = validation_started + LIMIT;
+        let control = EquityControl::new(&cancelled, validation_deadline);
+        // One card/combo batch = eight parses and four Combo constructors.
+        timed(
+            "card_combo_batch",
+            VALIDATION_BATCHES,
+            validation_deadline,
+            |_| {
+                for (a, b) in [("As", "Kh"), ("Qc", "Qd"), ("As", "Ac"), ("2c", "3d")] {
+                    let a = Card::parse(black_box(a)).unwrap();
+                    let b = Card::parse(black_box(b)).unwrap();
+                    black_box(Combo::new(black_box(a), black_box(b)).unwrap());
+                }
+            },
+        );
+        timed(
+            "range_construction",
+            VALIDATION_BATCHES,
+            validation_deadline,
+            |_| {
+                black_box(WeightedRange::try_from_entries(black_box(&entries)).unwrap());
+            },
+        );
+        timed(
+            "conditioning",
+            VALIDATION_BATCHES,
+            validation_deadline,
+            |_| {
+                let conditioned = black_box(&range).conditioned_for(black_box(hero)).unwrap();
+                assert_eq!(conditioned.entries(), &[(opponent, 1.0)]);
+                black_box(conditioned);
+            },
+        );
+        // Two public checks per batch, both guaranteed to reject before boards:
+        // overlap precedence, then valid holes with pre-set cancellation.
+        timed(
+            "exact_preflight_batch",
+            VALIDATION_BATCHES,
+            validation_deadline,
+            |_| {
+                assert!(matches!(
+                    black_box(exact_equity(black_box(hero), black_box(hero), &control)),
+                    Err(EquityError::OverlappingHoleCards { .. })
+                ));
+                assert!(matches!(
+                    black_box(exact_equity(black_box(hero), black_box(opponent), &control)),
+                    Err(EquityError::Cancelled {
+                        completed_boards: 0
+                    })
+                ));
+            },
+        );
+        assert!(validation_started.elapsed() < LIMIT);
+        println!(
+            "PE3_D02 validation_batches={} validation_component_ns={}",
+            4 * VALIDATION_BATCHES,
+            validation_started.elapsed().as_nanos()
+        );
+
+        // The production private iterator is accessible only in this cfg(test)
+        // module. Stream a lexicographic prefix; no ranking, archive or copy.
+        let enumeration_deadline = Instant::now() + LIMIT;
+        let mut boards = LegalBoards::new(black_box(hero), black_box(opponent));
+        timed("legal_boards", BOARDS, enumeration_deadline, |_| {
+            black_box(
+                boards
+                    .next()
+                    .expect("bounded prefix must have a next board"),
+            );
+        });
+
+        // Setup parses nine distinct seven-card inputs spanning all categories.
+        // No evaluator call occurs during setup or warmup.
+        let texts = [
+            "Ac Kd 9h 7s 5c 3d 2h",
+            "Ac Ad Kh Qs 9c 5d 2h",
+            "Ac Ad Kh Ks 9c 5d 2h",
+            "Ac Ad Ah Ks 9c 5d 2h",
+            "Ac 2d 3h 4s 5c 9d Kh",
+            "Ac Jc 9c 7c 3c Kd 2h",
+            "Ac Ad Ah Ks Kc 5d 2h",
+            "Ac Ad Ah As Kc 5d 2h",
+            "As Ks Qs Js Ts 2c 3d",
+        ];
+        let hands: [[Card; 7]; 9] = texts.map(|text| {
+            let mut cards = text.split_whitespace().map(|s| Card::parse(s).unwrap());
+            let hand = std::array::from_fn(|_| cards.next().unwrap());
+            assert!(cards.next().is_none());
+            hand
+        });
+        println!(
+            "PE3_D02 seven_card_distinct_hands={} warmup_calls=0",
+            hands.len()
+        );
+        let evaluation_deadline = Instant::now() + LIMIT;
+        timed("seven_card", EVALUATIONS, evaluation_deadline, |index| {
+            black_box(evaluate_best(black_box(&hands[index % hands.len()])).unwrap());
+        });
+    }
 }

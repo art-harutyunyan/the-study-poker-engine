@@ -190,24 +190,207 @@ and extends selected-child binding for the range entry; static source agrees.
 This closes the original parser gap. The later wrapper gate is now superseded by the owner directive.
 
 
-### Historical timings, not new measurements
+### D01 representative evidence consolidation - PE3-R4
 
-These numbers are retained observations from the primary audit and 5E3:
+Reused observations only; no full calculation or PE3-R3 timing was repeated.
+All observations used the existing native Windows release environment recorded
+in their linked evidence. The adopted 20-second criterion is compared against
+each record's applicable original clock, without changing that clock or claiming
+that the criterion was predeclared for the earlier December 4 measurements.
 
-| Workload | Kernel seconds | Supervised milliseconds | Limitation |
-|---|---:|---:|---|
-| A1: Ac Ad / Ah As | 10.476974 | 10587 | One measured process run |
-| A2: same orientation | 5.3753623 | 5431 | Repeated counts, not stable timing proof |
-| B1: As Kh / Qc Qd | 6.8079724 | 6869 | One fixed-pair measurement |
-| C1: 7c 6c / Ad Kh | 6.1947303 | 6259 | Another fixed identity, not a worst-case bound |
-| BR: Qc Qd / As Kh | 6.1394076 | 6217 | Successful bounded reverse; not a public range request |
+| Workload / evidence | Source revision | Kernel seconds (K) | Supervised milliseconds (S) | Direct seconds (R) | Criterion assessment / limitation |
+|---|---|---:|---:|---:|---|
+| [A1: Ac Ad / Ah As](pe3-task4b2-a1-evidence.md) | `a9ad0a6f6b9e68f19a7a87265e7e9a1a68fcd863` | 10.476974 | 10587 | N/A | S < 20 s; one measured process run |
+| [A2: same orientation](pe3-task4b2-a2-evidence.md) | `1d7f85be2a4162a77dc541baf4c06a551d92e2c1` | 5.3753623 | 5431 | N/A | S < 20 s; repeated counts, not stable timing proof |
+| [B1: As Kh / Qc Qd](pe3-task4b2-b1-evidence.md) | `1b9b0f5f055acbe3d4d749badaf840d560c19b95` | 6.8079724 | 6869 | N/A | S < 20 s; one fixed-pair measurement |
+| [C1: 7c 6c / Ad Kh](pe3-task4b2-c1-evidence.md) | `941a91d06f6452c919f728fb587bb8b04e895194` | 6.1947303 | 6259 | N/A | S < 20 s; not a worst-case bound |
+| [BR: Qc Qd / As Kh](pe3-task5e3-reversed-b-result.md) | `8e4d04a8cf2a6dcb92828abc442460ae3806804f` | 6.1394076 | 6217 | N/A | S < 20 s; bounded reverse, not a public range request |
+| PE3-R3: As Kh / source Qc Qd:3, As Ac:10, 2c 3d:0 | `5b84251819c7a3f35ff49174fe6fdce45d9ad108` | Not isolated | N/A | 4.669882800 | Approved R < 20 s; one conditioned opponent only |
 
 Kernel time includes validation, board traversal, both rankings, counters and
 cooperative checks. Supervised time additionally includes child launch and exit
 observation; it excludes build/preparation. Rounded harness duration and outer
-Cargo duration are different clocks. None isolates validation, enumeration or
-evaluator cost. No current-host benchmark, percentile, cache benefit, general
-request latency or performance-target achievement is claimed.
+Cargo duration are different clocks. S starts immediately before calculation-child
+spawn and ends at observed exit. Historical runs used their original 115/120-second
+cooperative/hard and sampled memory/output controls. R includes input construction
+through public API return under the scoped PE3-R3 ordinary-execution exception,
+excluding compilation, startup/exit, assertions, output and cleanup. K is diagnostic,
+not a substitute for S or R. The observed maximum S here is 10.587 seconds; all five
+historical S observations and the single R observation meet the 20-second comparison
+on their applicable definitions. This is evidence for these recorded requests,
+not a general production guarantee, percentile or new performance experiment.
+PE3-R3's 4.70-second harness / 5.3926559-second tool durations remain separate
+from its 4.669882800-second R measurement. None of these complete-request clocks
+isolates validation, enumeration or evaluator cost; D02 below does not retroactively
+attribute any portion of them.
+
+## PE3-R4 component evidence and scoped disposition - 2026-12-07
+
+Baseline `890f8fe3c6bbfe0d946d3b5bee68fc5c44583dce`, clean before changes.
+GitHub's commit-run lookup confirmed [CI 47851156695](https://github.com/art-harutyunyan/the-study-poker-engine/actions/runs/47851156695)
+completed successfully; jobs 146739893925 and 146739894455 both succeeded.
+This is baseline CI evidence, not a remote run of the new measurement code.
+The [exact workloads and policy](pe3-operational-acceptance-decisions.md#pe3-r4-bounded-component-measurement-scope---2026-12-07)
+were recorded before execution. New code is confined to one ignored entry inside
+the existing `#[cfg(test)]` module in `src/equity.rs`; production functions,
+visibility, algorithms and public contracts are unchanged.
+
+Source identity: baseline plus the reviewed test-only addition. Measured
+`src/equity.rs` SHA-256:
+`6FB62C4CEBE0CF43505B46A3D35C92B4213501F2B4E427EE4D582E20C4974A80`.
+After measurement, Clippy flagged the constant release-mode assertion. It was
+rewritten as an equivalent `if cfg!(debug_assertions) { panic!(...) }` guard,
+outside every timed loop; no workload, timing boundary or mathematical operation
+changed, and measurements were not rerun. Final source-file SHA-256:
+`4A20A2A8D6980D4502C99B12A336C20E6FD27688A77849ADC03444881F6CBE1F`.
+Toolchain: rustc 1.100.1 (20ddd0171, 2026-11-25), LLVM 23.1.5,
+`x86_64-pc-windows-msvc`; Cargo 1.100.1 (3acc79c0c, 2026-11-05).
+Compilation used Cargo `--release` (`optimized` output, debug assertions disabled,
+no custom profile in Cargo.toml), excluded from component durations. No toolchain,
+dependency or environment change occurred.
+
+Commands (existing per-user Cargo executable invoked through PowerShell):
+
+```text
+cargo fmt --all
+cargo test --release --locked --lib --no-run
+cargo test --release --locked --lib equity::tests::pe3_r4_component_costs -- --ignored --exact --nocapture --test-threads=1
+```
+
+Preparation compiled successfully, exit 0. One measurement invocation, no retries,
+no warmup. Only that exact ignored entry ran; no historical benchmark, complete
+showdown or PE3-R3 execution occurred. Captured measurement output:
+
+```text
+    Finished `release` profile [optimized] target(s) in 0.02s
+     Running unittests src\lib.rs (target\release\build\study-poker-engine/6822c9a7aa95b794\out\study_poker_engine-6822c9a7aa95b794.exe)
+
+running 1 test
+test equity::tests::pe3_r4_component_costs ... PE3_D02 phase=card_combo_batch count=1000 elapsed_ns=117400 units_per_second=8517887.564 ns_per_unit=117.400
+PE3_D02 phase=range_construction count=1000 elapsed_ns=524800 units_per_second=1905487.805 ns_per_unit=524.800
+PE3_D02 phase=conditioning count=1000 elapsed_ns=427000 units_per_second=2341920.375 ns_per_unit=427.000
+PE3_D02 phase=exact_preflight_batch count=1000 elapsed_ns=336600 units_per_second=2970885.324 ns_per_unit=336.600
+PE3_D02 validation_batches=4000 validation_component_ns=1556300
+PE3_D02 phase=legal_boards count=32768 elapsed_ns=5183400 units_per_second=6321719.335 ns_per_unit=158.185
+PE3_D02 seven_card_distinct_hands=9 warmup_calls=0
+PE3_D02 phase=seven_card count=54000 elapsed_ns=66356500 units_per_second=813786.140 ns_per_unit=1228.824
+ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 25 filtered out; finished in 0.07s
+```
+
+| Component / measured unit | Actual units | Aggregate duration | Average per unit | Throughput |
+|---|---:|---:|---:|---:|
+| Eight card parses + four Combo constructions / batch | 1,000 | 117,400 ns | 117.400 ns/batch | 8,517,887.564 batches/s |
+| Three-entry weighted source validation/construction | 1,000 | 524,800 ns | 524.800 ns/range | 1,905,487.805 ranges/s |
+| Blocker filtering and normalization | 1,000 | 427,000 ns | 427.000 ns/range | 2,341,920.375 ranges/s |
+| Exact overlap + pre-cancelled valid-hole rejection / batch | 1,000 | 336,600 ns | 336.600 ns/batch | 2,970,885.324 batches/s |
+| Production legal-board iterator `next` | 32,768 | 5,183,400 ns | 158.185 ns/board | 6,321,719.335 boards/s |
+| Production seven-card `evaluate_best` | 54,000 | 66,356,500 ns | 1,228.824 ns/call | 813,786.140 calls/s |
+
+Validation setup constructs four combos and one three-entry source once, outside
+the measured loops. The 4,000 defined measured batches include 8,000 card parses,
+4,000 Combo constructors, 1,000 source constructions, 1,000 conditionings and
+2,000 early-return exact API calls. Conditioning uses the PE3-R3 three-row fixture
+and checks the sole probability-one result. Exact preflight has overlap rejection
+and pre-set cancellation, so zero boards are evaluated; it does not measure the
+entire successful internal input/control path. The total validation component
+clock was 1,556,300 ns, including inter-phase reporting, not just the four loop sums.
+
+Enumeration streams the first 32,768 lexicographic boards after excluding As, Kh,
+Qc and Qd using the existing private production iterator. Iterator initialization
+is outside the timed loop but inside its deadline. No board collection or ranking
+occurs. This prefix has branch/carry and cache bias; its rate is not a whole-domain
+or whole-equity throughput measurement.
+
+Seven-card fixtures, in round-robin order (6,000 calls each):
+`Ac Kd 9h 7s 5c 3d 2h`; `Ac Ad Kh Qs 9c 5d 2h`;
+`Ac Ad Kh Ks 9c 5d 2h`; `Ac Ad Ah Ks 9c 5d 2h`;
+`Ac 2d 3h 4s 5c 9d Kh`; `Ac Jc 9c 7c 3c Kd 2h`;
+`Ac Ad Ah Ks Kc 5d 2h`; `Ac Ad Ah As Kc 5d 2h`;
+`As Ks Qs Js Ts 2c 3d`. These span high card through straight flush, including
+the wheel. Parsing precedes timing; no setup evaluation or warmup call occurs.
+Repeated small hot inputs are not the distribution or cache behavior of full equity.
+
+All loops include before/after `Instant` deadline checks and `black_box` inputs/
+outputs to prevent elimination. Loop/index, result handling, assertions and
+applicable allocation/drop overhead are included; these are bounded operation
+measurements, not isolated instruction costs. Validation shares a 20-second
+deadline; enumeration and evaluation each use a separate 20-second deadline.
+All completed within these limits. Hard termination and memory/output ceilings
+were not enforced; peaks were not measured. No timing subtraction, component
+sum attribution to PE3-R3, full-request extrapolation or rerun is claimed.
+
+### D03 recommendation
+
+**D03 — UNCACHED ACCEPTABLE WITHIN APPROVED PE3 SCOPE**, subject to independent
+review and owner acceptance. Existing independent correctness/full-oracle evidence,
+successful one-opponent public integration, recorded representative durations
+below their applicable 20-second comparison and the bounded D02 measurements
+support retaining the current implementation. There is no demonstrated PE3 need
+for caching. This recommendation covers only the current execution ceiling of
+one compatible positive opponent and its documented cooperative controls. It
+does not establish larger real ranges, repeated solver workload feasibility or
+acceptable complete-HU CFR performance; those need separately approved evidence.
+No cache, table, symmetry, parallelism, sampling or evaluator optimization was added.
+
+### D04 retained evidence and remaining owner decisions
+
+Existing committed PE3-R3 and historical reports retain source identities,
+transcripts, independent expectations, measurements and prior review records in
+Git at the baseline. New D02 code, input/operation definitions, raw output,
+source-file hash, commands and conclusions are retained locally in the existing
+tracked files, pending separately authorized commit and review. References to
+historical external raw files and hashes do not prove those files remain available
+or recoverable; no external artifact, backup or restoration was inspected here.
+
+Proposed proportionate next decisions, **not approvals**: confirm Arthur's primary
+custody and a backup custodian; choose one backup destination for the repository
+and any external artifacts still required for acceptance; define access and
+retention for supported source versions/retained claims; decide which historical
+external artifacts must remain recoverable; and authorize one small read-back/
+hash comparison recovery check later. Existing self-contained text records can
+be primary evidence after owner-approved commit, without a new framework.
+No requirement for external retention/recoverability is waived, no backup is
+claimed, and no archival/recovery operation occurred. These are remaining owner
+decisions and verification dependencies, not a new code/infrastructure blocker
+for the completed bounded D02 measurement task. PE3-R5, merge and PE4 are unauthorized.
+
+### PE3-R4 ordinary verification and review
+
+```text
+cargo test --locked --lib --test cards --test combos --test evaluator --test evaluator_census --test evaluator_differential --test equity --test equity_differential --test range_equity
+cargo fmt --all -- --check
+cargo clippy --all-targets --locked -- -D warnings
+cargo check --all-targets --locked
+git -c safe.directory=C:/Arthur/Repos/Poker/the-study-poker-engine diff --check
+git -c safe.directory=C:/Arthur/Repos/Poker/the-study-poker-engine status --short
+```
+
+The final ordinary run, after the lint-only release guard correction, passed
+with exit 0: **108 passed, 0 failed, 3 ignored**. The new component entry,
+PE3-R3 genuine integration and historical evaluator benchmark all remained
+ignored; the exhaustive census passed. The earlier ordinary run also passed;
+neither ordinary run executed a measurement or genuine full-equity calculation.
+Final formatting, Clippy, all-target compilation, release `--no-run` compilation
+and whitespace checks passed, exit 0. Initial Clippy failure and its equivalent
+guard fix are disclosed with both source hashes above; the measurement was not
+repeated. All existing production source and unit-test bodies preceding the new
+ignored entry are identical to the baseline. Independent oracles, mathematical
+specification, ADRs, Cargo/toolchain, CI and approved product documents have no diff.
+Only `src/equity.rs` (appended cfg(test) code), the operational decision record,
+this evidence record and the active PE3 plan are modified, all unstaged.
+
+Final independent read-only review `/root/pe3_r4_measurement_review` found
+**Critical 0 / Important 0 / Minor 0** across the 20 task criteria. It checked the
+actual four-file diff, preserved historical sources, measurement definitions/raw
+output, recomputed rates, final source hash and documented verification results.
+It ran no measurement or test; execution outcomes were reviewed from retained
+evidence and implementer-reported command results. External ChatGPT/GitHub review
+and owner acceptance remain required. Recommendation: **PE3-R4 — READY FOR
+INDEPENDENT REVIEW**; final PE3 acceptance is not granted.
+
+### Further historical evidence limitations
 
 
 The independent full Candidate B comparison uses distinct reference ranking and
@@ -230,9 +413,9 @@ superseded. The original investigation-only checklist is retained solely in
 - Review the completed PE3-R3 one-opponent public `range_equity` result above
   for owner acceptance. Preserve ceiling one; no larger genuine range is verified.
 - Retain the met D01 criterion for this measured request under its approved direct
-  boundary; assess any other applicable representative evidence separately and
-  complete D02 validation, enumeration and seven-card evaluator measurements.
-- Apply D03's conditional uncached eligibility and complete proportionate D04
+  boundary and the consolidated historical supervised observations under their
+  original clocks; review D02's completed targeted measurements and limitations.
+- Review D03's scoped uncached recommendation and complete proportionate D04
   custody, retention and recoverability evidence with unresolved storage explicit.
 - Verify the cleaned checkpoint with applicable bounded regressions and ordinary
   static gates, identify actual current CI evidence, then obtain independent review
@@ -243,6 +426,6 @@ acceptance approach; independent review and final owner acceptance must assess
 that change explicitly. It does not waive mathematical verification, resource
 safeguards, complete results, durable evidence or performance requirements.
 
-After independent review and owner acceptance of PE3-R3, remaining performance
-and resource acceptance requires a separately authorized task under the roadmap.
-This record authorizes no repeat calculation, PE3-R4 or harness rewrite.
+After independent review and owner acceptance of PE3-R4, the outstanding D04
+decisions/verification and final PE3 acceptance remain. This record authorizes
+no repeat measurement/calculation, PE3-R5 or harness rewrite.
