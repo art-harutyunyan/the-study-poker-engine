@@ -33,10 +33,10 @@ errors, cancellation/deadlines, explicit budgets and complete-only results.
 positive-weight opponent combination.** Larger range representations do not
 establish verified larger execution capability.
 
-**PE3 implementation and verification are complete within the approved bounded
-scope.** Final acceptance is recommended pending external independent review of
-the committed final acceptance changes, successful applicable CI and explicit
-owner approval. Historical acceptance counts are not current certification. See the
+**PE3 was finally accepted by Arthur Harutyunyan; PR #5 was merged at
+`3ada06252ce32dd4be0e7f9766e2e20d3fecd8a4`.** The accepted mathematical baseline
+remains intact. The developer CLI is separately authorized following PE3 and
+preceding PE4; its implementation awaits independent review and owner acceptance. See the
 [active PE3 checklist](docs/plans/pe3-equity-plan.md#active-product-completion-checklist).
 
 The engineering MVP remains an independently verified HU push/fold solver.
@@ -64,7 +64,7 @@ platform configuration. Ubuntu is only a potential future deployment target.
 Run from the repository root:
 
 ```text
-cargo test --locked --lib --test cards --test combos --test evaluator --test evaluator_census --test evaluator_differential --test equity --test equity_differential --test range_equity
+cargo test --locked --lib --test cards --test combos --test evaluator --test evaluator_census --test evaluator_differential --test equity --test equity_differential --test range_equity --bin equity-calculator --test equity_cli
 cargo fmt --all -- --check
 cargo clippy --all-targets --locked -- -D warnings
 cargo check --all-targets --locked
@@ -80,6 +80,49 @@ genuine full-equity/solver experiments without separate authorization.
 The [CI workflow](.github/workflows/ci.yml) retains its existing platforms, matrix,
 shell and compiler checks. Remote CI for this diff is not yet verified.
 
+## Developer equity calculator
+
+A thin developer utility for manual exact-hand comparisons and demonstrations:
+
+```text
+cargo run --release --bin equity-calculator -- As Kh Qc Qd
+cargo run --release --bin equity-calculator -- 8s 7h Kc 2c
+cargo run --release --bin equity-calculator -- --json As Kh Qc Qd
+cargo run --release --bin equity-calculator -- --help
+```
+
+Syntax: `[--json] P1_CARD1 P1_CARD2 P2_CARD1 P2_CARD2`, or `--help` alone.
+Cards use uppercase ranks `2..9,T,J,Q,K,A` and lowercase suits `c,d,h,s`.
+All four must be distinct. Invalid, missing/extra tokens, unknown/repeated or
+conflicting options fail with a nonzero status and explanation on stderr.
+Abstract categories (`87o`, `K2s`, `AA`, `AKs`) are unsupported. The `8s 7h Kc 2c`
+example evaluates one exact matchup, not the aggregate equity of `87o` versus `K2s`.
+
+Output includes both players' exact cards, win/loss/tie percentages, showdown
+equities, exact outcome counts, total boards and actual calculation time.
+Win percentage is wins/boards; equity additionally credits half of ties.
+Human percentages use four decimal places; JSON uses numeric fields with full
+floating-point display precision. `--json` emits one object, with no progress
+messages on stdout. It is developer output, not a production integration contract.
+
+The owner authorizes one fixed-combo matchup per valid **release** invocation,
+using the existing engine and 115-second cooperative deadline/cancellation
+interface. Debug builds permit help and validation but reject genuine calculation.
+There is no retry, batch, parallelism, range expansion or interactive cancellation
+handler. Ordinary process termination is available. No forced wall-clock kill,
+external memory/output cap or universal 20-second latency guarantee is provided.
+This policy is confined to the CLI; public range limits remain unchanged.
+
+Calculation time covers only the exact-equity API invocation through successful
+return, excluding compilation, Cargo startup, parsing, formatting and output. It
+is distinct from historical D01 clocks. Failures publish no successful result.
+For manual verification, compare count conservation and equities against an
+independent reference; Candidate B's retained expectation is 730541/975909/5854
+over 1712304 boards. The implementation task permits exactly one genuine smoke
+run, documented in [the acceptance record](docs/reviews/pe3-final-acceptance.md#pe3-cli-owner-acceptance-and-developer-utility---2026-12-07).
+Further exploratory manual runs are owner-controlled; Codex receives no unlimited
+calculation authorization. JSON is tested using bounded presentation fixtures.
+
 ## Authoritative documents and next gate
 
 - [Approved PRD v1.0](docs/PRD/poker-engine-prd.md): product objectives and scope.
@@ -89,7 +132,7 @@ shell and compiler checks. Remote CI for this diff is not yet verified.
 - [AGENTS.md](AGENTS.md): development instructions.
 
 The next implementation phase is **PE4: heads-up game and utilities**, only after
-final PE3 acceptance and separate explicit authorization. D01's representative
+its own separate explicit authorization. D01's representative
 20-second criterion and request-specific timing mapping, D02 targeted component
 measurements and D03 uncached operation are accepted within their bounded scope.
 D04 is supported under the owner-approved repository evidence policy and tracked
@@ -97,5 +140,5 @@ read-back; no independent backup or external-file recoverability is claimed.
 Cooperative controls do not guarantee forced termination or memory/output caps;
 documented execution exceptions remain workload-specific. Discontinued T01 and
 Windows-specific supplemental gates are superseded, not passed; their retained
-legacy launch paths remain disabled. Genuine calculation execution, API work,
-PE4, staging, commits, pushes, merge and deployment require separate authorization.
+legacy launch paths remain disabled. Calculations outside the CLI policy, API
+work, PE4, staging, commits, pushes, merge and deployment require separate authorization.

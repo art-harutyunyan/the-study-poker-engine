@@ -67,7 +67,7 @@ Include newly implemented mathematical test targets in the ordinary workflow
 when introduced. Run the same applicable selection in CI and local verification:
 
 ```text
-cargo test --locked --lib --test cards --test combos --test evaluator --test evaluator_census --test evaluator_differential --test equity --test equity_differential --test range_equity
+cargo test --locked --lib --test cards --test combos --test evaluator --test evaluator_census --test evaluator_differential --test equity --test equity_differential --test range_equity --bin equity-calculator --test equity_cli
 cargo fmt --all -- --check
 cargo clippy --all-targets --locked -- -D warnings
 cargo check --all-targets --locked
@@ -84,17 +84,35 @@ alternatives or installing software.
 
 ## Current phase and acceptance gate
 
-PE0–PE2 are implemented. PE3 implementation and verification are complete within
-approved scope; its final acceptance recommendation awaits external independent
-review of committed acceptance changes, applicable successful CI and explicit
-owner approval. Public range-equity execution permits at most one compatible positive-
+PE0–PE2 are implemented. Arthur Harutyunyan finally accepted scoped PE3; PR #5
+was merged at `3ada06252ce32dd4be0e7f9766e2e20d3fecd8a4`. Its accepted mathematical
+baseline remains intact. The separately authorized PE3-CLI developer utility
+precedes PE4 and awaits its own independent review and owner acceptance.
+Public range-equity execution permits at most one compatible positive-
 weight opponent combination. PE4 is pending authorization; PE5–PE9 remain future
 phases under their approval and feasibility gates. Preserve this sequencing.
 
 The next implementation phase is **PE4: heads-up game and utilities**, after final
-PE3 acceptance and separate owner authorization. Passing checks or an acceptance
-recommendation does not authorize it. API/integration and genuine calculation or
-measurement repetitions still require separate authorization.
+PE3 acceptance (now recorded) and separate owner authorization. Passing CLI checks
+does not authorize it. API/integration, measurements and genuine calculations
+outside the explicit CLI policy still require separate authorization.
+
+### PE3-CLI scoped execution policy
+
+`equity-calculator` delegates one valid, non-overlapping exact-card matchup to
+the existing `exact_equity` API per release invocation. Retain the 115-second
+cooperative deadline and cancellation interface, complete-only publication and
+no retries/batches/parallelism/range expansion. Help and validation may run in
+debug; genuine calculation must be rejected there. The interface does not
+install an interactive cancellation handler or externally enforce hard-time,
+memory or output caps. Ordinary process termination remains available. Historical
+20-second observations are informative, not a guarantee for arbitrary inputs.
+This developer JSON is not a production API contract. The owner may manually
+use the CLI; Codex's implementation authorization allows exactly one Candidate B
+smoke calculation, not unrestricted runs. Do not repeat it for JSON or execute
+the 8s 7h Kc 2c example during implementation. Test JSON and errors using bounded
+fixtures and actual help/invalid-input process checks. Include CLI binary unit
+and integration targets in the ordinary verification selection above.
 
 PE3-R3 established one genuine conditioned public-range result. D01 representative
 performance and its distinct historical/direct clocks, D02 targeted component
@@ -105,7 +123,8 @@ transcripts suffice. No independent backup or external-file recoverability is
 claimed. Cooperative controls and narrow execution exceptions are not universal
 hard-time/memory/output guarantees. See the [final assessment](docs/reviews/pe3-final-acceptance.md)
 and [operational decisions](docs/reviews/pe3-operational-acceptance-decisions.md).
-Historical counts remain historical; final owner acceptance is still outstanding.
+Historical counts remain historical; the dated owner record closes requirement
+58 without rewriting them. PE4 remains unauthorized.
 
 T01, native artifact/namespace infrastructure, Microsoft investigations and retired
 wrapper-specific gates are superseded, not passed. Keep the 12 removed files

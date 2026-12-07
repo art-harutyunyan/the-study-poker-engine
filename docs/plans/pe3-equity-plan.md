@@ -14,21 +14,25 @@ stream legal boards into exact counters, normalize only at the result boundary.
 
 ## Global constraints and review focus
 
-**Current authority (2026-12-07 PE3-R5 acceptance assessment):** Approved
+**Current authority (2026-12-07 PE3 owner acceptance / PE3-CLI):** Approved
 [PRD v1.0](../PRD/poker-engine-prd.md),
 [Technical Architecture v1.0](../architecture/technical-architecture.md) and
 [Implementation Roadmap v1.0](implementation-roadmap.md) govern product scope,
 architecture and sequencing. PE0–PE2 are implemented. PE3 is implemented within
-bounded scope; implementation and verification are complete, with final scoped
-acceptance recommended pending external independent review of committed acceptance
-changes, applicable successful CI and explicit owner approval. PE4 is pending authorization and
+bounded scope and finally accepted by Arthur Harutyunyan following independent
+review; PR #5 was merged at `3ada06252ce32dd4be0e7f9766e2e20d3fecd8a4`.
+The accepted mathematical baseline remains intact. PE4 is pending authorization and
 PE5–PE9 remain future phases under their approval and feasibility gates.
 PE3-R2 preparation, PE3-R3 genuine integration and PE3-R4 bounded component evidence
 are retained in [acceptance preparation](../reviews/pe3-acceptance-preparation.md).
 The owner accepts D01-D03 and revises D04 in the
 [R5 operational decisions](../reviews/pe3-operational-acceptance-decisions.md#pe3-r5-final-scoped-operational-dispositions---2026-12-07).
 See the [current requirement assessment](../reviews/pe3-final-acceptance.md#pe3-r5-current-checkpoint-assessment---2026-12-07).
-No calculation/measurement repeat, merge or PE4 implementation is authorized. The active
+The [dated owner record](../reviews/pe3-final-acceptance.md#pe3-cli-owner-acceptance-and-developer-utility---2026-12-07)
+closes row 58 without rewriting historical totals. The separately authorized
+developer CLI precedes PE4 and awaits its own review/acceptance. Its scoped manual
+policy does not authorize PE3-R3/R4 repeats, unrestricted agent calculations,
+range expansion, merge or PE4 implementation. The active
 completion checklist below supersedes operational requirements from the
 discontinued Windows-specific direction. The original task descriptions that
 follow retain design and historical acceptance context; their original
@@ -71,8 +75,8 @@ Do not replace them with equivalent process-supervision workloads in this cleanu
 - [x] Preserve reproducibility, source/config/input identities, measurements,
   failures and required tracked evidence under owner-revised **D04**. Committed
   read-back supports satisfaction; external artifacts/backup recovery are not claimed.
-- [ ] Complete external independent review of committed final acceptance changes,
-  applicable successful CI and explicit final owner acceptance. No PE4 authorization follows.
+- [x] Complete the final PE3 acceptance gate: owner records independent review,
+  final approval and PR #5 merger in the dated PE3-CLI request. No PE4 authorization follows.
 
 The historical **50 satisfied / 5 partial / 1 outstanding / 5 not applicable**
 assessment remains evidence of its original reviewed snapshot, not certification
@@ -94,8 +98,8 @@ not automatically for other representative workloads or all PE3 performance
 requirements. The owner accepts D01 representative evidence, D02 targeted
 components with limitations and D03 scoped uncached operation. D04 is recommended
 satisfied under the explicitly revised tracked-evidence policy/read-back, not
-under superseded mandatory external-backup requirements. Final phase acceptance
-and separate PE4 authorization remain outstanding.
+under superseded mandatory external-backup requirements. Final PE3 acceptance is
+now recorded; separate CLI acceptance and PE4 authorization remain outstanding.
 
 ## Original task scope and mathematical review focus
 

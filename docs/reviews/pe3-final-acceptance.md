@@ -5,6 +5,148 @@ Repository: `art-harutyunyan/the-study-poker-engine`.
 Branch: `feature/pe3-heads-up-equity`.
 Reviewed source: `11e9eb4d42a46043257543c0fdd6f9973aa26937`.
 
+## PE3-CLI owner acceptance and developer utility - 2026-12-07
+
+Authority: Arthur Harutyunyan's **PE3-CLI — Developer Equity Calculator** request
+explicitly records final PE3 acceptance after independent review and merger of
+PR #5. Accepted merge: `3ada06252ce32dd4be0e7f9766e2e20d3fecd8a4`; local `main`
+contains that commit and the clean starting CLI branch points to it. The requested
+`feature/pe3-equity-cli` branch was already active at preflight; it was preserved,
+not overwritten/reset, and no change was made on main.
+
+| Requirement | Dated owner disposition |
+|---|---|
+| 58. Owner final acceptance/phase gate | SATISFIED for scoped PE3 by Arthur's explicit acceptance and PR #5 merger. This neither authorizes PE4 nor accepts the new CLI implementation. |
+
+With only row 58 closed, the accepted PE3 disposition is **52 satisfied,
+0 partial, 0 outstanding, 4 superseded and 5 not applicable (61 total)**.
+The R5 **51 satisfied / 1 outstanding / 4 superseded / 5 not applicable** snapshot
+below is preserved unchanged, alongside the older historical snapshots.
+D01-D04 remain accepted within their recorded scope and limitations. Approved
+v1.0 documents are unchanged; their historical phase-status text is superseded
+by this explicit owner record, not silently rewritten.
+
+The owner separately authorizes a thin developer CLI following PE3 and preceding
+PE4. Its manual policy permits one valid fixed-combo exact preflop HU matchup per
+release invocation, using `exact_equity`, a 115-second cooperative deadline and
+the existing cancellation interface. No interactive cancellation handler, hard
+kill, external memory/output caps, retry, batch, parallelism or range expansion.
+Debug calculation is rejected; help/validation remain usable. The owner accepts
+ordinary execution without custom external supervision. This exception applies
+only to the CLI, not arbitrary ranges/solvers or historical execution paths.
+
+Calculation time measures immediately before the exact API call through successful
+return, excluding setup/parsing/formatting/printing/Cargo/build time; it is not a
+historical D01 clock. JSON is developer presentation, not a production contract.
+One genuine Candidate B smoke run is authorized for this implementation; no JSON
+rerun, other matchup, PE3-R3/R4 repeat or ignored workload is authorized.
+The new CLI remains subject to independent review and owner acceptance; PE4
+remains the next mathematical phase and separately unauthorized.
+
+### PE3-CLI implementation verification
+
+Starting baseline: accepted merge above; branch `feature/pe3-equity-cli`, clean
+before implementation. Only a new binary, its private tests, an integration target,
+the CI target selection and directly relevant status/usage records are changed.
+The accepted library algorithms, contracts, tests/oracles, tolerances, dependencies,
+approved v1.0 documents and CI platform configuration are unchanged.
+
+Smoke attempt accounting: attempt 1 was allocated in this record before launch;
+**consumed, completed successfully, attempts 1, retries 0**. Exact command:
+
+```text
+cargo run --release --bin equity-calculator -- As Kh Qc Qd
+```
+
+Executed using the existing user Cargo executable; release compilation completed
+separately and Cargo confirmed the optimized target was current. Exit status 0.
+Actual terminal stdout (the calculation duration is displayed to 0.001 ms):
+
+```text
+The Study - Preflop Equity Calculator
+
+Player 1: As Kh
+Player 2: Qc Qd
+
+                    Player 1      Player 2
+Win                 42.6642%      56.9939%
+Loss                56.9939%      42.6642%
+Tie                  0.3419%       0.3419%
+Equity              42.8352%      57.1648%
+
+Exact outcome counts:
+Player 1 wins: 730541
+Player 2 wins: 975909
+Ties: 5854
+Total boards: 1712304
+
+Method: Exact preflop heads-up enumeration
+Calculation time: 4905.183 ms
+```
+
+Independent comparison: all returned integer counts exactly match the historical
+5C2 Candidate B result. Count sum is 1712304; half-tie numerators are 1466936 and
+1957672 over 3424608, summing exactly to one. An independent Python rational
+calculation confirms the four-decimal win/loss/tie/equity presentation, including
+Player 2 reversal. Displayed equities are 42.8352% / 57.1648%, distinct from win
+probabilities. This smoke result is not a performance guarantee or new D01 trial.
+No second calculation, JSON calculation, alternate matchup or ignored workload ran.
+
+Ordinary verification command (the same selection is in CI, README and AGENTS):
+
+```text
+cargo test --locked --lib --test cards --test combos --test evaluator --test evaluator_census --test evaluator_differential --test equity --test equity_differential --test range_equity --bin equity-calculator --test equity_cli
+cargo fmt --all -- --check
+cargo clippy --all-targets --locked -- -D warnings
+cargo check --all-targets --locked
+cargo build --release --locked --bin equity-calculator
+git diff --check
+git status --short
+```
+
+Ordinary regressions: **123 passed, 0 failed, 3 ignored**, including 12 CLI binary
+unit tests and 3 actual CLI process tests; existing 108 passed remain covered.
+The new parser/presentation/process behavior was verified RED then GREEN before
+completion. Tests use private analytic presentation fixtures and injected failures,
+not fabricated production `EquityResult` values or genuine full calculations.
+Actual process checks verify help success, invalid-input stderr/nonzero/empty
+stdout and debug-mode refusal. Formatting, Clippy, all-target check and optimized
+binary build passed (exit 0). CI changes only add the two CLI test targets; no
+platform/matrix/shell/compiler changes. Remote CI for this uncommitted diff is
+not yet available. Final whitespace/scope/status checks accompany the final diff.
+
+Additional actual release process checks (no kernel calls):
+
+| Command suffix after `cargo run --release --bin equity-calculator --` | Exit | Observed behavior |
+|---|---:|---|
+| `--help` | 0 | Help, exact-card notation and cooperative-control limitations displayed. |
+| `--json As Kh As Qd` | 1 | Shared-card error on stderr; no result stdout. |
+| `87o Kh Qc Qd` | 1 | Card 1 malformed/abstract-notation error on stderr; no result stdout. |
+
+All 94 local file/anchor links checked in changed Markdown resolved. R5 and earlier
+assessment content remains unchanged after normalizing line endings. The working
+tree contains no changes to protected source/contracts/tests/approved documents.
+
+Bounded JSON fixture example below is **not an actual matchup result**: 1 win,
+2 losses and 1 tie over 4 synthetic boards, equities 3/8 and 5/8, duration 12.345 ms.
+The test asserts exact formatter bytes against this golden; Python's standard JSON
+parser independently accepts it. Tests cover all 52 canonical card spellings and
+unrounded numeric precision, with no genuine JSON calculation:
+
+```json
+{"method":"exact_preflop_heads_up_enumeration","player1":{"cards":["As","Kh"],"wins":1,"losses":2,"ties":1,"win_percent":25,"loss_percent":50,"tie_percent":25,"equity_percent":37.5},"player2":{"cards":["Qc","Qd"],"wins":2,"losses":1,"ties":1,"win_percent":50,"loss_percent":25,"tie_percent":25,"equity_percent":62.5},"total_boards":4,"calculation_ms":12.345}
+```
+
+Focused independent review (`pe3_cli_final_review`, fresh context, read-only)
+checked the exact task, all seven tracked changes and three new files against
+the production contracts and all 20 review criteria. Findings: **0 Critical,
+0 Important, 0 Minor**; no declined-to-judge behaviors or required corrections.
+The reviewer ran no tests/builds/calculations, independently passed `git diff --check`
+and assessed the supplied execution evidence without claiming to reconstruct
+process history. Final status: **PE3-CLI — READY FOR INDEPENDENT REVIEW**.
+Stop for external ChatGPT review and product-owner CLI acceptance. Remote CI is
+unverified for these uncommitted changes. No staging/commit/push/merge/deploy or PE4.
+
 ## PE3-R5 current-checkpoint assessment - 2026-12-07
 
 Reviewed branch `feature/pe3-heads-up-equity`, committed baseline
