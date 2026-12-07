@@ -82,11 +82,11 @@ pub struct ArtifactLease {
 
 impl ArtifactLease {
     pub fn open(path: &Path) -> io::Result<Self> {
-        Self::open_with_query(path, inspect)
+        Self::open_with_query(path, |file| inspect(file, false))
     }
 
     pub fn identity(&self) -> io::Result<FileIdentity> {
-        inspect(&self.file)
+        inspect(&self.file, false)
     }
 
     fn open_with_query(
@@ -103,17 +103,22 @@ impl ArtifactLease {
             .share_mode(1)
             .custom_flags(0x00200000 | 0x02000000)
             .open(path)?;
-        let mut flags = 0;
-        // SAFETY: borrowed handle is live; out pointer has valid DWORD storage.
-        if unsafe { GetHandleInformation(file.as_raw_handle(), &mut flags) } == 0 {
-            return Err(io::Error::last_os_error());
-        }
-        if flags & 1 != 0 {
-            return Err(io::Error::other("inheritable artifact handle rejected"));
-        }
+        ensure_noninheritable(&file)?;
         query(&file)?;
         Ok(Self { file })
     }
+}
+
+pub(super) fn ensure_noninheritable(file: &File) -> io::Result<()> {
+    let mut flags = 0;
+    // SAFETY: borrowed handle is live; out pointer has valid DWORD storage.
+    if unsafe { GetHandleInformation(file.as_raw_handle(), &mut flags) } == 0 {
+        return Err(io::Error::last_os_error());
+    }
+    if flags & 1 != 0 {
+        return Err(io::Error::other("inheritable artifact handle rejected"));
+    }
+    Ok(())
 }
 
 impl Read for ArtifactLease {
@@ -142,7 +147,8 @@ unsafe fn query<T: Default>(file: &File, class: i32) -> io::Result<T> {
     Ok(value)
 }
 
-fn inspect(file: &File) -> io::Result<FileIdentity> {
+// Shared retained-handle query; callers specify the required object kind.
+pub(super) fn inspect(file: &File, directory: bool) -> io::Result<FileIdentity> {
     // SAFETY: a live File handle is borrowed. Clear the thread's last error so
     // FILE_TYPE_UNKNOWN can be distinguished from a failed native query.
     let kind = unsafe {
@@ -165,9 +171,10 @@ fn inspect(file: &File) -> io::Result<FileIdentity> {
     // FileIdInfo=18 are paired with their exact corresponding repr(C) layouts.
     let attributes: NativeAttributes = unsafe { query(file, 9)? };
     let standard: NativeStandard = unsafe { query(file, 1)? };
-    if attributes.attributes & (0x10 | 0x40 | 0x400) != 0
+    if attributes.attributes & (0x40 | 0x400) != 0
+        || (attributes.attributes & 0x10 != 0) != directory
         || attributes.reparse_tag != 0
-        || standard.directory != 0
+        || (standard.directory != 0) != directory
         || standard.delete_pending != 0
     {
         return Err(io::Error::new(
@@ -186,7 +193,7 @@ fn inspect(file: &File) -> io::Result<FileIdentity> {
     })
 }
 
-fn validate_path(path: &Path) -> io::Result<()> {
+pub(super) fn validate_path(path: &Path) -> io::Result<()> {
     // A deliberately limited representation gate, not canonicalization or an
     // ancestor/reparse guarantee. Normal absolute drive-letter representation
     // only; this does not establish that the drive is local or uses NTFS.
