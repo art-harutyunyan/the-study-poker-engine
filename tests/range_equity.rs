@@ -1,4 +1,5 @@
-//! Cheap conditioning fixtures only; no evaluator or supervisor integration.
+//! Ordinary bounded range fixtures and one explicitly ignored genuine integration.
+//! No supervisor or process-launch integration.
 use std::error::Error;
 use study_poker_engine::cards::Card;
 use study_poker_engine::combos::{Combo, all_combos};
@@ -393,4 +394,96 @@ fn public_conditioning_failures_preserve_original_error_chain() {
         Some(RangeEquityError::NoCompatiblePositiveWeight { .. })
     ));
     assert!(error.to_string().contains("conditioning"));
+}
+
+/// PE3-R2 preparation only: one public request, one exact matchup, no retries.
+/// Genuine execution needs separate PE3-R3 owner authorization.
+///
+/// Independent expectation: docs/reviews/pe3-task5c2-full-oracle-result.md,
+/// Candidate B, Hero As Kh versus Qc Qd, source
+/// 759cb6850b6fa20ac5fe195feca5b3236f7417f5,
+/// attempt c83e3eca68ca52432911624b1bd92d4f. No oracle is rerun here.
+///
+/// PROPOSED D01 mapping, NOT APPROVED: time from immediately before request
+/// input construction/validation through return of the public range_equity call.
+/// Includes card parsing, range/control construction, source validation, blocker
+/// conditioning, exact evaluation, aggregation and result availability. Excludes
+/// compilation, Cargo/test-process startup/exit, assertions, output and cleanup.
+/// Historical D01 included calculation-child spawn, handshake and observed exit;
+/// this in-process measurement is narrower and is not automatically equivalent.
+/// The 20-second criterion remains pending an explicitly approved mapping; this
+/// test reports only a proposed duration and does not assert D01 satisfaction.
+///
+/// Retain the historical 115-second cooperative budget (Task 5F1). Existing
+/// public controls do not enforce hard termination, memory or output ceilings.
+#[test]
+#[ignore = "genuine full preflop equity: separate PE3-R3 owner execution authorization required"]
+fn genuine_public_range_equity_matches_independent_candidate_b() {
+    use std::sync::atomic::AtomicBool;
+    use std::time::{Duration, Instant};
+    use study_poker_engine::ranges::{RangeEquityControl, range_equity};
+
+    // Preserved independent integer counts, oriented from As Kh's perspective.
+    let wins = 730_541_u64;
+    let losses = 975_909_u64;
+    let ties = 5_854_u64;
+    let boards = 1_712_304_u64;
+    assert_eq!(wins + losses + ties, boards);
+    let hero_twice = 2 * wins + ties;
+    let villain_twice = 2 * losses + ties;
+    assert_eq!(hero_twice, 1_466_936);
+    assert_eq!(villain_twice, 1_957_672);
+    assert_eq!(hero_twice + villain_twice, 2 * boards);
+    // The sole conditioned opponent has mass one; the aggregate equals this
+    // independent rational expectation, not a second production calculation.
+    let expected_hero = hero_twice as f64 / (2 * boards) as f64;
+    let expected_villain = villain_twice as f64 / (2 * boards) as f64;
+
+    let cancelled = AtomicBool::new(false);
+    let cooperative_budget = Duration::from_secs(115);
+    let request_started = Instant::now();
+    let deadline = request_started + cooperative_budget;
+    let hero = combo("As", "Kh");
+    let opponent = combo("Qc", "Qd");
+    let blocked = combo("As", "Ac");
+    let zero_weight = combo("2c", "3d");
+    let range =
+        WeightedRange::try_from_entries(&[(opponent, 3.0), (blocked, 10.0), (zero_weight, 0.0)])
+            .expect("approved source range must validate");
+    let control = RangeEquityControl::new(&cancelled, deadline, 1)
+        .expect("one compatible positive opponent is the existing approved ceiling");
+    let calculated = range_equity(hero, &range, &control);
+    let request_finished = Instant::now();
+    let request_duration = request_finished.duration_since(request_started);
+
+    // Public success represents complete aggregation; failures cannot substitute
+    // partial counts or a historical expected value for an actual API result.
+    let result = calculated.expect("genuine public range request must complete successfully");
+    assert!(
+        request_finished < deadline,
+        "request exceeded its 115-second cooperative budget: {request_duration:?}"
+    );
+    assert_eq!(range.entries().len(), 3);
+    assert_eq!(probability(range.entries(), opponent), 3.0);
+    assert_eq!(probability(range.entries(), blocked), 10.0);
+    assert_eq!(probability(range.entries(), zero_weight), 0.0);
+    let conditioned = range.conditioned_for(hero).unwrap();
+    assert_eq!(conditioned.hero(), hero);
+    assert_eq!(conditioned.entries(), &[(opponent, 1.0)]);
+    assert_eq!(result.compatible_positive_count(), 1);
+    assert_eq!(result.completed_exact_matchups(), 1);
+    for equity in [result.hero_equity(), result.villain_equity()] {
+        assert!(equity.is_finite() && (0.0..=1.0).contains(&equity));
+    }
+    assert_probability(result.hero_equity(), expected_hero);
+    assert_probability(result.villain_equity(), expected_villain);
+    assert_probability(result.hero_equity() + result.villain_equity(), 1.0);
+    println!(
+        "PE3_PUBLIC_RANGE_COMPLETE hero=As_Kh opponent=Qc_Qd compatible={} completed={} hero_equity={:.17} villain_equity={:.17} proposed_request_seconds={:.9} d01_mapping=UNAPPROVED",
+        result.compatible_positive_count(),
+        result.completed_exact_matchups(),
+        result.hero_equity(),
+        result.villain_equity(),
+        request_duration.as_secs_f64()
+    );
 }
