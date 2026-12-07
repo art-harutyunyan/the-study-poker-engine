@@ -1,94 +1,98 @@
 # The Study Poker Engine
 
-Rust poker mathematics and analysis for The Study coaching platform. Use the
-existing working Rust toolchain and standard development environment. Ubuntu is
-only a potential future production deployment target, not a current implementation
-or verification requirement. This cleanup changes no development environment or
-CI platform configuration.
+The Rust analytical backend of **The Study**, a poker analysis, coaching and
+player-development platform focused primarily on NLHE multi-table tournaments.
 
 ## Product boundary
 
-The intended logical flow is:
-
 ```text
-The Study frontend -> application backend -> callable Rust analysis
-                   -> structured results -> backend and visualization
+The Study Frontend ↔ The Study Backend ↔ Rust Poker Engine
 ```
 
-The application owns authentication, GG hand-history upload/parsing, observed
-hand reconstruction, normalized decision contexts, job orchestration, persistence
-and UI/Replayer presentation. Do not duplicate its parser or ledger here.
+The application backend sends normalized poker decision contexts to the engine;
+the engine returns structured analytical results with explicit limitations.
+The application owns authentication, upload/parsing, observed-hand reconstruction,
+HandLedger, context extraction, job orchestration, persistence, grading workflows
+and presentation. Do not duplicate its parser or ledger in Rust.
 
-The engine owns poker mathematics, evaluation, equity, counterfactual game and
-utility models, future solving, validated strategy lookup, and supported EV and
-decision-quality analysis with explicit limitations. Approved precomputed
-strategies remain useful alongside on-demand calculations and, where measured
-feasibility supports it, solving. An upload need not trigger a new solver run.
-No API implementation, HTTP framework, database, queue or deployment topology
-has been authorized by this cleanup.
+The engine's future capabilities include counterfactual games and utilities,
+strategic EV, solving, validated strategy lookup, recommended actions/frequencies,
+poker-specific decision evaluation, mistake identification and estimated EV loss.
+These are future capabilities, not claims about today's implementation. Equity
+is distinct from strategic EV. Unsupported and insufficient-context outcomes
+must be explicit; analytical results must not be fabricated. Approved precomputed
+strategies remain valid alongside feasible on-demand calculations and solving.
 
-## Current capabilities and phase gates
+## Current implementation and milestones
 
-The root library implements cards, exact combinations, blockers, hand evaluation,
-exact fixed-combo heads-up showdown equity with complete-only results and
-cancellation/deadlines, and blocker-conditioned weighted opponent ranges. Public
-range execution currently permits at most one positive compatible opponent combo
-per request; broader range validation is separate from that execution budget.
-Independent reference evaluators and equity algorithms remain in the test suite.
+PE0–PE2 are implemented: Rust foundation, cards/combinations/blockers, and exact
+five-, six- and seven-card evaluation. PE3 implements exact heads-up fixed-combo
+showdown equity and blocker-conditioned weighted opponent ranges, with typed
+errors, cancellation/deadlines, explicit budgets and complete-only results.
+**Public range-equity execution remains bounded to at most one compatible
+positive-weight opponent combination.** Larger range representations do not
+establish verified larger execution capability.
 
-**PE3 is incomplete.** Actual bounded public-range verification, qualified
-performance/resource measurements, durable reproducible evidence, independent
-review and owner acceptance remain required. The historical 50/5/1/5 assessment
-does not certify this checkpoint. See the
-[current acceptance checklist](docs/reviews/pe3-acceptance-preparation.md).
+**PE3 acceptance is incomplete.** Actual bounded public-range verification,
+applicable performance/component evidence, durable evidence and final independent
+review/owner acceptance remain required. Historical acceptance counts do not
+certify the current checkpoint. See the
+[active PE3 checklist](docs/plans/pe3-equity-plan.md#active-product-completion-checklist).
 
-Equity is not strategic EV. Heads-up chip-EV research does not establish complete
-multiplayer tournament GTO advice, and research results are not automatically
-approved production strategies.
+The engineering MVP remains an independently verified HU push/fold solver.
+The first product-facing MVP is reliable analysis of explicitly supported real
+tournament decisions. The long-term objective is comprehensive multi-player MTT
+analysis, including broader preflop and postflop capabilities. Initial HU chip-EV
+research does not establish complete tournament GTO advice or production strategies.
 
-The [roadmap](docs/plans/implementation-roadmap.md) retains PE0 foundation, PE1
-cards/combinations, PE2 evaluation, PE3 equity, PE4 game/utilities, PE5 CFR, PE6
-independent solver verification, PE7 conditional multiplayer research, PE8
-versioned validated strategies and PE9 application integration. An optional early
-analysis interface after PE3 needs separate approval and cannot delay PE4–PE6
-without a product decision. PE4 and later implementation remain unauthorized.
+The approved progression is PE0 foundation → PE1 cards/combinations → PE2 evaluator
+→ PE3 equity → PE4 game/utilities → PE5 vanilla CFR → PE6 independent solver
+verification → PE7 conditional multi-player research → PE8 validated strategies
+→ PE9 The Study integration. PE4 is pending authorization; PE5–PE9 are future
+phases under their applicable approval and feasibility gates. An optional early
+interface after PE3 acceptance needs separate approval and must not displace
+PE4–PE6 without a product decision.
 
-## Development and bounded verification
+## Development and mathematical verification
 
-Use the existing pinned **Rust 1.100.1**, edition 2024, with Cargo, rustfmt and
-Clippy. Keep `Cargo.lock` tracked and `/target/` ignored. Use the existing installed
-toolchain; do not install/update dependencies, inspect alternative installations,
-investigate operating systems or deployment infrastructure, or reconfigure the
-development environment as part of cleanup.
+Use the existing working development environment and pinned **Rust 1.100.1**,
+edition 2024, with Cargo, rustfmt and Clippy. Preserve `Cargo.lock` and `/target/`
+ignore rules. Do not investigate operating systems, alternative Rust installations,
+Microsoft infrastructure, hosting or deployment, or change the environment or CI
+platform configuration. Ubuntu is only a potential future deployment target.
 
-From the repository root, use these explicitly selected ordinary mathematical
-regressions and static checks:
+Run from the repository root:
 
 ```text
-cargo test --locked --lib --test cards --test combos --test evaluator --test evaluator_differential --test equity --test equity_differential --test range_equity
+cargo test --locked --lib --test cards --test combos --test evaluator --test evaluator_census --test evaluator_differential --test equity --test equity_differential --test range_equity
 cargo fmt --all -- --check
 cargo clippy --all-targets --locked -- -D warnings
 cargo check --all-targets --locked
+git diff --check
 ```
 
-These targets exclude mixed legacy supervisors and the exhaustive census target;
-the ignored evaluator benchmark is not run. Do not add `--ignored` or run full
-equity experiments without separate authorization. The
-[CI workflow](.github/workflows/ci.yml) retains its existing Windows/Ubuntu matrix
-and PowerShell shell, with exact compiler/Cargo version validation. Only its test
-selection is narrowed to these bounded regressions. Remote CI remains unverified
-until the changed workflow actually runs on GitHub.
+The ordinary suite includes the exhaustive **2,598,960-hand five-card census**
+and independent differential checks. Add newly implemented mathematical test
+targets to the ordinary regression workflow when introduced. Never weaken
+assertions or tolerances. The selection excludes retired supervisor targets;
+the ignored benchmark remains ignored. Do not use ignored-test flags or run
+genuine full-equity/solver experiments without separate authorization.
+The [CI workflow](.github/workflows/ci.yml) retains its existing platforms, matrix,
+shell and compiler checks. Remote CI for this diff is not yet verified.
 
-The discontinued PowerShell/T01 files are removed. Six mixed legacy harness files
-retain mathematical/reference and result-validation code because a larger
-extraction is outside cleanup scope. Their launch entrypoints are retired; their
-historical Windows controls are not current acceptance requirements. The smallest
-next preparation task is a separately approved portable bounded public-range
-verification adapter that preserves complete-only results and explicit budgets.
+## Authoritative documents and next gate
 
-Start with the [PRD](docs/PRD/poker-engine-prd.md),
-[architecture](docs/architecture/technical-architecture.md),
-[mathematical specification](docs/specifications/mathematical-specification.md),
-[accepted ADRs](docs/decisions/README.md) and [project instructions](AGENTS.md).
-Contribute one authorized task at a time with independent mathematical review.
-Commits, pushes, merges, deployment and later phases need authorization.
+- [Approved PRD v1.0](docs/PRD/poker-engine-prd.md): product objectives and scope.
+- [Approved Technical Architecture v1.0](docs/architecture/technical-architecture.md): architecture and ownership.
+- [Approved Implementation Roadmap v1.0](docs/plans/implementation-roadmap.md): sequencing and current phase status.
+- [Mathematical specification](docs/specifications/mathematical-specification.md) and [accepted ADRs](docs/decisions/README.md): mathematical and implementation conventions.
+- [AGENTS.md](AGENTS.md): development instructions.
+
+After independent review and owner approval of this baseline alignment, the next
+task is **PE3-R2: bounded public-range verification preparation**. It is not
+authorized here. D01's historical timing boundary needs a separately reviewed and
+approved mapping; D02 component costs, D03 conditional uncached eligibility and
+D04 proportionate evidence requirements remain applicable. Discontinued T01 and
+Windows-specific supplemental gates are superseded, not passed; their retained
+legacy launch paths remain disabled. Genuine calculation execution, API work,
+PE4, staging, commits, pushes, merge and deployment require separate authorization.

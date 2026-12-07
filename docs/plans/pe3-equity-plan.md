@@ -14,7 +14,15 @@ stream legal boards into exact counters, normalize only at the result boundary.
 
 ## Global constraints and review focus
 
-**Current authority (2026-12-07 cleanup):** PE3 is not complete. The active
+**Current authority (2026-12-07 final baseline alignment):** Approved
+[PRD v1.0](../PRD/poker-engine-prd.md),
+[Technical Architecture v1.0](../architecture/technical-architecture.md) and
+[Implementation Roadmap v1.0](implementation-roadmap.md) govern product scope,
+architecture and sequencing. PE0–PE2 are implemented. PE3 is implemented within
+bounded scope; acceptance remains incomplete. PE4 is pending authorization and
+PE5–PE9 remain future phases under their approval and feasibility gates.
+PE3-R2 (bounded public-range verification preparation) is the next task after
+independent review and owner acceptance; it is not authorized here. The active
 completion checklist below supersedes operational requirements from the
 discontinued Windows-specific direction. The original task descriptions that
 follow retain design and historical acceptance context; their original
@@ -46,7 +54,9 @@ Do not replace them with equivalent process-supervision workloads in this cleanu
   deadlines, budget failures and partial counts remain errors/incomplete outcomes.
 - [ ] Retain meaningful performance/resource measurements and approved D01–D03:
   **D01** representative bounded-request latency criterion of 20 seconds in its
-  applicable host/measurement context; **D02** targeted component-cost profiling;
+  applicable host/measurement context, retaining the historical child-spawn to
+  observed-exit boundary until an explicit mapping is reviewed and approved;
+  **D02** targeted input-validation, board-enumeration and seven-card evaluator costs;
   **D03** conditional uncached eligibility. Do not infer eligibility from removal
   of Windows-specific infrastructure or reinterpret historical timings as new measurements.
 - [ ] Preserve reproducibility, source/config/input identities, measurements,
@@ -69,6 +79,11 @@ analysis interface after PE3 for already verified capabilities. It must not repl
 or delay PE4–PE6 without a separate product decision. This cleanup authorizes no
 API, PE4, cache, solver or new calculation workload.
 
+D01 is not satisfied by this alignment. The required future mapping must preserve
+its meaning without requiring retired supervisors. This task neither designs nor
+approves a replacement measurement mechanism. D03 remains conditional and D04
+retains proportionate custody, retention and recoverability requirements.
+
 ## Original task scope and mathematical review focus
 
 Only equity semantics and exact-first architecture are accepted. API/control,
@@ -80,7 +95,7 @@ truncation, oriented counts on swap, invalid blocked weights, duplicate range ro
 denominator underflow/overflow, cancellation and budget errors before publication.
 No partial count prefix may be represented as a complete exact EquityResult.
 
-## Task 1 — Architecture and ADR-0004 (current authorization)
+## Historical Task 1 — Architecture and ADR-0004
 
 Files: create `docs/decisions/ADR-0004-equity-semantics.md`, this plan,
 `docs/reviews/pe3-task1-evidence.md`; modify `docs/decisions/README.md` only.
@@ -235,17 +250,29 @@ reproducibility and honest evidence of remaining gaps; no PE4 work automatically
 
 ## Per-task verification and stop rules
 
-Run focused RED/GREEN for authorized Rust changes, then `cargo test --locked`,
-`cargo fmt --all -- --check`, `cargo clippy --all-targets --locked -- -D warnings`,
-`cargo check --all-targets --locked`, `git diff --check`, `git status --short`.
+Run focused RED/GREEN for separately authorized Rust changes. The applicable
+ordinary mathematical regression and static checks are:
+
+```text
+cargo test --locked --lib --test cards --test combos --test evaluator --test evaluator_census --test evaluator_differential --test equity --test equity_differential --test range_equity
+cargo fmt --all -- --check
+cargo clippy --all-targets --locked -- -D warnings
+cargo check --all-targets --locked
+git diff --check
+git status --short
+```
+
+The exhaustive evaluator census is required ordinary mathematical coverage.
+Include newly implemented mathematical test targets in the ordinary regression
+workflow when introduced; preserve independent expectations and assertions.
 Documentation tasks validate Markdown links/consistency and available unchanged
 regressions; passing them is not evidence that equity exists. Independent reviewer
 findings, actual execution, derivations and external oracle evidence are separate.
 New resource use, scope, approximation/cache choice or phase requires its approval.
 
-For the authorized cleanup, use static inspection first and run only understood,
-bounded ordinary regressions and applicable format/lint/compile checks. The generic
-full test command above is not permission to trigger obsolete supervision fixtures,
-removed scripts, previously blocked or equivalent workloads, expensive ignored
-tests, genuine full preflop experiments or benchmarks. Report any omitted check
-and its reason. No software installation or operating-system reconfiguration.
+Inspect selected targets before execution. This explicit selection does not run
+retired supervision fixtures or ignored benchmarks. Do not use ignored-test flags,
+removed scripts, previously blocked or equivalent workloads, genuine full
+preflop equity experiments or solver experiments. Preserve the existing working
+development environment and toolchain; report blockers without investigating
+alternative environments or installing software.

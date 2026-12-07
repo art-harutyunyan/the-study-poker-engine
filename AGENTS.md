@@ -1,80 +1,106 @@
 # The Study Poker Engine — Project Instructions
 
+## Product source of truth
+
+- [Approved PRD v1.0](docs/PRD/poker-engine-prd.md) establishes product objectives and scope.
+- [Approved Technical Architecture v1.0](docs/architecture/technical-architecture.md) establishes architectural direction.
+- [Approved Implementation Roadmap v1.0](docs/plans/implementation-roadmap.md) establishes development sequencing.
+- The [mathematical specification](docs/specifications/mathematical-specification.md) and [accepted ADRs](docs/decisions/README.md) establish approved mathematical and implementation conventions.
+- Read the applicable task/phase plan. Historical planning is not fresh authorization.
+  Report material contradictions with accepted mathematics for owner review;
+  do not silently change either approved document or mathematical convention.
+
+Follow applicable global instructions and required skills. Explicit user
+instructions take precedence; proposals and passing tests are not approvals.
+
 ## Product and ownership
 
-This repository contains The Study's Rust poker analysis engine. Use the existing
-working Rust toolchain and standard development environment. Ubuntu is only a
-potential future production deployment target, not a current implementation or
-verification requirement. Do not investigate operating systems, alternative Rust
-installations or deployment infrastructure, change the development environment,
-or modify CI platform configuration. Implement only separately authorized milestones.
+The Study is an NLHE MTT analysis, coaching and player-development platform.
+Its logical architecture is **The Study Frontend ↔ The Study Backend ↔ Rust Poker
+Engine**. The backend sends normalized decision contexts; Rust returns structured
+analytical results and explicit supported/unsupported/insufficient-context outcomes.
 
-`PokerCoachApp` is the existing The Study application. It owns GG hand-history
-parsing, observed hand reconstruction, A1 decision extraction, A2 strategy
-recommendation contracts, A3 applicability/source matching, future A4 grading,
-and A5 Replayer integration. Do not rebuild the application inside this engine.
-The application also owns authentication, persistence, analysis-job orchestration
-and presentation. The logical boundary is frontend -> application backend ->
-callable Rust analysis -> structured results -> application. Rust owns poker
-mathematics, counterfactual game/utility models, future solving, validated strategy
-lookup and supported EV analysis. Preserve approved precomputed references;
-not every uploaded hand requires a solver run. Do not select an HTTP framework,
-database, queue or deployment topology without separate authorization.
+Rust owns poker mathematics, evaluation/equity/ranges, counterfactual game and
+utility models, future solving/validated lookup, strategic EV, recommended actions
+and frequencies, poker-specific decision evaluation, mistake identification and
+estimated EV loss. Do not claim future capabilities are implemented or fabricate
+unsupported analytical results. Equity is distinct from strategic EV.
 
-## Source of truth
+`PokerCoachApp` retains authentication/users, upload/parsing, observed-hand
+reconstruction and HandLedger, decision-context extraction, analysis-job
+orchestration, persistence, grading workflows, presentation and training/development
+workflows. Do not duplicate its parser or ledger or modify that repository without
+authorization. Verify actual application contracts when integration is authorized.
 
-Read the relevant requirements before editing:
+The engineering MVP is the independently verified HU push/fold solver. The first
+product MVP is reliable analysis of explicitly supported real tournament decisions;
+long-term multi-player MTT preflop/postflop analysis is future scope. HU chip-EV
+research is not complete tournament GTO. Research results require separate
+production strategy approval. Preserve validated precomputed strategies alongside
+feasible on-demand capabilities; every upload need not trigger a solve.
 
-- [PRD](docs/PRD/poker-engine-prd.md)
-- [Architecture](docs/architecture/technical-architecture.md)
-- [Mathematical specification](docs/specifications/mathematical-specification.md)
-- [Roadmap](docs/plans/implementation-roadmap.md)
-- [ADR index](docs/decisions/README.md)
-- Phase plans, including [PE0-B](docs/plans/pe0-b-bootstrap-plan.md) and
-  [PE1](docs/plans/pe1-cards-combinations-plan.md)
+## Development discipline
 
-Proposals are not approvals. Accepted ADRs record explicitly authorized
-decisions; passing tests cannot accept an ADR or authorize the next phase.
-Follow applicable global instructions and required skills alongside these
-repository rules, with the user's explicit instructions taking precedence.
+- Implement one approved task at a time; preserve valid poker functionality and contracts.
+- Follow established TDD and independent mathematical verification. Checks that
+  reuse the implementation alone do not establish correctness.
+- Keep changes proportionate; avoid unrelated refactoring, speculative abstractions,
+  unapproved frameworks/dependencies and unapproved mathematical changes.
+- Every implementation task must contribute directly to poker functionality,
+  mathematical correctness, strategy quality, relevant performance, application
+  integration or product maintainability. Do not initiate unrelated investigations
+  or infrastructure-development tracks.
+- Preserve the root library, pinned Rust 1.100.1, edition 2024, tracked `Cargo.lock`
+  and `/target/` ignore rule. Use the existing working development environment.
+- Do not investigate operating systems, Ubuntu, WSL, alternative Rust installations,
+  Microsoft-specific infrastructure, hosting or deployment. Ubuntu is only a
+  potential future deployment target. Do not change the development environment
+  or CI platforms, matrix, shell, compiler/toolchain configuration or permissions.
+- Do not start subsequent phases or treat tests as automatic phase acceptance.
+- Do not stage, commit, push, merge or deploy without authorization.
 
-## Development and verification
+## Ordinary mathematical verification
 
-- Implement one approved milestone/task at a time and respect its phase gate.
-- Preserve user changes and existing contracts. Avoid unrelated refactoring.
-- Use deterministic behavior, focused tests for new functionality, and the
-  applicable test-first workflow. Independently verify mathematical results;
-  tests that reuse the implementation are insufficient evidence of correctness.
-- Do not silently alter poker assumptions or numerical conventions. Never claim
-  a HU model directly supports 8-max tournament decisions, or automatically
-  promote research artifacts to production strategy sources.
-- Use the root library, edition 2024 and pinned Rust 1.100.1. PE0-B/PE1 use only
-  the standard library; keep `Cargo.lock` tracked and `/target/` ignored.
-- Run the explicitly selected bounded mathematical regression targets in README,
-  `cargo fmt --all -- --check`,
-  `cargo clippy --all-targets --locked -- -D warnings`, and
-  `cargo check --all-targets --locked` at the required verification gate.
-  Report actual results, limitations, and remote CI status honestly.
-- Do not commit, push, merge, or deploy without authorization.
+Inspect selected targets before execution; preserve independent expectations,
+assertions, tolerances, complete-result requirements and workload budgets.
+Include newly implemented mathematical test targets in the ordinary workflow
+when introduced. Run the same applicable selection in CI and local verification:
 
-## Current PE3 gate
+```text
+cargo test --locked --lib --test cards --test combos --test evaluator --test evaluator_census --test evaluator_differential --test equity --test equity_differential --test range_equity
+cargo fmt --all -- --check
+cargo clippy --all-targets --locked -- -D warnings
+cargo check --all-targets --locked
+git diff --check
+git status --short
+```
 
-PE3 remains incomplete. Actual bounded public-range verification, qualified D01
-latency, D02 component measurements, D03 conditional uncached eligibility, D04
-durable evidence and independent review/owner acceptance remain applicable.
-Historical acceptance counts do not certify the current checkpoint.
+The exhaustive evaluator census is mandatory ordinary mathematical coverage.
+Do not use ignored-test flags, retired supervisors, removed scripts, previously
+blocked workloads, ignored benchmarks or genuine full-equity/solver experiments
+without their separate authorization. Report actual checks and remote CI status;
+if the existing environment blocks a check, report it without investigating
+alternatives or installing software.
 
-T01 executable binding, native artifact/directory leases, Microsoft investigation
-tasks and discontinued PowerShell-wrapper gates are superseded, not passed. Do
-not rebuild or execute equivalent workloads. Mixed legacy harnesses retain
-mathematical assertions and independent reference algorithms where extraction
-would require a larger rewrite; their retired launch adapters are not authorized
-execution paths. Preserve complete-only results, cancellation, deadlines and
-workload budgets. Portable public-range verification preparation needs separate
-authorization. Neither an early analysis interface nor PE4 is authorized.
+## Current phase and acceptance gate
 
-## Cross-repository work
+PE0–PE2 are implemented. PE3 is implemented within bounded scope; acceptance is
+incomplete. Public range-equity execution permits at most one compatible positive-
+weight opponent combination. PE4 is pending authorization; PE5–PE9 remain future
+phases under their approval and feasibility gates. Preserve this sequencing.
 
-When integration is explicitly authorized, verify whether `../PokerCoachApp`
-exists and inspect its actual source contracts rather than assuming interfaces
-from summaries. Do not copy its production code or modify it without authorization.
+The next product task after independent review and owner approval of this baseline
+is **PE3-R2: bounded public-range verification preparation**. PE3-R2, genuine
+calculation execution, API implementation and PE4 are not authorized by alignment.
+
+Actual bounded public-range verification, D01's 20-second representative criterion
+with an explicitly reviewed/approved mapping of its historical timing boundary,
+D02 validation/enumeration/seven-card evaluator costs, D03 conditional uncached
+eligibility, D04 proportionate custody/retention/recoverability, independent review
+and owner acceptance remain required. D01 is not satisfied and no replacement
+measurement mechanism is designed here. Historical counts do not certify this head.
+
+T01, native artifact/namespace infrastructure, Microsoft investigations and retired
+wrapper-specific gates are superseded, not passed. Keep the 12 removed files
+absent and legacy launch paths disabled. Do not restore them, extract more legacy
+harness code or introduce replacement process-supervision frameworks in alignment.

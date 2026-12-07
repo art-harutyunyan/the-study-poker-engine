@@ -41,6 +41,13 @@ compilation, parent preparation/preflight, Cargo overhead and final post-exit
 cleanup. Correct bounded cleanup and valid complete results remain mandatory
 separate success conditions. Kernel timing is diagnostic, not this criterion.
 
+That clock is the historical measurement definition, not a requirement to execute
+retired supervisors. A future proportionate verification approach requires an
+explicitly reviewed and owner-approved mapping of this boundary. Until that
+mapping is approved, do not substitute kernel, direct-call or other timing for
+D01, or claim the criterion is satisfied. This alignment neither designs the
+replacement measurement mechanism nor authorizes PE3-R2 or any calculation.
+
 This is not an interactive product SLO, percentile claim or universal hardware
 guarantee. Existing historical timings are context, not current achievement of
 the criterion. More than 20 seconds is a performance-criterion miss even if below
