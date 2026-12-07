@@ -1,159 +1,843 @@
 # The Study Poker Engine — Technical Architecture
 
-**Version:** 0.2 — review revisions  
-**Status:** DRAFT — design proposal, not approved for implementation  
-**Companion:** `docs/PRD/poker-engine-prd.md` (existing PRD in the user's repository)  
-**Scope:** Initial heads-up NLHE push/fold research engine; future extensions are explicitly conditional.
+**Version:** 1.0\
+**Status:** Approved\
+**Date:** December 7, 2026\
+**Repository:** `the-study-poker-engine`\
+**Consumer:** The Study / `PokerCoachApp`\
+**Product owner:** Arthur Harutyunyan\
+**Governing document:** The Study Poker Engine PRD v1.0
 
-## 1. Architectural objective
+---
 
-Build an **offline, reproducible, independently testable mathematical research tool**. The initial deliverable is a heads-up (HU) small-stack push/fold solver, **not** a general NLHE solver and **not** a production strategy dataset. The engine creates research artifacts; PokerCoachApp consumes **only separately approved, frozen references** through its existing A2/A3 contracts.
+## 1. Architectural Objective
 
-```text
-the-study-poker-engine (Rust; offline)
-  Card model / combinations / blocker rules
-      -> Evaluator -> Equity & conditional showdown values
-      -> HU push/fold game/payoffs
-      -> CFR training -> Independent best-response verification
-      -> Research export + validation evidence
-                           |
-                   explicit review/approval
-                           v
-PokerCoachApp (TypeScript)
-  approved JSON reference -> A3 matching -> A4 grading -> A5 Replayer
+The Study Poker Engine is the computational and analytical core of The Study poker coaching platform.
+
+The engine is responsible for poker mathematics, equity calculations, counterfactual game modeling, expected-value calculations, strategy solving and player decision analysis.
+
+It must eventually provide structured analytical results to The Study through a backend communication interface.
+
+The architecture must support incremental development, beginning with a restricted heads-up push/fold game and progressively expanding toward real multi-player MTT analysis.
+
+The initial implementation must remain deliberately bounded without unnecessarily restricting the long-term capabilities of the engine.
+
+## 2. System Architecture
+
+### 2.1 Logical architecture
+
+```
+The Study Frontend
+        ↕
+The Study Backend
+        ↕
+Rust Poker Engine
 ```
 
-**Non-goal:** moving PokerCoachApp's GG hand-history parser, replay logic or `HandLedger` into this repository. The ledger is an observed-hand reconstruction component; the engine models counterfactual games. Reuse *behavioral test vectors and explicit rules*, not a presumed shared runtime dependency.
+The Study frontend communicates with the application backend.
 
-## 2. Proposed PE0-B repository layout
+The backend prepares normalized poker decision contexts and submits analysis requests to the Rust Poker Engine.
 
-**PE0-D proposal for PE0-B:** start with one root `study-poker-engine` library crate, no external dependencies and no CLI until a reproducible experiment needs it. The conceptual target below will be created incrementally during separately authorized PE0-B work. The exact PE0-B and PE1 file ownership is in the focused plans under `docs/plans/`.
+The engine validates the requests, performs supported calculations and returns structured analytical results.
 
-```text
+The application backend stores those results and delivers them to the frontend.
+
+### 2.2 Application boundaries
+
+| Component | Responsibilities |
+|---|---|
+| Frontend | User experience, uploads, Replayer, strategy visualization, training and development interfaces |
+| Application backend | Authentication, parsing, reconstruction, decision extraction, job orchestration, persistence and communication |
+| Rust Poker Engine | Poker mathematics, equity, game models, EV, strategy computation and decision analysis |
+| Application storage | Users, tournaments, hands, analytical results and learning history |
+| Strategy storage | Versioned, validated and applicable strategy references |
+
+These are logical responsibilities, not a requirement to introduce separate infrastructure services.
+
+The concrete integration protocol, database technology and deployment topology remain future implementation decisions.
+
+## 3. Engine Architecture
+
+The engine should remain a modular Rust library with a future callable analysis interface.
+
+### 3.1 Logical layers
+
+```
+              Analysis Interface
+                      |
+              Decision Analysis
+                 /          \
+         Strategy Solver   Strategy Lookup
+                 \          /
+              Game and Utility Model
+                      |
+               Equity and Ranges
+                      |
+                Hand Evaluator
+                      |
+              Cards and Combos
+```
+
+Independent mathematical verification supports each applicable layer.
+
+### 3.2 Architectural principles
+
+- Mathematical functionality must be independently testable.
+- Lower-level modules must not depend on higher-level analysis modules.
+- Poker mathematics must not depend on transport protocols or frontend presentation.
+- Game-specific assumptions must remain explicit.
+- Validated results must remain distinguishable from research outputs.
+- Unsupported scenarios must produce explicit outcomes.
+- New modules should be introduced only when required by an approved development phase.
+- Avoid speculative abstractions and unnecessary framework dependencies.
+
+## 4. Repository Structure
+
+Preserve the accepted single-root Rust library architecture.
+
+Retain the existing pinned compiler, edition, Cargo configuration and dependency conventions.
+
+The following represents the conceptual target module structure. Future modules are introduced incrementally and their exact file names are determined during their authorized implementation tasks.
+
+```
 the-study-poker-engine/
 ├── Cargo.toml
 ├── Cargo.lock
 ├── rust-toolchain.toml
 ├── src/
-│   └── lib.rs
-├── .github/
-│   └── workflows/
-│       └── ci.yml
-└── docs/
+│   ├── lib.rs
+│   ├── cards.rs
+│   ├── combos.rs
+│   ├── evaluator.rs
+│   ├── equity.rs
+│   ├── ranges.rs
+│   ├── game/
+│   ├── utility/
+│   ├── solver/
+│   ├── strategy/
+│   └── analysis/
+├── tests/
+├── docs/
+├── README.md
+└── AGENTS.md
 ```
 
-Cards and combinations, evaluator, equity, game/accounting, solver, independent verification, and reference export begin as modules within the root crate when their implementation phases require them. Multiple crates may be introduced later only when measured build, dependency or reuse needs justify the change.
+The conceptual structure does not authorize creating empty modules, moving existing files or refactoring working code prematurely.
 
-## 3. Ownership and interface boundaries
+Additional crates require a demonstrated technical need and separate approval.
 
-| Boundary | Owns | Must not own |
-|---|---|---|
-| Cards & combos | Stable card IDs, 52-card mask, 1,326 combos, 169 labels, compatibility | Betting policy |
-| Evaluator | 5/6/7-card hand strength, ties | Estimated strategic frequencies |
-| Equity | Chance enumeration, valid deals, win/tie/loss expectation | CFR regret updates |
-| Game model | Seats, public state, contributions, legal HU fold/jam/call, terminal utility | Player knowledge of opponent cards |
-| Solver | Regret matching, counterfactual traversal, average policy | Rule interpretation or silent payoff fixes |
-| Verifier | Independent BR, exploitability, invariants and differential fixtures | Reusing the solver's strategy-value recursion as its only check |
-| Export | Research schema, hashes, full distributions, diagnostics | Automatic production approval |
-| PokerCoachApp | HH parsing, A1 context, A2/A3 match, A4/A5 UI and grading | Live CFR solve on hand import |
+## 5. Cards and Combinations
 
-## 4. Model boundary and scope
+### 5.1 Responsibilities
 
-**First supported game:** two seats (SB/BTN acts first, BB acts second if facing a shove), no rake, no ante, known equal integer-chip pre-hand starting stacks `S>b_b>b_s>0`, with blinds `b_s` and `b_b` in one-chip denominations; SB can fold or shove and BB can fold or call. The common 0.5bb/1bb structure is an example, not an additional constraint. No non-all-in continuation or side pots in the initial equal-stack model. The exact return, pot and tie rules are in mathematical §5.
+The card and combination modules provide the foundational mathematical representations used throughout the engine.
 
-An explicit game configuration identifies rules, stacks/blinds, actions, utility convention, evaluator/equity version, solver and numeric settings. Unsupported configurations must fail closed with typed errors, not be coerced into the closest supported tree.
+They are responsible for:
 
-The exact chip-denomination examples (e.g. SB 50, BB 100, initial stack 1,000 chips) are **test examples, not a universal default**. Antes, unequal stacks, multiway and strategic payout effects require new designs and verification.
+- Stable card identifiers.
+- Rank and suit representation.
+- Card parsing and formatting.
+- Deck masks.
+- Duplicate-card detection.
+- Exact two-card combinations.
+- Canonical 169-class representation.
+- Card compatibility and blockers.
 
-## 5. Information boundaries
+### 5.2 Mathematical invariants
 
-The full game may enumerate both private hands for expected payoff computation. **An information set for SB or BB must condition only on that player's private cards and the publicly observable betting history.** BB must not use SB's exact holding when selecting call/fold; SB must not use BB's holding when choosing shove/fold.
+Preserve the accepted conventions established in the mathematical specification and ADRs:
 
-Use exact two-card combos internally. The `169` classes are an export/index convenience, not a substitute for correct blocker-conditioned opponent distributions. If an abstraction groups suit-equivalent combos, it requires a proof/test that game symmetries and information state preserve strategic equivalence.
+- 52 distinct cards.
+- 1,326 exact unordered two-card combinations.
+- 169 canonical starting-hand classes.
+- Six combinations per pocket-pair class.
+- Four combinations per suited class.
+- Twelve combinations per offsuit class.
 
-## 6. Numerical and consistency boundaries
+Exact combinations are the mathematical representation used for blocker-aware calculations.
 
-- Contributions, stacks, blinds and uncontested awards use integer chips.
-- Showdown expected utilities may be fractional; use specified floating-point precision (or exact rational values in small regression fixtures) with a documented tolerance.
-- Terminal utilities are final stack **minus pre-hand stack**, never gross pot won treated as net profit.
-- With two players, no rake and no external payouts, each terminal's utilities must sum to zero.
-- Chance events must exclude overlapping hole cards and boards; conditional probabilities must normalize against compatible deals.
-- Run results must identify source revision, rules/config hash, evaluator/equity method, algorithm/version, seed if used and output hash.
+Class-level representations must not silently replace exact-combination probabilities.
 
-For a detailed equation and invariants proposal see `docs/specifications/mathematical-specification.md`.
+### 5.3 Development status
 
-## 7. Solver design
+Implemented.
 
-Start with deterministic full-traversal **vanilla CFR** for the precisely defined HU zero-sum extensive-form game, and separately compute best-response gain against the **average** strategy. CFR+, DCFR, sampling, parallelism and caching are future optimizations and must not mask game-model defects.
+No replacement or redesign is required unless an independently verified defect or approved future requirement justifies a change.
 
-Convergence of an abstract game does **not** imply that the game represents all real tournament poker. Only the HU finite perfect-recall two-player zero-sum guarantee is relevant to the first milestone. Multiway games require new quality and interpretation standards.
+## 6. Hand Evaluator
 
-## 8. Independent verification architecture
+### 6.1 Responsibilities
 
-Use multiple independent lines of evidence rather than one implementation's tests:
+The evaluator determines the relative strength of valid poker hands.
 
-1. Combinatorial invariants (52 / 1,326 / 169 / 6-4-12).
-2. Evaluator category checks and independent evaluator comparison.
-3. Exact board/runout and hand-calculated terminal-payoff cases.
-4. Alternative/oracle equity calculation on a controlled fixture subset.
-5. Toy games with mathematically known values or policies (e.g. Kuhn poker).
-6. Independently coded HU best-response verifier.
-7. Reproducible solver reruns and documented numerical tolerances.
-8. External GTOpen comparison **only when its tree, ante, payoff and action abstractions match**; mismatched output is diagnostic, not a correctness golden.
+It supports:
 
-For every solver phase, define acceptance thresholds *before running the candidate*; green unit tests alone never constitute production range approval.
+- Five-card evaluation.
+- Six-card evaluation.
+- Seven-card evaluation.
+- Standard NLHE hand categories.
+- Kicker comparison.
+- Ties.
+- Best-five selection.
+- Invalid-card and duplicate-card detection.
 
-## 9. Artifacts, compatibility and promotion
+### 6.2 Verification
 
-Two deliberately distinct formats:
+Preserve:
 
-**Research artifact**: configuration, per-information-set exact-combo policy (or documented representation), convergence evidence, tests, hashes, limitations. Always marked `research-only`.
+- Exhaustive five-card category census.
+- Known hand-strength fixtures.
+- Independent reference evaluator.
+- Differential comparison tests.
+- Edge-case coverage.
 
-**Production A3 reference**: reviewed versioned manifest, exact node IDs, complete 169-class action-plus-sizing frequencies, provenance and explicit source matching; governed by the PokerCoachApp A3 reference approval gate. Never silently convert a research export into `approved`.
+The exhaustive census covers all 2,598,960 five-card combinations.
 
-A future adapter must verify exact unit and label mappings (e.g. chip additions vs raise-to-chips, SB/BTN vs position names), history/node identity, ante structure, stack profile, frequency normalization, incomplete/low-reach conditions and scope exclusions.
+It is a core mathematical regression test and must remain part of normal verification.
 
-## 10. Defined proposals and remaining decisions
+### 6.3 Development status
 
-The initial HU game/accounting convention in mathematical §§1 and 5 is **defined and reviewed, pending product-owner approval**. Card representation in mathematical §2 is **defined and proposed, pending product-owner approval**: ID `4 * rank_index + suit_index`, ranks `2..A`, suits `c,d,h,s`, ascending card-ID pairs, and the specified canonical 169-class order. These conventions require approval, not another design investigation; neither is an Accepted ADR.
+Implemented.
 
-The remaining decisions are:
+Future optimization must preserve the accepted ranking semantics and independent correctness evidence.
 
-1. Root-crate proposal approval; later module details and CLI shape when needed.
-2. Self-written versus permissively licensed hand evaluator; legal/provenance check.
-3. Which exact equity precomputation/cache architecture fits available laptop compute.
-4. Versioning of future artifact serialization beyond the defined card convention.
-5. Regret/strategy numeric representation and deterministic reduction order.
-6. Best-response implementation independence and numerical thresholds.
-7. First game stack range and resource budget; always support explicit config.
-8. Research artifact schema and eventual A3 transformation.
+## 7. Equity and Range Engine
 
-Record each material approval as an ADR in `docs/decisions/`, linked from its index. Do not infer approvals from a passing experiment.
+### 7.1 Responsibilities
 
-## 11. Implementation guardrails
+The equity module determines showdown probabilities and expected pot share under explicitly defined mathematical assumptions.
 
-- No cloud spend, paid solver, or unreviewed copied range data during MVP.
-- No installation of third-party execution dependencies until audited and approved.
-- No user-facing GTO claim based only on CFR iterations.
-- No commit/push/merge/deploy by Codex without explicit approval.
-- Small staged changes: focused RED -> implementation -> focused GREEN -> independent/broad verification -> review gate.
+The initial scope includes:
 
+- Exact heads-up preflop fixed-combination equity.
+- Valid board enumeration.
+- Win, loss and tie counting.
+- Equity conservation.
+- Cancellation and deadline handling.
+- Complete-only result publication.
 
-## 12. v0.2 review requirements: feasible HU validation before scaling
+Two compatible exact preflop holdings leave 48 available cards and 1,712,304 legal five-card boards.
 
-The first game is an **actual two-occupied-seat HU game**, not an 8-seat table that has folded to SB or BTN. Fix the interpretation of stacks as **pre-hand** stacks and explicitly deduct each posted blind. Initial exact game: `S>b_b>b_s>0`, SB/BTN acts first, and every SB shove is a shove of the full pre-hand stack `S` (including chips already posted). BB's `CALL` matches the total to `S`; no ante/rake/side-pot. A different seat-count, ante or action model must get a different game ID.
+### 7.2 Weighted range equity
 
-At the initial private deal, ordered pairs `(h_SB,h_BB)` must be disjoint. Their unconditional probability is `1/(1326*1225)` for a uniform deck; alternative chance ordering must give equivalent probabilities. **All** strategy and best-response action choices must respect each player's information state, not just use legal info-set key names.
+The range module provides:
 
-Use two independent computational paths:
+- Weighted exact opponent combinations.
+- Source-weight validation.
+- Blocker-conditioned filtering.
+- Probability normalization.
+- Deterministic aggregation.
+- Explicit execution budgets.
 
-1. CFR/traversal implementation under a fully approved PE5 convention.
-2. Direct-form HU push/fold payoff/BR calculator that sums compatible combo weights and showdown utilities without calling CFR's recursion.
+The current PE3 public calculation scope permits at most one compatible positive-weight opponent combination.
 
-Before building a complete private-pair equity table or large cache, perform a **time-limited benchmark** on the intended development machine. Full ordered compatible private pairs number `1326*1225=1,624,350`, each with up to `C(48,5)=1,712,304` legal boards. Re-evaluating exact boards per CFR iteration is prohibited as an unexamined default. Propose explicit RAM/storage/time budgets, cache/suit-symmetry plan and any sampled-value error budget.
+The mathematical range representation may support larger inventories, but this must not be confused with a verified larger execution scope.
 
-## 13. Cross-repository source approval and evidence
+### 7.3 Future equity capabilities
 
-Before reference generation, inspect the **actual** A1 context, A2 recommendation result/validator and A3 source approval specs from PokerCoachApp. Freeze a versioned compatibility contract covering decision identity, stage/table/stack/ante/action history, position, legal actions, action-vs-size units, exact 169 ordering, source IDs, limitations, confidence, full frequency distributions and unsupported/insufficient states.
+Future authorized phases may introduce:
 
-Keep solver **research evidence** durably: pinned source revision, config, test/benchmark logs or defensible summaries, hash manifest, errors, memory/runtime, reviewer findings and export. A temporary-folder archive alone is not sufficient. Never treat convergence of a mathematical abstraction as proof the strategy matches an 8-max tournament decision.
+- Larger hand-versus-range workloads.
+- Range-versus-range equity.
+- Flop, turn and river equity.
+- Known dead-card conditioning.
+- Multi-player equity.
+- Validated approximations.
+
+Each capability requires appropriate mathematical and performance verification.
+
+### 7.4 Exact and approximate calculations
+
+Exact equity must be explicitly distinguished from sampled or otherwise approximate equity.
+
+Approximate methods must provide appropriate uncertainty evidence and must be validated against tractable exact cases.
+
+### 7.5 Result contract
+
+A successful equity result must identify its mathematical domain and calculation method.
+
+Incomplete, cancelled or failed calculations must never be represented as complete exact results.
+
+### 7.6 Development status
+
+Implemented within the bounded PE3 scope.
+
+Final acceptance remains incomplete.
+
+## 8. Game Model
+
+### 8.1 Architectural role
+
+The game model represents the counterfactual poker situations required to calculate strategic expected values and solve strategies.
+
+It is distinct from the application's observed-hand reconstruction.
+
+The existing PokerCoachApp HandLedger reconstructs what happened.
+
+The engine game model represents what could happen under the supported game rules and available actions.
+
+### 8.2 Initial supported game
+
+The first game model is exactly two-player NLHE push/fold:
+
+- Two occupied seats.
+- Small blind/button and big blind.
+- Equal positive pre-hand stacks.
+- Integer-chip accounting.
+- Starting stack S greater than BB, with BB greater than SB.
+- No ante.
+- No rake.
+- No bounty.
+- No payout adjustment or ICM.
+- Uniform compatible private-card deals.
+- No postflop betting.
+
+The initial action tree is:
+
+```
+SB
+├── Fold → Terminal
+└── Shove
+    └── BB
+        ├── Fold → Terminal
+        └── Call → All-in showdown
+```
+
+The exact game contract and accounting conventions are governed by the mathematical specification and the separately approved PE4 ADR.
+
+### 8.3 Game-state representation
+
+The game model should represent the information required by its supported rules:
+
+- Seats and positions.
+- Starting and remaining stacks.
+- Posted blinds.
+- Contributions.
+- Public action history.
+- Acting player.
+- Legal actions.
+- Terminal state.
+- Relevant information-set identity.
+
+Do not implement a complete general-purpose NLHE betting engine during PE4.
+
+### 8.4 Future extensibility
+
+Future game models may add:
+
+- Additional players.
+- Unequal stacks.
+- Antes.
+- Additional betting actions.
+- Main and side pots.
+- Multiple betting streets.
+- Variable bet sizes.
+- Tournament-specific utilities.
+
+The initial model should preserve reusable mathematical components without prematurely implementing these extensions.
+
+## 9. Utility and Expected-Value Model
+
+### 9.1 Responsibilities
+
+The utility model determines the value of terminal outcomes and supports strategic expected-value calculations.
+
+It must distinguish:
+
+- Gross pot awards.
+- Returned unmatched contributions.
+- Net chip profit or loss.
+- Expected showdown utility.
+- Strategic action value.
+
+### 9.2 Initial utility convention
+
+The initial model uses chip EV.
+
+Terminal utility is measured as final stack minus pre-hand starting stack.
+
+For the initial two-player game with no rake or external payouts, terminal utilities must sum to zero.
+
+Tie handling and any applicable integer-chip conventions must follow approved mathematical requirements.
+
+### 9.3 Conditional action values
+
+The value of a decision must account for:
+
+- The acting player's legitimate information.
+- Compatible opponent holdings.
+- Relevant opponent action probabilities.
+- The applicable game tree.
+- Terminal utility expectations.
+
+The solver must not use the opponent's actual hidden holding to choose a strategy.
+
+### 9.4 Independent verification
+
+Implement an independent direct-form expected-value calculation for the initial binary HU game.
+
+It must not depend on the CFR traversal as its only calculation method.
+
+Use hand-computed payoff cases and fixed-policy fixtures to validate the game and utility implementations.
+
+### 9.5 Future utilities
+
+Future phases may introduce:
+
+- Multi-player chip EV.
+- ICM.
+- Tournament monetary utility.
+- Bounty-adjusted utility.
+- Satellite-specific utility.
+
+These are separate models with distinct assumptions and units.
+
+## 10. Strategy Solver
+
+### 10.1 Initial algorithm
+
+The initial solver uses vanilla Counterfactual Regret Minimization.
+
+The implementation must follow the approved mathematical specification and PE5 ADR.
+
+The solver architecture should account for:
+
+- Information sets.
+- Chance reach.
+- Player reach.
+- Counterfactual values.
+- Cumulative regrets.
+- Regret matching.
+- Current strategy.
+- Own-reach-weighted average strategy.
+- Deterministic update conventions.
+- Numerical precision and iteration diagnostics.
+
+### 10.2 Information boundaries
+
+For the initial heads-up game:
+
+- SB strategy depends only on SB private cards and public information.
+- BB strategy depends only on BB private cards and public action history.
+- BB's posterior over SB holdings depends on compatible combinations and the SB shove policy.
+
+Enumerating both private hands internally does not authorize using hidden opponent cards in policy selection.
+
+### 10.3 Solver verification sequence
+
+The implementation must first establish correctness using:
+
+1. Hand-computed regret and strategy fixtures.
+2. Analytically understood toy games such as Kuhn poker.
+3. Independent fixed-policy calculations.
+4. The restricted HU poker model.
+5. Independent best-response verification.
+
+The solver must not be treated as trustworthy solely because it completes a number of iterations.
+
+### 10.4 Future solver improvements
+
+Potential future improvements include:
+
+- CFR variants.
+- Selective caching.
+- Suit symmetry.
+- Sampling.
+- Parallel computation.
+- Validated action abstractions.
+- Other measured optimization approaches.
+
+These must not be introduced without a demonstrated need and separate approval.
+
+## 11. Independent Solver Verification
+
+### 11.1 Responsibilities
+
+The verification component assesses strategy quality independently of the solver's internal value calculation.
+
+It must support:
+
+- Independent fixed-policy values.
+- Independent best responses.
+- Information-set legality.
+- Probability normalization.
+- Utility conservation.
+- Reproducibility.
+- Numerical error assessment.
+- Appropriate exploitability measurements.
+
+### 11.2 Quality conventions
+
+The precise exploitability convention and acceptance threshold must be defined before candidate acceptance experiments.
+
+Distinguish:
+
+- Individual unilateral improvement.
+- NashConv.
+- Any normalized two-player exploitability measure.
+- Chip and big-blind units.
+
+The reported quality threshold must be meaningful relative to uncertainty in the underlying equity and payoff calculations.
+
+### 11.3 Multi-player limitation
+
+The convergence and exploitability properties of two-player zero-sum games must not be automatically transferred to multi-player games.
+
+Future multi-player solving requires separately reviewed quality criteria and interpretation.
+
+## 12. Strategy Generation and Lookup
+
+### 12.1 Strategy generation
+
+The engine should be capable of generating versioned strategies for explicitly supported game configurations.
+
+Generated results must identify:
+
+- Game and model identity.
+- Supported action tree.
+- Strategy frequencies.
+- Available action values.
+- Algorithm and version.
+- Numerical quality.
+- Configuration and provenance.
+- Applicable limitations.
+
+### 12.2 Research and production distinction
+
+Maintain two distinct states:
+
+**Research result:** generated for evaluation and verification.
+
+**Approved strategy source:** independently reviewed and explicitly accepted for a particular production use case.
+
+Research outputs must not automatically become approved production strategies.
+
+### 12.3 Strategy lookup
+
+The future engine should support retrieving approved strategies applicable to an analysis request.
+
+Applicability requires matching or an explicitly validated mapping of:
+
+- Seat count.
+- Positions.
+- Stack profile.
+- Blinds and antes.
+- Action history.
+- Action sizes.
+- Game and utility assumptions.
+
+Unsupported inputs must not be silently matched to an unrelated strategy.
+
+### 12.4 Performance architecture
+
+Use validated precomputed strategies when appropriate.
+
+The system may eventually combine:
+
+- On-demand equity calculations.
+- Approved strategy lookup.
+- Supported on-demand solving.
+
+Do not require a complete solver execution for every imported hand.
+
+No storage format, database or cache implementation is selected at this stage.
+
+## 13. Decision Analysis
+
+### 13.1 Responsibilities
+
+The decision-analysis layer combines supported mathematical and strategic results to evaluate a player's actual action.
+
+It should eventually provide:
+
+- Relevant equity.
+- Legal alternatives.
+- Action-specific EV.
+- Recommended strategies.
+- Action frequencies.
+- Estimated EV loss.
+- Decision-quality classification.
+- Supporting analytical facts.
+- Model and numerical limitations.
+
+### 13.2 Decision-time information
+
+Strategic evaluation must use only information available when the player acted.
+
+Future cards, subsequent actions and final showdown results must not influence the grading of the earlier decision.
+
+Separate retrospective analysis may use observed outcomes when explicitly identified as such.
+
+### 13.3 EV loss
+
+The decision-analysis layer must use an approved, versioned EV-loss convention.
+
+The reference value, actual action value, utility unit and uncertainty treatment must be explicit.
+
+A low-frequency action must not automatically be classified as a mistake.
+
+### 13.4 Grading
+
+The future grading contract supports:
+
+- Best.
+- Good.
+- Inaccuracy.
+- Mistake.
+- Major Mistake.
+
+Grading thresholds require a separately approved specification.
+
+The Rust engine provides the authoritative poker-specific evaluation.
+
+The Study application manages the grading workflow, persistence and presentation.
+
+### 13.5 Unsupported analysis
+
+If a scenario cannot be reliably evaluated, return an explicit unsupported or insufficient-context result.
+
+Unavailable analysis must never be represented as a valid zero EV loss or successful decision grade.
+
+## 14. Analysis Interface
+
+### 14.1 Interface boundary
+
+The mathematical engine must remain usable independently of its future transport interface.
+
+A callable analysis layer will translate structured requests into supported engine operations and return structured results.
+
+Transport-specific logic must not be embedded in card, evaluator, equity or solver modules.
+
+### 14.2 Conceptual request
+
+Depending on the requested capability, an analysis request may identify:
+
+- Decision identity.
+- Poker game and model.
+- Positions and seat count.
+- Stack profile.
+- Blind and ante structure.
+- Cards and known board.
+- Contributions and pot.
+- Public action history.
+- Actual player action.
+- Relevant ranges or strategy references.
+- Tournament context.
+
+Exact field definitions remain deferred until the approved integration design.
+
+### 14.3 Conceptual response
+
+The response must support:
+
+- Status.
+- Decision identity.
+- Capability and model identity.
+- Engine and model version.
+- Available mathematical results.
+- Available strategic results.
+- Decision-quality evaluation.
+- Provenance.
+- Limitations.
+- Unsupported or insufficient-context reasons.
+
+A successful equity-only response must not imply that strategic analysis was performed.
+
+### 14.4 Error handling
+
+Distinguish appropriate categories of:
+
+- Invalid input.
+- Unsupported model.
+- Insufficient information.
+- Resource-budget rejection.
+- Cancellation.
+- Deadline exceeded.
+- Calculation failure.
+
+Do not fabricate default analytical results after failures.
+
+### 14.5 Contract governance
+
+Before integration, inspect the actual PokerCoachApp A1, A2 and A3 contracts.
+
+Establish a versioned compatibility contract with cross-repository fixtures and rejection tests.
+
+Preserve existing A4 and A5 ownership boundaries.
+
+Do not select an API framework or implement transport during the current PE3 work.
+
+## 15. Performance Architecture
+
+### 15.1 Principle
+
+Mathematical correctness precedes optimization, but computational feasibility must be assessed before expanding expensive workloads.
+
+### 15.2 Equity computation
+
+A complete ordered compatible HU private-hand inventory contains:
+
+- 1,326 possible first-player combinations.
+- 1,225 compatible second-player combinations.
+- 1,624,350 ordered compatible pairs.
+
+Enumerating every legal board independently for every pair implies approximately 2.78 trillion pair-board evaluations.
+
+Recomputing this complete domain during every CFR iteration is not a feasible unexamined default.
+
+Before large solver workloads, evaluate proportionate and independently validated equity-reuse approaches.
+
+### 15.3 Measurement
+
+Measure relevant components separately where practical:
+
+- Input validation.
+- Range conditioning.
+- Board enumeration.
+- Hand evaluation.
+- Equity aggregation.
+- Utility calculation.
+- Solver computation.
+- Complete analysis-request processing.
+
+Do not use isolated kernel measurements as proof of end-to-end product performance.
+
+### 15.4 Existing PE3 decisions
+
+Preserve D01–D04:
+
+- D01: 20-second criterion for the defined bounded representative requests, with a separately approved measurement-boundary mapping.
+- D02: Targeted validation, enumeration and evaluator measurements.
+- D03: Conditional uncached eligibility.
+- D04: Proportionate durable evidence retention and recoverability.
+
+These do not establish a universal production performance guarantee.
+
+## 16. Testing Architecture
+
+### 16.1 Test categories
+
+| Test category | Purpose |
+|---|---|
+| Unit tests | Individual mathematical functions and typed errors |
+| Exhaustive tests | Complete tractable mathematical domains |
+| Differential tests | Independent implementation comparisons |
+| Property and invariant tests | Conservation, compatibility and probability correctness |
+| Analytic fixtures | Hand-computed results and known mathematical expectations |
+| Solver-quality tests | Independent best response and convergence-related quality |
+| Integration tests | Structured engine and application contract behavior |
+| Performance tests | Measured computational cost and bounded workloads |
+
+### 16.2 Normal regression coverage
+
+Preserve all applicable mathematical regression targets, including the exhaustive evaluator census.
+
+New mathematical test targets must be included in the normal verification workflow.
+
+Retired infrastructure tests and separately controlled expensive experiments must not dictate ordinary regression execution.
+
+### 16.3 Independent verification
+
+Production calculations and independent reference calculations must remain logically separate.
+
+Tests must not merely duplicate production assumptions without independent expectations.
+
+### 16.4 Evidence
+
+Important verification evidence must identify the source revision, input, model, relevant configuration, observed result and limitations.
+
+Maintain sufficient evidence for independent review without unnecessary artifact-management frameworks.
+
+## 17. Development Environment
+
+Use the existing working Rust toolchain and standard development environment.
+
+Preserve the current compiler pin and accepted Cargo configuration.
+
+Prefer portable, maintainable Rust.
+
+Ubuntu is a potential future production deployment target only.
+
+Do not initiate:
+
+- Operating-system investigations.
+- WSL investigations.
+- Alternative toolchain investigations.
+- Microsoft-specific verification development.
+- Deployment infrastructure implementation.
+- Hosting investigations.
+
+These require separate explicit product-owner authorization.
+
+The current architecture is driven by poker functionality, not by a particular operating system.
+
+## 18. Development and Architectural Governance
+
+Each implementation task must have:
+
+- A clear product or mathematical objective.
+- Defined scope.
+- Required tests.
+- Acceptance criteria.
+- Independent review.
+- Relevant limitations.
+
+Use the smallest implementation that satisfies the approved requirement.
+
+Do not introduce new abstractions solely to anticipate unspecified future phases.
+
+Preserve accepted ADRs and mathematical specifications unless explicitly superseded.
+
+Discontinued platform-specific executable-binding and namespace-protection infrastructure must not be reintroduced as an active product requirement.
+
+Maintain reasonable calculation controls without creating unrelated infrastructure-development tracks.
+
+## 19. Architectural Evolution
+
+| Phase | Architectural capability introduced |
+|---|---|
+| PE0 | Root Rust foundation |
+| PE1 | Cards, combinations and blockers |
+| PE2 | Independent hand evaluation |
+| PE3 | Exact equity and weighted range foundation |
+| PE4 | Restricted heads-up game and utility model |
+| PE5 | Vanilla CFR solver |
+| PE6 | Independent strategy verification |
+| PE7 | Conditional multi-player models |
+| PE8 | Validated strategy generation and lookup foundation |
+| PE9 | Callable analysis and application integration |
+| Future | Expanded decision families, postflop and tournament utilities |
+
+An optional early interface milestone may expose verified equity capabilities following PE3 acceptance, subject to separate authorization.
+
+This must not prematurely introduce unsupported strategy analysis.
+
+## 20. Architectural Definition of Success
+
+The architecture succeeds when independently verified poker capabilities can be expanded incrementally and consumed reliably by The Study.
+
+The engine must remain:
+
+- Mathematically correct.
+- Independently verifiable.
+- Model-aware.
+- Extensible through measured product needs.
+- Maintainable.
+- Efficient enough for supported workloads.
+- Independent of presentation logic.
+
+The final logical product boundary is:
+
+**The Study Frontend ↔ The Study Backend ↔ Rust Poker Engine**
+
+## 21. Approval
+
+This architecture implements the product direction established by approved PRD v1.0.
+
+It preserves existing accepted mathematical conventions and does not authorize changes to implemented poker algorithms.
+
+Approval establishes the architectural direction only.
+
+Individual implementation phases, concrete integration technologies, dependencies and deployment remain separately authorized.
+
+**Product-owner approval:** Approved by Arthur Harutyunyan — December 7, 2026.

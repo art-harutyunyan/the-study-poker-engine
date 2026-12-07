@@ -1,327 +1,1839 @@
 # The Study Poker Engine — Product Requirements Document
 
-**Version:** 0.2 — reconciled draft  
-**Status:** DRAFT — architecture alignment completed; product-owner approval and PE0-D decisions pending  
-**Date:** 2026-12-03  
-**Repository:** `the-study-poker-engine`  
-**Consumer:** The Study / `PokerCoachApp`  
-**Proposed implementation:** Offline Rust research/CLI workspace  
-**Document owner:** Product owner  
-**Companion documents:** [`../architecture/technical-architecture.md`](../architecture/technical-architecture.md), [`../specifications/mathematical-specification.md`](../specifications/mathematical-specification.md), [`../plans/implementation-roadmap.md`](../plans/implementation-roadmap.md), [`../decisions/README.md`](../decisions/README.md), [`../reviews/2026-12-03-architecture-audit.md`](../reviews/2026-12-03-architecture-audit.md)
-
-> **Authority boundary.** This PRD defines product objectives, required behavior, constraints, and delivery gates. The mathematical specification defines equations; approved ADRs will settle remaining implementation conventions. Nothing in this draft authorizes solver implementation, copying third-party data, or the production approval of a strategy artifact.
+**Version:** 1.0\
+**Status:** Approved\
+**Date:** December 7, 2026\
+**Product:** The Study\
+**Component:** The Study Poker Engine\
+**Repository:** `the-study-poker-engine`\
+**Consumer application:** `PokerCoachApp`\
+**Implementation language:** Rust\
+**Product owner:** Arthur Harutyunyan
 
 ---
 
-## 1. Executive summary
+# 1. Executive Summary
 
-The Study Poker Engine is a standalone, independently testable poker mathematics and offline strategy-generation project. It supports The Study's longer-term goal of providing source-backed tournament decision analysis. It is **not** a replacement for the existing hand-history parser, HandLedger, A1 decision extraction, A2 recommendation contract, A3 applicability metadata, or Replayer.
+The Study is a professional poker analysis, education and player-development platform focused primarily on Multi-Table Tournament (MTT) No-Limit Hold'em.
 
-The first engineering milestone is **a mathematically verified, exactly two-player, short-stack heads-up shove/fold game and its solving pipeline**. This establishes our card/equity/accounting/CFR and independent-verification foundation. It is not automatically a production tournament reference.
+The platform enables poker players to upload completed tournament hand histories, understand the quality of their decisions, identify strategic mistakes, receive mathematically supported recommendations and improve their long-term performance.
 
-A later, separately gated product milestone is **a reviewed strategy artifact for an explicitly defined real 8-handed short-stack decision family**, if computation, model quality, rights, and GG hand-history coverage justify it. The application will use only approved, frozen artifacts and must report unsupported situations honestly.
+The Study Poker Engine is the computational and analytical core of the platform.
 
-**Governing rule:** *correctness before coverage; research output is not advice.*
+It is an independently developed Rust application responsible for poker mathematics, equity calculations, game modeling, expected-value calculations, strategy solving and decision-quality analysis.
 
-## 2. Product vision and motivation
+The engine will communicate with The Study through a structured backend integration.
 
-The long-term loop is:
+The final product should allow a player to upload a tournament and receive meaningful, mathematically supported analysis of their decisions without manually reviewing every hand using external poker tools.
 
-`Observed hand → A1 decision context → exact source applicability → reviewed strategy → A4 decision grading → A5 replayer and training`
+The engine will be implemented incrementally, beginning with mathematically verified heads-up push/fold analysis and expanding toward comprehensive multi-player tournament analysis.
 
-The engine's separate offline loop is:
+The initial heads-up implementation is an engineering milestone, not the final product.
 
-`Versioned game model → deterministic poker payoffs → solver → independent quality checks → research artifact → source review → frozen, approved reference`
+---
 
-PokerCoachApp already extracts Hero actions and has recommendation contracts, but no approved strategy content to populate them. Using third-party tools or ranges introduces cost, model assumptions and provenance risks. Our goal is to own auditable computational foundations while spending **no money on paid solvers/cloud services for the early MVP**.
+# 2. Product Vision
 
-Owning an implementation does **not** itself make calculated strategies correct, equilibrium-grade, legally distributable, or relevant to a GG tournament decision.
+## 2.1 Vision statement
 
-## 3. Goals, milestones, and success measures
+Build an intelligent poker coaching platform that helps tournament players understand not only what decisions they made, but whether those decisions were strategically correct, why alternative actions may be preferable, and how they can improve.
 
-| ID | Product goal | Measurable outcome / gate |
-| --- | --- | --- |
-| G1 | Exact deck and combo semantics | Exhaustively verify 52 cards, 1,326 exact unordered combos, 169 classes and 6/4/12 multiplicities |
-| G2 | Verified showdown and equity machinery | Independent evaluator checks; exact fixed-pair equity or explicitly bounded estimates; reproducible error evidence |
-| G3 | Correct solver game/payoffs | Declared HU two-seat game, valid private-deal law, betting/chip-conservation tests, independently calculated fixed-policy payoff cases |
-| G4 | Verified HU solver | Vanilla CFR average strategy; independent legal-information best response; predeclared exploitability/quality threshold and reproducibility |
-| G5 | Bounded engineering investment | Measured laptop time/RAM/disk limits, precompute stop conditions and documented go/no-go decisions |
-| G6 | Useful product bridge | Explicit 8-seat target situations, GG corpus coverage and correctly typed A1/A2/A3 compatibility before product scope is committed |
-| G7 | Trustworthy production artifacts | Rights/provenance, complete action+sizing frequencies, source version/hash, model limitations, independent review and explicit A3 approval |
+The Study should transform raw tournament hand histories into actionable poker knowledge.
 
-### 3.1 Engineering MVP — PE0 through PE6
+## 2.2 Long-term product capabilities
 
-The MVP succeeds when it produces a **research-only** reproducible HU push/fold strategy and verification packet for a precisely stated two-player chip-EV game. The solver must pass the published mathematical tests and an independent best-response calculation. No production application connection is required for MVP acceptance.
+The completed product should support:
 
-### 3.2 Product-facing milestone — conditional PE7 through PE9
+- Automated tournament hand-history analysis.
+- Hand and range equity calculations.
+- Position-aware strategy evaluation.
+- Stack-depth-aware recommendations.
+- Preflop decision analysis.
+- Postflop decision analysis.
+- Multi-player tournament analysis.
+- Expected-value analysis.
+- Strategic mistake identification.
+- Decision-quality grading.
+- Recommended actions and bet sizes.
+- Mixed-strategy frequencies.
+- Estimated EV loss.
+- Tournament-specific strategic adjustments.
+- ICM and payout-aware analysis.
+- Bounty tournament analysis.
+- Player leak identification.
+- Personalized training.
+- Long-term player development tracking.
 
-The next milestone succeeds only if an approved reference actually matches **real imported tournament scenarios** and The Study correctly uses it in A3/A4/A5. A HU result may **not** be relabeled as an 8-max RFI solution; a multi-player solver, valid source data and separately approved scope are required.
+These capabilities represent the long-term product direction. They are not all requirements of the initial implementation milestone.
 
-### 3.3 Coverage decision before PE7
+## 2.3 Product principles
 
-Audit the existing GG corpus using A1 source facts to estimate eligible scenarios by seat count, action history, ante model, stack depth, legality and available source profile. Report **counts and denominator** for extractable preflop decisions, exact matches and exclusions. Product owner sets a minimum useful coverage threshold based on measured corpus counts **before** spending on multi-player solver work. No target percentage is invented in this PRD; insufficient coverage triggers a stop/pivot decision.
+The Study must prioritize:
 
-## 4. User, ownership, and responsibilities
+1. Mathematical correctness.
+2. Strategic accuracy.
+3. Honest analysis limitations.
+4. Practical usefulness to poker players.
+5. Understandable recommendations.
+6. Reproducible analytical results.
+7. Incremental and independently verified implementation.
+8. Maintainability and reasonable computational cost.
 
-The engine's initial user is the internal developer/reviewer; the downstream consumer is PokerCoachApp. End users are tournament players studying completed hands, **not users requesting live in-hand decision assistance**.
+The product must never fabricate strategy recommendations merely to provide an analysis result.
 
-- **Product owner:** approves game scope, time/compute budget, deliverables, strategy quality limits, product coverage and promotion.
-- **Codex / implementation agent:** implements only approved tasks and supplies reproducible code/tests/evidence; cannot self-approve source quality.
-- **Independent math/engineering reviewer:** independently checks combinatorics, evaluator/equity/payoff equations, CFR reach and average strategy, best response, numerical error and reproducibility.
-- **Poker strategy reviewer:** verifies modeled tournament assumptions, interpretation, and supported use cases; mathematical convergence is not a substitute for poker applicability.
-- **A3 source owner:** validates runtime schema/source applicability and approves immutable strategy versions in PokerCoachApp's separate workflow.
+---
 
-## 5. Scope and phase boundaries
+# 3. Problem Statement
 
-### 5.1 First game: HU push/fold research model
+Poker tournament players frequently struggle to evaluate their decisions objectively.
 
-A finite **exactly two-occupied-seat** NLHE chip-EV game:
+A player can win a hand after making a strategically incorrect decision or lose a hand after making the mathematically optimal decision.
 
-- SB is the button and acts first preflop; BB is the other occupied seat.
-- Equal, positive **pre-hand** integer-chip starting stacks `S`, with `S > BB > SB > 0` and a documented chip denomination.
-- Mandatory posts: SB and BB; **no ante**, rake, bounty, ICM or other payouts.
-- SB chooses **FOLD** or **SHOVE**. On a shove, BB chooses **FOLD** or **CALL**. Called hands go directly to all-in showdown, no postflop decisions.
-- Deal: uniformly choose an unordered two-card SB hand, then a disjoint unordered BB hand from remaining cards. No player sees the other's private cards when acting.
-- Uncontested pots, unmatched contributions and ties use explicitly approved rules; equal-stack no-ante game has no side pots.
-- Action/chip units and exact policy-conditioned card probabilities are documented and tested.
+Raw hand histories provide information about what happened but do not explain whether the decisions were correct.
 
-This is a **research game**, not the state of two remaining players in an otherwise eight-seat hand. The model cannot be silently applied to GG 8-max BTN or SB decisions with earlier folded players/dead money.
+Existing poker solvers and analysis applications can require substantial manual configuration, technical knowledge, computational resources or expensive subscriptions.
 
-Formal chance law and payoff cases: [`mathematical-specification.md`](../specifications/mathematical-specification.md), §§5 and 12. PE0-D must record the fixed example, interpretation and chance law in an approved ADR before code-bearing PE4/PE5 work.
+The Study aims to simplify the post-session learning workflow by combining:
 
-### 5.2 Conditional short-stack expansion
+- Automated hand-history processing.
+- Poker mathematics.
+- Independently verified strategy models.
+- Decision evaluation.
+- Clear visual feedback.
+- Personalized learning opportunities.
 
-After independent HU validation and new design approvals: antes, unequal stacks, 3-player push/fold, joint-compatible multiple opponents, main/side pots, full 8-seat sequential shove/call/fold trees and exact source-specific tournament scenarios. Scaling is not assured on the available laptop; model validity and rights must be independently examined.
+The product must evaluate decision quality independently of the actual outcome of the hand.
 
-### 5.3 Long-term, not committed
+---
 
-Deeper preflop raise/call/3-bet/4-bet ranges, reshoves, variable sizings, 20–40bb RFI, flop-to-river solving, approximate continuation models, multiplayer equilibrium research, ICM, satellite/bounty, training-data-based models and commercial solver UX. The S0–S0.6 research left 40bb continuation **unvalidated**; it does not belong to the initial MVP.
+# 4. Target Users
 
-### 5.4 Explicit non-goals for the engineering MVP
+## 4.1 Primary users
 
-No full GTO Wizard/HRC clone; no real-time poker assistant; no GG parsing in the solver repo; no running CFR during app import/replay; no end-user frontend; no ICM/bounty/payout model; no 8-max production chart; no grading/AI explanations; no commercial range copying; no cloud or paid-solver dependency; no automated approval of output.
+- Online MTT poker players.
+- Recreational players seeking structured improvement.
+- Intermediate players studying tournament strategy.
+- Competitive players reviewing session performance.
+- Players identifying recurring strategic weaknesses.
 
-## 6. Functional requirements — cards, evaluation and equity
+## 4.2 Secondary users
 
-### FR-01 Cards and deck
+- Poker coaches.
+- Poker students.
+- Advanced players conducting independent strategy research.
 
-Canonical 13 ranks, four suits, 52 unique IDs, stable serializable masks, card parsing and duplicate-card rejection. Exhaustive invariants and typed input errors required. Numeric encoding and byte-level serialization are PE1 ADR decisions; do not depend on incidental enum order.
+## 4.3 Supported usage context
 
-### FR-02 Exact starting hands and 169 classes
+The Study is a post-session analysis and educational product.
 
-Exactly 1,326 unordered private pairs; 13 pair classes (6 each), 78 suited classes (4 each) and 78 offsuit classes (12 each). Export class order must be explicit, stable, hashed/versioned, and reversible by mapping to the relevant exact combo set. A 169-class approximation cannot replace exact blocker-aware reach in solver calculations.
+It is intended to analyze completed poker hands.
 
-### FR-03 Showdown evaluator
+Real-time assistance during active poker hands is outside the product scope.
 
-Correct 5-, 6- and 7-card comparison, categories, kickers, ace-low straight, ties, best-five selection and legal input lengths. Required independent validation: full five-card hand-category census; independent seven-card differential checks; known edge cases. Choose custom implementation versus a permissively licensed, pinned evaluator after a provenance/accuracy ADR—not by developer preference alone.
+---
 
-### FR-04 HU showdown equity
+# 5. Product Architecture
 
-For fixed compatible holdings, compute win/loss/tie probabilities across all valid boards or return a **clearly labeled approximation with error evidence**. Fixed disjoint HU private holdings leave `C(48,5)=1,712,304` boards. The system shall reject overlapping hands and conserve total probabilities. Weighted ranges must condition on compatible exact combos rather than treat 169 classes as independent uniform buckets.
+## 5.1 High-level architecture
 
-**Performance requirement:** do not compute all boards for all pair assignments on each CFR iteration. A complete ordered HU private-pair table has `1326 × 1225 = 1,624,350` entries—approximately 2.78 trillion pair-board evaluations before symmetry/caching. PE3 requires a benchmark and selected cache/sampling strategy **before** large precomputation. Seeded sampling requires uncertainty intervals and validation against exact cases.
+The product consists of three primary logical components:
 
-### FR-05 Equity-to-solver error propagation
+```
+The Study Frontend
+        ↕
+The Study Backend
+        ↕
+Rust Poker Engine
+```
 
-If payoffs rely on sampled equity, report impact/upper bounds or measured sensitivity of payoff error on regret, best-response gain and claimed exploitability. A solver cannot claim precision finer than uncharacterized payoff uncertainty. Pinned seeds give reproducibility, not accuracy.
+The frontend presents the user experience.
 
-## 7. Functional requirements — game, chance and payoffs
+The backend manages application data, hand histories and analysis workflows.
 
-### FR-06 Game-state and betting model
+The Rust Poker Engine performs poker-specific calculations and analytical processing.
 
-Typed model for seats, position, pre-hand stack and posted chips, blinds, history, legal action, active player, contributions, pot, terminal status and private information. Invalid/unsupported configurations (including zero/negative chips, `S <= BB`, invalid blind ordering and illegal card reuse) must fail visibly. A larger general betting engine is **not** required to implement the initial binary tree.
+The engine returns structured analytical results to The Study backend.
 
-### FR-07 Accurate chip transfers
+The backend stores and delivers those results to the frontend.
 
-Starting stacks are measured before blinds. Fold, uncontested shove, called all-in and tied showdown award final stacks minus pre-hand stacks. For the equal-stack no-rake initial game, terminal seat utilities sum to zero, with no side pots. Specify any chip-rounding or odd-chip behavior before use; comparisons must not silently mix chips, big blinds and pot fractions. Later unequal-stack/multiway work must independently validate side-pot eligibility and returns.
+The frontend renders the appropriate interface elements based on the returned analysis.
 
-### FR-08 Private-deal/chance law
+## 5.2 Frontend responsibilities
 
-The HU game samples a uniform unordered SB combo from 1,326, then a uniform compatible BB combo from 1,225. Every ordered compatible `(SB hand, BB hand)` therefore has probability `1/(1326×1225)` prior to observed actions. Equivalent chance-ordering implementations must demonstrate probability normalization. Opponent private holdings are **never visible** in policy or best-response decisions.
+The Study frontend is responsible for:
 
-### FR-09 Conditional action observations
+- User interaction.
+- Tournament upload interfaces.
+- Tournament library.
+- Hand Replayer.
+- Dashboard.
+- Training.
+- Development.
+- Playbook.
+- Decision-analysis presentation.
+- Strategy visualization.
+- Mistake and EV-loss visualization.
+- Progress tracking interfaces.
 
-An observed SB shove changes BB's posterior over SB private hands according to the **SB shove policy** and card compatibility. The responding BB policy and verifier may condition on BB's own private hand and public shove, not on the realized SB private holding. Require an independently enumerated normal-form calculation of fixed-policy and best-response EV, including blocker-conditioned shove posterior. No unconditional 169-class average may stand in for this information-state calculation.
+The frontend must not independently implement authoritative poker mathematics or fabricate strategic recommendations.
 
-### FR-10 Finite, versioned action tree
+## 5.3 Application backend responsibilities
 
-Initial branch set exactly `SB FOLD`, `SB SHOVE`, then `BB FOLD` or `BB CALL`. Nodes carry stable action identity and public history; terminal branches must be complete. Later branches require explicit separate design and quality review; do not silently add calls, limps or raise sizings.
+The Study backend is responsible for:
 
-## 8. Functional requirements — solver and independent validation
+- Authentication and user management.
+- Hand-history upload processing.
+- GG Poker hand-history parsing.
+- Observed hand reconstruction.
+- Existing HandLedger functionality.
+- Decision-context extraction.
+- Analysis-job orchestration.
+- Communication with the Rust Poker Engine.
+- Persistence of hand histories and analysis results.
+- Analysis progress and status management.
+- Player statistics aggregation.
+- Application-level grading workflows.
+- Training and player-development workflows.
 
-### FR-11 CFR baseline
+Existing hand-history parsing and observed-hand reconstruction must not be unnecessarily duplicated in Rust.
 
-Implement vanilla counterfactual regret minimization for the approved two-player extensive-form game. Store legal information sets, cumulative action regrets, reach-aware average-strategy sums, current and average policies, deterministic iteration order and diagnostics. Specify chance included exactly once, each player's own/opponent reach, player-update conventions, regret matching, read/write timing and numeric type in the PE5 ADR **before coding**. Main algorithm must not inspect unavailable private holdings when selecting policy.
+## 5.4 Rust Poker Engine responsibilities
 
-### FR-12 Independent normal-form oracle
+The Rust Poker Engine is responsible for:
 
-Provide direct compatible-combo summations of fixed-policy chip EV and best-response action values independently of CFR recursion. It must verify terminal payoffs and posterior conditioning. Analytic fixtures (including simplified 2×2/private-hand cases) must establish correct results independent of the solver's internal accumulation logic.
+- Card and deck representation.
+- Hand combinations and blocker calculations.
+- Poker hand evaluation.
+- Exact and approved approximate equity calculations.
+- Weighted range mathematics.
+- Poker game-state modeling.
+- Legal action determination.
+- Counterfactual game-tree modeling.
+- Betting and utility calculations.
+- Expected-value calculations.
+- Strategy computation.
+- Validated strategy lookup.
+- Supported player-decision evaluation.
+- Recommended actions and frequencies.
+- Strategic mistake identification.
+- Estimated EV loss.
+- Poker-specific decision-quality calculations.
+- Analytical result generation.
+- Analysis provenance and limitations.
 
-### FR-13 Best response and solution quality
+The engine must remain independent of frontend-specific implementation details.
 
-Compute best responses against the solver's **average strategy**, respecting each decision maker's information. Define `NashConv` (sum of unilateral improvement gains) and any chosen normalized HU exploitability convention precisely, including bb/chip units and whether half-sum is reported. Thresholds and numerical precision requirements must be precommitted in PE6 before inspecting candidate output. An apparently small gap is not meaningful if evaluator/equity error dominates it.
+It must not manage application users, authentication or UI rendering.
 
-### FR-14 Reproducibility and invariants
+## 5.5 Integration principle
 
-Record source commit, compiler/algorithm/evaluator versions, immutable game definition, chance law, action order, precision, iteration rule, seeds and sampling method if relevant. Repeat runs within documented numerical tolerances. Validate normalized policies, zero-sum utility conservation, probability consistency, legal actions and reach behavior at low-probability nodes.
+The final communication contract must be versioned, structured and independently testable.
 
-### FR-15 External sanity comparisons
+The concrete communication protocol, API framework and integration implementation will be selected during an explicitly authorized integration milestone.
 
-Compare equivalent HU configurations with GTOpen or another independent method only after confirming matching action/game/equity/chance/utility assumptions. A mismatch in approximated equity, action menu or continuation assumptions is not automatically a bug in either solver. Third-party ranges are **not** copied into production goldens.
+No particular framework is mandated by this PRD.
 
-## 9. Functional requirements — artifacts and application bridge
+## 5.6 Deployment boundary
 
-### FR-16 Research artifact
+The complete application may eventually be deployed on Ubuntu infrastructure.
 
-A research-only output shall include schema version, model identifier, stable action paths, full supported conditional distributions, exact 169-class order, sampling/convergence caveats, input config and content hashes, solver version/commit, quality figures and rejection/low-reach diagnostics. Unreachable/unsupported nodes cannot be silently filled with zeroes or converted to trustworthy advice. Saving the output does not mark it approved.
+Deployment is not a current implementation requirement.
 
-### FR-17 Durable evidence and provenance
+Development must focus on application functionality using the existing working development environment.
 
-Experiments shall preserve source SHA, code/license/dependency provenance, precise commands/configuration, accepted tests and quality traces, artifact hashes, human review and known limitations in durable versioned records. Temporary directory paths alone are not acceptable evidence. Large raw caches/binaries may remain outside Git but need a stable tracked manifest with reproducible acquisition/build instructions and retention policy. Keep third-party source, trained assets, and our own generated outputs legally distinct.
+Operating-system investigations, alternative toolchain investigations, hosting research and deployment infrastructure implementation require separate product-owner authorization.
 
-### FR-18 A1/A2/A3 interoperability contract
+---
 
-Before approving the reference schema or implementing PE8, inspect the **actual checked-in** PokerCoachApp A1 context, A2 strategy result/validator, A3 applicability metadata and source approval packet. Create a pinned `integration-contract.md` and cross-repo golden fixtures verifying:
+# 6. Primary User Journey
 
-- decision identity (hand/event/index) and preflop action history;
-- tournament/table size/positions, known blinds/antes, pre-action legality, stack and precise source profile;
-- distinction between two occupied HU seats and eight occupied seats with folded earlier players;
-- action **and sizing** units, 169 ordering, exact node/history identity, mixed strategies and complete frequencies;
-- source IDs, version, hashes, provenance, confidence and explicit model/payout limitations;
-- supported vs unsupported vs insufficient-context outcomes, unknown or nonmatching source environment, and rejection of bad/incomplete data.
+## 6.1 Tournament upload
 
-The engine shall **not** modify PokerCoachApp's observed-hand accounting or parse hand histories as a substitute for A1. Compatibility must be verified with shared fixture cases and pinned schema versions rather than assumed from similar names.
+The player uploads a supported GG Poker tournament hand-history file.
 
-### FR-19 Formal production promotion
+The Study validates and parses the file.
 
-An A3 reference is created only after the source packet passes source rights, poker assumptions, independent numerical/model review, matrix completeness/fidelity, exact A1 applicability and approved transformation checks. Production approval is an **explicit external decision**; no solver green build, confidence flag, checksum or export script can set it automatically. Product analysis may use only the approved source version. When no source matches, the application must not invent a range or grade.
+The application reconstructs the observed tournament hands.
 
-## 10. Quality model and claims
+## 6.2 Decision extraction
 
-Every published calculation and reference must label which of the following claims it supports:
+The backend identifies analyzable player decisions.
 
-1. **Exact rule/accounting result** — deterministic rules and integer chip transfers for stated configuration.
-2. **Exact equity result** — exhaustively enumerated within an explicitly specified deck/runout model.
-3. **Estimated equity result** — numerical estimate with method, seeds/precision and uncertainty.
-4. **Solver result for an abstract game** — finite declared tree with verified optimization/convergence metric.
-5. **Poker applicability** — evidence the abstract model matches the target tournament decision.
-6. **Production-approved strategy reference** — explicit source, model, rights, reviewer and A3 compatibility approval.
+For each decision, it prepares the normalized poker context required by the engine.
 
-Do not treat (4) as automatically implying (5) or (6). The initial heads-up CFR result may be described as an approximation to equilibrium of its explicitly defined **two-player zero-sum game** if validated; it is not “exact GTO for 8-max MTT.” In multiplayer, standard two-player CFR-to-Nash guarantees do not transfer; report per-seat/deviation evidence and avoid unproven equilibrium claims. Chip-EV baseline excludes payout/bounty/ICM effects and requires limitations where relevant.
+This context represents the information available when the player made the decision.
 
-## 11. Performance, resource and cost constraints
+## 6.3 Analysis request
 
-- **Zero paid research dependency for initial MVP:** no cloud GPU, subscription or licensed range purchase without explicit owner approval.
-- **Primary machine:** current development laptop (observed S0.x environment: Windows, i7-1165G7, 16 GB RAM, no CUDA). Re-benchmark on the actual runtime for this repo.
-- **Budget is a PE0-D approval artifact:** owner-approved per-spike maximum wall clock, RAM, disk, aggregate time and acceptable performance degradation. This PRD deliberately does not fabricate numeric caps. Tasks must stop/report at the cap and must not turn into unbounded multi-day processes.
-- **PE3-B mandatory before complete equity-cache build:** benchmark exact fixed-pair throughput, caching/suit symmetries, cache size, memory, numerical error and feasible stopping/abstraction strategies.
-- **Cost/value gate before PE7:** if verified HU results are too expensive to expand or the target GG corpus has too little matchable coverage, explicitly stop, narrow product scenario or consider a separately rights-cleared source rather than pretending HU results can cover 8-max.
+The backend submits supported decision contexts to the Rust Poker Engine.
 
-Recorded performance may justify implementation change **only through a reviewed ADR or experiment plan**, not silent degradation of accuracy.
+The engine validates the input and determines whether the requested analysis is supported by its available mathematical capabilities and strategy models.
 
-## 12. Security, licensing and maintainability
+## 6.4 Analytical processing
 
-Rust toolchain and dependencies shall be pinned/locked after PE0-B approval. Third-party code use must document source commit, license and notices; bundled model weights, training data and numeric outputs need separate provenance review. Avoid AGPL source reuse absent product/legal approval. Offline CLI shall not require exposed endpoints, user credentials or network services during normal operation. Run reproducible CI for tests, formatting, lint and docs consistency; keep code comprehensible without reliance on one AI agent.
+Depending on the request and supported model, the engine may:
 
-## 13. Repo ownership and integration architecture
+- Evaluate hand strength.
+- Calculate equity.
+- Condition opponent ranges.
+- Calculate expected utilities.
+- Retrieve an approved strategy.
+- Perform a supported strategy calculation.
+- Compare the actual action against available alternatives.
+- Calculate estimated EV loss.
+- Determine decision quality.
 
-**`the-study-poker-engine` owns:** card/combo math, evaluator, equity, minimal solver-specific state and terminal accounting, chance model, CFR, independent BR/normal-form oracle, performance benchmarks and research reference export.
+## 6.5 Analysis response
 
-**`PokerCoachApp` owns:** GG HH import/parser, observed HandLedger, A1 decisions/context, A2 strategy recommendation/capability validator, A3 source applicability/approval, A4 grading and A5 replayer/UI.
+The engine returns structured results and relevant limitations.
 
-A1 HandLedger and engine payout calculations may contain conceptually overlapping chip rules, but they must not share a risky live runtime dependency or be silently duplicated without cross-repo fixture comparison. No microservice or live solver call is planned. The engine's output boundary is **versioned, frozen and separately approved JSON**.
+Unsupported or insufficiently specified situations must be reported explicitly.
 
-Do not prematurely create seven crates. Logical modules can be implemented in a minimal Rust workspace after PE0-D approves the structural ADR.
+## 6.6 Result persistence
 
-## 14. Phases and approval gates
+The Study backend associates the analytical result with the corresponding tournament, hand and player decision.
 
-| Phase | Authorized goal | Exit requirement | Approval dependency |
-| --- | --- | --- | --- |
-| **PE0-D** | Read-only design, real cross-repo A1/A2/A3 audit, propose ADRs and resource budget | Approved scoped first game, chance law, independent oracle plan, compatibility risks, future PE1 task | Initial documentation review |
-| **PE0-B** | Minimal Rust workspace, CI/test/format/lint, toolchain and evidence policy | Reproducible green skeleton, no poker math | **Separate owner approval** of PE0-D findings |
-| **PE1** | Cards/combo/classes/blockers | Exhaustive 52/1326/169 and mapping checks | PE0-B |
-| **PE2** | Evaluator | Independent 5-card census and 5–7-card differential evidence | PE1 + evaluator ADR |
-| **PE3** | Exact/estimated equity with transparent uncertainty | Exact-case oracle, conditioning tests, accuracy and resource evidence | PE2 + equity ADR; mandatory **PE3-B** profiling before full cache |
-| **PE4** | HU game and terminal utility | Analytic accounting, private-information and normal-form fixed-policy verification | PE1–3 + game/chance ADR |
-| **PE5** | Vanilla CFR | Independently validated toy game, exact update/averaging tests | PE4 + CFR ADR |
-| **PE6** | Independent BR/exploitability + HU MVP sign-off | Predeclared threshold, error budget, repeatability and reviewer packet | PE5 + verification ADR |
-| **PE7** | Conditional multi-player research | Explicit 3-seat first; joint blocker/side-pot/deviation/performance evidence | Separate scope/coverage go/no-go |
-| **PE8** | Conditional source reference generation | Complete, reviewed, versioned source data with separate A3 approval | Exact target model and contract review |
-| **PE9** | Conditional A3→A4→A5 product integration | Approved matching recommendations, rejection/unsupported tests and measured coverage | PE8 approval |
+The analysis model and version must remain identifiable.
 
-The more detailed subtask sequencing and stop conditions are in [`implementation-roadmap.md`](../plans/implementation-roadmap.md). PE7–PE9 are **not guaranteed delivery commitments**. Successful PE6 does not authorize PE7. Detailed CFR mathematics may be finalized at the PE5 design gate, but the required choices and independent verification approach must be recognized now.
+## 6.7 Player review
 
-## 15. Development and verification workflow
+The frontend displays the results through the Hand Replayer and other relevant product modules.
 
-Each task follows: review design and mathematical assumptions → approve changes → focused RED test → minimal implementation → focused GREEN → user-run broader suite/benchmarks → independent review of critical logic → evidence packet → explicit owner acceptance. Preserve Codex usage by avoiding redundant full runs. An AI-generated test using the same formulas as AI-generated code is not independent validation.
+The player can review mistakes, alternative actions, strategy frequencies and learning opportunities.
 
-Codex must not commit, push, merge, deploy, add paid services or broaden the task without product-owner approval. Any new source or algorithm assumption that changes outcomes is versioned and re-reviewed. If the current task cannot meet its accuracy or compute threshold, stop and report the limitation, rather than producing an unreliable fallback recommendation.
+## 6.8 Long-term improvement
 
-## 16. Risk register and controls
+The application aggregates applicable analytical results across hands and tournaments.
 
-| Risk | Mandatory prevention/response |
-| --- | --- |
-| CFR policy leaks hidden SB cards to BB | Independent BB posterior and legal-information BR oracle; conditional combo tests |
-| Chance/reach probabilities double-counted | Explicit joint private-deal law, analytic direct EV oracle, fixed normal-form fixtures |
-| Exact equity precompute infeasible | PE3-B profile/budget stop, evaluated caching/symmetry or uncertainty-bounded sample plan |
-| Evaluator error contaminates every payoff | Exhaustive 5-card census and independent 7-card differential testing |
-| Low nominal exploitability is smaller than payoff noise | Quantify equity and BR numerical error and require meaningful separation |
-| Product incorrectly applies HU model to 8-max | Exact source applicability, action-path reach and rejection tests, real corpus assessment |
-| Multiway optimization mistaken for guaranteed Nash | Per-seat deviation evidence and careful model-scoped language |
-| Postflop leaf models distort 40bb decisions | Keep deep-stack path research-only pending independent accuracy evidence |
-| Attribution/data rights uncertain | Source/model/data/output provenance packet and explicit commercial-use review |
-| Research evidence disappears in Temp | Durable manifests/configs/commands/hashes and retention policy |
-| Feature scope delays product feedback | HU stopping gate and explicit coverage/value decision before PE7 |
-| Contract/schema drift between repos | Pinned integration contract and cross-repo golden fixtures |
+These results support:
 
-## 17. Acceptance evidence and status vocabulary
+- Leak identification.
+- Progress measurement.
+- Personalized training.
+- Recurring mistake analysis.
+- Player-specific learning recommendations.
 
-Every phase must record: approved spec/ADR, versioned source and config, test run/summary, independent checks, numerical tolerances, resource measurements, unresolved limitations, reviewer decisions and user acceptance. Distinguish:
+---
 
-- `draft / proposed`
-- `implemented`
-- `tested`
-- `independently validated for specified game`
-- `research artifact accepted`
-- `source approved for a specific A3 use case`
+# 7. Poker Analysis Principles
 
-These are distinct states; no automation can promote one into another solely because a command succeeded.
+## 7.1 Outcome-independent analysis
 
-## 18. Open decisions — do not silently assume
+Decision quality must be evaluated independently of the actual hand result.
 
-**Before PE0-B:** minimal Rust workspace/modules, HU game/stack and chance configuration, independent normal-form test design, evidence-retention rules, read-only app contract inventory and agreed per-experiment CPU/RAM/disk/time budget.
+Winning the pot does not establish that the action was correct.
 
-**Before PE1–PE3:** card IDs/169 order, evaluator licensing/source, independent evaluator oracle, equity representation/cache/symmetry, sampled numerical error budget and PE3-B benchmark.
+Losing the pot does not establish that the action was incorrect.
 
-**Before PE4–PE6:** chip odd-pot/tie conventions, information-set identity, CFR counterfactual/own-reach/update mechanics, numeric type, independent best-response implementation, NashConv/exploitability unit and predeclared tolerance.
+## 7.2 Information available at decision time
 
-**Before PE7:** real GG coverage assessment, exact target eight-seat scenario, actions from earlier folds through downstream calls, card-removal/side-pot rules, multicore compute feasibility and honest multiway quality criteria.
+Analysis must use the information legitimately available to the player when the decision occurred.
 
-**Before PE8–PE9:** actual A1/A2/A3 runtime contract, schema version and rejection fixtures, reference transform, provenance/rights, 169-class frequency fidelity, low-reach policies, approved limitations and human source promotion.
+The engine must not use:
 
-Open decisions are tracked as proposals in [`../decisions/README.md`](../decisions/README.md); location in a draft does not mean approval.
+- Future community cards.
+- Opponent cards that were not known at the time.
+- Future betting actions.
+- Final showdown results.
 
-## 19. Next authorized work candidate: PE0-D (design/read-only)
+These facts may be used for separate retrospective or observed-hand analysis, but not to incorrectly influence the player's historical decision evaluation.
 
-Following owner approval of this reconciled documentation **as a baseline for research planning**, the first Codex task is strictly **PE0-D**. It should:
+## 7.3 Model applicability
 
-1. Read all docs and the real engine repository, with a read-only inspection of PokerCoachApp A1/A2/A3 if accessible via a supplied local path.
-2. Propose exact HU game definition, chance law, payoff and independent oracle fixtures, not implement them.
-3. Audit evaluator candidate/licensing and current app interoperability; identify gaps without inventing interface fields.
-4. Propose the minimal Rust module layout and a measurable developer-laptop resource envelope.
-5. Draft necessary ADRs, acceptance/stop conditions and the small PE0-B/PE1 execution plan.
-6. Report issues for owner approval and stop at `PE0-D — READY FOR REVIEW`.
+A strategy may only be applied when its assumptions sufficiently match the analyzed decision.
 
-**Not authorized in PE0-D:** Rust dependencies, workspace bootstrap, CFR, evaluator/equity implementation, charts, A3 provider, commits/pushes or deployments. PE0-B is separately approved only after design decisions are reviewed.
+Relevant assumptions include:
 
-## 20. Long-term definition of success
+- Poker variant.
+- Number of occupied seats.
+- Positions.
+- Stack profiles.
+- Blind and ante structure.
+- Betting history.
+- Available actions.
+- Bet-size abstraction.
+- Tournament payout context.
+- Rake or bounty assumptions where applicable.
 
-The Study Poker Engine succeeds when it can reliably generate **legally usable, auditable, reproducible, version-specific** strategy sources and when The Study can match them correctly to real observed hands, explain their limitations, and avoid fabricating advice in unsupported situations.
+A heads-up solution must not automatically be treated as an eight-player tournament solution.
 
-The long-term asset is the combination of **correct mathematical models + independently assessed strategy quality + explicit scenario applicability + controlled reference provenance**—not the mere existence of a solver binary.
+## 7.4 Mixed strategies
 
-## 21. Approval record
+Multiple actions can be strategically acceptable.
 
-- **v0.1:** original full PRD draft created in conversation and copied into `docs/PRD/poker-engine-prd.md` by the product owner.
-- **v0.2:** reconciled replacement drafted against the v0.2 architecture, mathematics, roadmap and the 2026-12-03 review; implements documented review findings without implying that PE0-D ADRs are already accepted.
-- **Current status:** **DRAFT — review pending**. Owner acceptance of this documentation baseline is not permission to implement PE1+ or to approve strategy references.
+An action with a lower recommended frequency is not automatically a mistake.
+
+Where available, decision quality should consider expected-value differences rather than frequency alone.
+
+## 7.5 Equity versus strategic EV
+
+Equity represents showdown probabilities or expected showdown pot share under a defined model.
+
+Strategic expected value additionally depends on possible actions, opponent behavior, pot sizes, future decisions and the selected utility model.
+
+Equity alone must not be presented as proof that a particular strategic action is optimal.
+
+## 7.6 Unsupported analysis
+
+When reliable analysis is unavailable, the engine must return an explicit unsupported or insufficient-context outcome.
+
+The application must not present unavailable analysis as a mistake, correct decision or zero EV loss.
+
+---
+
+# 8. Functional Requirements — Mathematical Foundation
+
+## FR-01 — Card and deck representation
+
+The engine must provide a consistent and validated representation of:
+
+- 52 distinct cards.
+- 13 ranks.
+- Four suits.
+- Card identifiers.
+- Card parsing and formatting.
+- Deck membership.
+- Duplicate-card detection.
+
+Card conventions must follow the accepted mathematical specification and ADRs.
+
+## FR-02 — Hand combinations
+
+The engine must support:
+
+- 1,326 unique unordered two-card combinations.
+- 169 canonical preflop hand classes.
+- Pair, suited and offsuit classifications.
+- Exact-combination mapping.
+- Card compatibility.
+- Blocker detection.
+- Deterministic ordering.
+
+Class-level representations must not silently replace exact-combination conditioning.
+
+## FR-03 — Poker hand evaluator
+
+The engine must correctly evaluate supported five-, six- and seven-card poker hands.
+
+The evaluator must support:
+
+- All standard NLHE hand categories.
+- Accurate kicker comparison.
+- Ace-low straight handling.
+- Best-five selection.
+- Tied hands.
+- Invalid input detection.
+
+Mathematical correctness must be independently verified using:
+
+- Exhaustive five-card category census.
+- Known hand-strength fixtures.
+- Independent evaluator comparisons.
+- Edge-case and differential tests.
+
+---
+
+# 9. Functional Requirements — Equity Engine
+
+## FR-04 — Fixed-hand equity
+
+The engine must calculate showdown equity between compatible exact hands.
+
+The initial implementation supports exact preflop heads-up equity.
+
+A complete exact calculation must account for every legal board in its declared calculation domain.
+
+Results must distinguish:
+
+- Wins.
+- Losses.
+- Ties.
+- Total evaluated outcomes.
+- Expected pot share.
+
+Incomplete calculations must never be published as complete exact results.
+
+## FR-05 — Hand-versus-range equity
+
+The engine must calculate a fixed player's equity against a weighted opponent range.
+
+The implementation must support:
+
+- Exact opponent combinations.
+- Validated weights.
+- Blocker-conditioned filtering.
+- Correct normalization.
+- Deterministic aggregation.
+- Typed errors for unsupported or invalid inputs.
+
+The initial execution scope may use explicit workload ceilings.
+
+Larger supported range sizes must be introduced only after mathematical and performance validation.
+
+## FR-06 — Range-versus-range equity
+
+Future implementations must support equity calculations between two weighted ranges.
+
+The joint distribution must account for card compatibility and correct probability conditioning.
+
+Independent range normalization must not produce invalid overlapping private hands.
+
+This capability is outside the initial PE3 scope.
+
+## FR-07 — Board-specific equity
+
+Future implementations must support equity calculations for:
+
+- Preflop.
+- Flop.
+- Turn.
+- River.
+
+Known community cards and applicable dead cards must be correctly excluded from future card enumeration.
+
+## FR-08 — Multi-player equity
+
+Future implementations must support equity calculations involving more than two players.
+
+Multi-player calculations must correctly account for:
+
+- Joint card removal.
+- Compatible private hands.
+- Tied outcomes.
+- Pot-share distribution.
+- Relevant side-pot eligibility when incorporated into utility calculations.
+
+Heads-up equity must not be silently reused as multi-player equity.
+
+## FR-09 — Exact and approximate methods
+
+Exact calculations must remain distinguishable from approximations.
+
+If approximate methods are introduced, the engine must document:
+
+- Calculation method.
+- Assumptions.
+- Sampling or abstraction approach.
+- Accuracy limitations.
+- Numerical uncertainty.
+- Reproducibility parameters where applicable.
+
+Approximation methods require independent validation against exact results.
+
+---
+
+# 10. Functional Requirements — Poker Game Model
+
+## FR-10 — Game configuration
+
+The engine must represent supported poker game configurations.
+
+Relevant configuration may include:
+
+- Poker variant.
+- Number of occupied seats.
+- Positions.
+- Starting stacks.
+- Blind structure.
+- Ante structure.
+- Betting rules.
+- Available action sizes.
+- Utility model.
+- Tournament-specific parameters.
+
+Unsupported configurations must be rejected explicitly.
+
+## FR-11 — Game state
+
+The engine must represent the relevant information required for counterfactual poker analysis.
+
+Game state may include:
+
+- Player positions.
+- Remaining stacks.
+- Player contributions.
+- Current pot.
+- Public board.
+- Hero private cards.
+- Betting history.
+- Active player.
+- Legal actions.
+- Terminal state.
+
+The counterfactual game model is distinct from the application's observed-hand reconstruction.
+
+## FR-12 — Legal actions
+
+The engine must determine legal actions for the supported game model.
+
+The initial model supports only:
+
+- Small blind fold.
+- Small blind shove.
+- Big blind fold.
+- Big blind call.
+
+Future models may introduce:
+
+- Check.
+- Call.
+- Bet.
+- Raise.
+- Re-raise.
+- All-in.
+- Variable bet sizes.
+
+Legal action availability must be determined by the selected model and game state.
+
+## FR-13 — Betting and chip accounting
+
+The engine must accurately model chip contributions, terminal pots, stack changes and returned unmatched contributions where applicable.
+
+The initial heads-up model must preserve zero-sum chip utility.
+
+Future multi-player implementations must correctly model main pots, side pots and eligibility.
+
+## FR-14 — Information boundaries
+
+The engine may internally enumerate private-card assignments for mathematical calculations.
+
+However, strategy decisions must respect the information legitimately available to the acting player.
+
+No strategy may gain access to hidden opponent holdings merely because those holdings exist within an internal game traversal.
+
+## FR-15 — Conditional opponent distributions
+
+Opponent ranges must be conditioned appropriately on:
+
+- Known cards.
+- Previous actions.
+- Applicable strategies or opponent models.
+- The selected game model.
+
+Observed actions may change the probability distribution of opponent holdings.
+
+---
+
+# 11. Functional Requirements — Strategy Solver
+
+## FR-16 — Initial solver
+
+The initial solver must implement vanilla Counterfactual Regret Minimization for the approved heads-up push/fold game.
+
+The implementation must follow approved mathematical definitions for:
+
+- Information sets.
+- Chance probabilities.
+- Reach probabilities.
+- Counterfactual values.
+- Regret updates.
+- Regret matching.
+- Average strategy accumulation.
+- Iteration ordering.
+- Numerical representation.
+
+These conventions must be reviewed before implementation.
+
+## FR-17 — Solver output
+
+A supported strategy result must be capable of representing:
+
+- Information-set identity.
+- Available actions.
+- Action frequencies.
+- Supported action values.
+- Average strategy.
+- Relevant quality metrics.
+- Model configuration.
+- Algorithm version.
+- Numerical limitations.
+
+## FR-18 — Independent solver verification
+
+The solver must be independently evaluated using appropriate methods, including:
+
+- Analytically understood toy games.
+- Hand-computed payoff fixtures.
+- Independent normal-form calculations.
+- Best-response calculations.
+- Reproducibility checks.
+- Appropriate exploitability or deviation metrics.
+
+A successful solver run does not automatically establish strategy quality.
+
+Quality thresholds must be defined before the corresponding acceptance experiment.
+
+## FR-19 — Strategy applicability
+
+An independently validated strategy may be applicable only to a precisely defined poker game.
+
+The engine must not represent convergence within a simplified game as proof of optimal strategy in unrestricted tournament poker.
+
+## FR-20 — Future solver improvements
+
+Future solver development may introduce:
+
+- CFR variants.
+- Sampling methods.
+- Parallel processing.
+- Suit symmetry.
+- Action abstraction.
+- Selective caching.
+- Precomputed equity tables.
+- Approximate continuation models.
+- Other validated optimization techniques.
+
+Such improvements require measured justification and independent correctness verification.
+
+---
+
+# 12. Functional Requirements — Strategy Sources
+
+## FR-21 — Validated precomputed strategies
+
+The engine must support the future use of versioned, validated precomputed strategies.
+
+Precomputed strategies may be used to reduce repeated computation.
+
+The product must not require a full solver run for every uploaded hand.
+
+## FR-22 — Strategy generation
+
+The engine must be capable of generating research strategy results for supported game configurations.
+
+Research results require appropriate verification before production use.
+
+## FR-23 — Strategy approval
+
+Production strategy sources must have:
+
+- Explicit model identity.
+- Versioned configuration.
+- Applicable action tree.
+- Numerical quality evidence.
+- Relevant input assumptions.
+- Provenance and licensing information.
+- Known limitations.
+- Explicit approval.
+
+Research artifacts must not automatically become approved production strategies.
+
+## FR-24 — Strategy matching
+
+The analysis workflow must establish whether an available strategy is applicable to the supplied decision context.
+
+A nonmatching strategy must not be silently substituted for a supported strategy.
+
+Any approved approximation or abstraction must expose its applicability limitations.
+
+---
+
+# 13. Functional Requirements — Decision Analysis
+
+## FR-25 — Actual action evaluation
+
+For supported scenarios, the engine must evaluate the player's actual action against the relevant strategy or decision model.
+
+## FR-26 — Alternative actions
+
+The engine must identify applicable alternative actions and bet sizes.
+
+Where supported, the result should provide action-specific expected values.
+
+## FR-27 — Recommended strategy
+
+The engine must return recommended actions and applicable strategy frequencies.
+
+The result must support mixed strategies rather than requiring a single preferred action in every situation.
+
+## FR-28 — Expected-value loss
+
+Where action values are available and sufficiently reliable, the engine must estimate the expected-value difference between the player's actual action and an appropriate reference action or strategy.
+
+The EV-loss convention must be defined and versioned.
+
+Results must specify relevant units, such as:
+
+- Chips.
+- Big blinds.
+- Tournament monetary utility, where supported.
+
+Different utility units must not be silently combined.
+
+## FR-29 — Decision-quality grading
+
+The engine must eventually support the following decision-quality classifications used by The Study:
+
+- Best.
+- Good.
+- Inaccuracy.
+- Mistake.
+- Major Mistake.
+
+The precise grading thresholds and their relationship to EV differences, model uncertainty, strategy frequencies and supported decision context require a separately approved specification.
+
+Grading thresholds must not be invented during frontend implementation.
+
+The Rust engine owns the poker-specific evaluation.
+
+The Study application owns the grading workflow, persistence and presentation.
+
+## FR-30 — Explanation support
+
+The engine must eventually provide structured analytical facts supporting explanations of player decisions.
+
+These may include:
+
+- Relevant equity.
+- Pot odds.
+- Stack depth.
+- Position.
+- Range interaction.
+- Blockers.
+- Action EV.
+- Strategy frequencies.
+- Model limitations.
+
+The application may transform these facts into user-friendly explanations.
+
+Any generated explanation must remain consistent with the underlying analytical evidence.
+
+## FR-31 — Unsupported grading
+
+If the engine lacks the information or model required for reliable decision grading, it must return an explicit unavailable, unsupported or insufficient-context status.
+
+It must not fabricate a quality classification or EV loss.
+
+---
+
+# 14. Functional Requirements — Tournament Analysis
+
+The following capabilities represent future expansion beyond the initial engineering MVP.
+
+## FR-32 — Multi-player preflop analysis
+
+Support progressively larger multi-player poker games.
+
+The planned initial expansion starts with three-player models before expanding toward larger tables.
+
+The long-term target includes real six-handed and eight-handed MTT decisions.
+
+## FR-33 — Stack-depth analysis
+
+Support a progressively wider range of stack profiles and effective stack depths.
+
+Future strategy models must distinguish relevant stack distributions rather than relying exclusively on a single effective-stack value when that would lose important strategic information.
+
+## FR-34 — Ante-aware analysis
+
+Support applicable tournament ante structures, including their impact on pot size, game incentives and strategy.
+
+## FR-35 — Extended preflop actions
+
+Support additional preflop decision families, including:
+
+- Raise first in.
+- Limping where supported.
+- Calling an open.
+- Facing three-bets.
+- Three-betting.
+- Four-betting.
+- Reshoving.
+- Squeeze situations.
+- Applicable multiway decisions.
+
+## FR-36 — Postflop analysis
+
+Future models should support progressively more complete flop, turn and river analysis.
+
+Postflop implementation requires independently reviewed action trees, bet-sizing abstractions, range models and computational feasibility.
+
+## FR-37 — ICM and tournament utility
+
+Future implementations should support tournament payout-aware evaluation.
+
+ICM and other tournament utility models must be distinct from chip-EV analysis.
+
+The engine must not present chip-EV recommendations as payout-aware conclusions without an applicable model.
+
+## FR-38 — Bounty and special tournament formats
+
+Future implementations may support:
+
+- Knockout tournaments.
+- Progressive knockout tournaments.
+- Satellite tournaments.
+- Other explicitly modeled tournament formats.
+
+These formats require their own utility assumptions and verification.
+
+---
+
+# 15. Analysis Request and Response Contract
+
+## 15.1 Conceptual analysis request
+
+A future analysis request should be capable of representing the information required for a particular poker decision.
+
+Depending on the analysis type, this may include:
+
+- Hand identifier.
+- Decision identifier.
+- Poker variant.
+- Number of occupied seats.
+- Player positions.
+- Starting and remaining stacks.
+- Blinds and antes.
+- Pot size.
+- Player contributions.
+- Hero cards.
+- Known community cards.
+- Prior betting actions.
+- Available legal actions.
+- Actual player action.
+- Opponent ranges or applicable model references.
+- Tournament context where required.
+
+The exact required fields will depend on the supported analysis capability.
+
+An equity request does not necessarily require the same context as a complete strategic decision request.
+
+## 15.2 Conceptual analysis response
+
+The future structured response must be capable of representing:
+
+- Analysis status.
+- Decision identity.
+- Supported analytical capability.
+- Model identifier.
+- Engine and model version.
+- Applicable hand equity.
+- Actual player action.
+- Alternative actions and sizes.
+- Action-specific expected values.
+- Recommended strategy frequencies.
+- Estimated EV loss.
+- Decision-quality classification.
+- Supporting analytical facts.
+- Provenance.
+- Numerical limitations.
+- Applicability limitations.
+- Unsupported or missing-context reasons.
+
+Unavailable fields must be distinguishable from valid zero values.
+
+## 15.3 Contract requirements
+
+The eventual contract must be:
+
+- Versioned.
+- Explicitly documented.
+- Deterministic where applicable.
+- Validated on both sides of the integration.
+- Independently testable.
+- Capable of representing partial capability support without fabricating results.
+
+The integration must respect existing PokerCoachApp decision-extraction and recommendation contracts.
+
+The concrete API schema is outside the scope of this PRD.
+
+---
+
+# 16. The Study Product Modules
+
+The engine's results should eventually support the following application modules.
+
+## 16.1 Dashboard
+
+Provide aggregated player-performance insights, including:
+
+- Analyzed hands.
+- Decision-quality distributions.
+- Estimated EV loss where comparable.
+- Recurring mistakes.
+- Improvement trends.
+- Relevant coverage and limitations.
+
+## 16.2 Hand Replayer
+
+Present observed actions alongside supported analytical results.
+
+The Replayer should allow players to understand:
+
+- Their actual action.
+- Available strategic alternatives.
+- Recommended action frequencies.
+- Applicable equity and EV.
+- Decision quality.
+- Reasons supporting the analysis.
+
+## 16.3 Tournaments
+
+Associate analysis results with imported tournaments and hands.
+
+Provide filtering and navigation based on supported decision classifications and analysis status.
+
+## 16.4 Training
+
+Use validated strategic scenarios and relevant player mistakes to create learning exercises.
+
+Training feedback must not contradict the underlying approved analysis models.
+
+## 16.5 Development
+
+Identify recurring analytical weaknesses and track player improvement.
+
+Aggregated comparisons must account for relevant model versions, decision coverage and analytical limitations.
+
+## 16.6 Playbook
+
+Support the organization of reviewed strategies, player notes and learning references.
+
+The application must distinguish approved analytical content from user-created notes or unverified research.
+
+---
+
+# 17. Engineering MVP
+
+## 17.1 Objective
+
+The first engineering MVP is a mathematically verified heads-up NLHE push/fold solver.
+
+This deliberately restricted model establishes the mathematical and computational foundation required for future poker analysis.
+
+It is not a complete MTT solver.
+
+## 17.2 Initial game definition
+
+The initial game consists of:
+
+- Exactly two occupied seats.
+- Small blind/button.
+- Big blind.
+- Equal positive pre-hand starting stacks.
+- Defined small and big blinds.
+- No ante.
+- No rake.
+- No bounty.
+- No ICM or payout adjustment.
+- Uniform compatible private-card deals.
+- No postflop betting.
+
+The small blind may:
+
+- Fold.
+- Shove.
+
+Following a shove, the big blind may:
+
+- Fold.
+- Call.
+
+Called hands proceed to all-in showdown.
+
+The accepted mathematical specification and future game-model ADR define the exact accounting and utility conventions.
+
+## 17.3 Engineering MVP deliverables
+
+The engineering MVP must establish:
+
+1. Validated card and combination representations.
+2. Independently verified poker hand evaluation.
+3. Verified exact and blocker-conditioned equity.
+4. Accurate game-state and legal-action representation.
+5. Correct terminal chip accounting.
+6. Expected-value calculations.
+7. Counterfactual strategy computation.
+8. Strategy frequencies.
+9. Independent best-response verification.
+10. Appropriate solver quality measurements.
+11. Reproducible research results.
+
+## 17.4 Engineering MVP limitations
+
+Completion of this MVP does not establish:
+
+- Eight-handed tournament strategy.
+- General preflop analysis.
+- Postflop solving.
+- ICM analysis.
+- Comprehensive mistake detection.
+- Production-ready analysis of arbitrary uploaded tournaments.
+
+These capabilities require subsequent implementation and verification.
+
+---
+
+# 18. First Product-Facing MVP
+
+## 18.1 Objective
+
+The first product-facing MVP must provide useful, reliable analysis of explicitly supported real tournament decisions imported into The Study.
+
+The engineering MVP alone is insufficient to satisfy this product milestone.
+
+## 18.2 Required product capabilities
+
+The first product-facing MVP should support:
+
+- Analysis of actual imported decision contexts.
+- Explicitly supported tournament scenarios.
+- Validated strategy applicability.
+- Recommended actions and applicable frequencies.
+- Decision-quality evaluation where supported.
+- Estimated EV loss where supported.
+- Structured engine responses.
+- Backend integration.
+- Hand Replayer visualization.
+- Explicit unsupported-scenario handling.
+
+## 18.3 Product coverage gate
+
+Before committing to a specific multi-player solver expansion, evaluate actual imported GG tournament decision families.
+
+Identify:
+
+- Relevant stack depths.
+- Table sizes.
+- Positions.
+- Ante structures.
+- Action histories.
+- Available model applicability.
+- Number and proportion of potentially supported decisions.
+
+The product owner must approve a useful initial coverage target based on evidence.
+
+The initial product-facing MVP should prioritize reliable analysis of a meaningful decision family rather than superficial coverage of every tournament hand.
+
+## 18.4 Product MVP acceptance
+
+The MVP is successful when:
+
+- The Study can submit supported decision contexts to the engine.
+- The engine produces independently verified analytical results.
+- The backend correctly stores and associates those results.
+- The frontend correctly presents the analysis.
+- Unsupported decisions are explicitly identified.
+- The analysis provides meaningful learning value to players.
+
+---
+
+# 19. Implementation Roadmap
+
+The existing PE0–PE9 phase identifiers remain the primary mathematical development roadmap.
+
+## PE0 — Architecture and Rust Foundation
+
+**Purpose:** Establish the project foundation.
+
+Includes:
+
+- Rust library structure.
+- Development conventions.
+- Mathematical specifications.
+- Accepted architectural decisions.
+- Standard verification tooling.
+- CI.
+
+**Current status:** Foundation implemented.
+
+## PE1 — Cards and Combinations
+
+**Purpose:** Establish correct poker card and combination representation.
+
+Includes:
+
+- Card identifiers.
+- Deck representation.
+- Exact combinations.
+- Canonical 169 classes.
+- Blocker logic.
+- Input validation.
+
+**Current status:** Implemented.
+
+## PE2 — Hand Evaluator
+
+**Purpose:** Establish independently verified poker hand evaluation.
+
+Includes:
+
+- Five-card evaluation.
+- Six-card evaluation.
+- Seven-card evaluation.
+- Hand comparison.
+- Exhaustive category census.
+- Independent differential verification.
+
+**Current status:** Implemented.
+
+## PE3 — Equity Engine
+
+**Purpose:** Establish exact heads-up showdown and blocker-conditioned weighted range equity.
+
+Includes:
+
+- Valid board enumeration.
+- Exact outcome counting.
+- Equity conservation.
+- Weighted opponent ranges.
+- Cancellation and deadline controls.
+- Workload budgets.
+- Independent mathematical verification.
+- Representative performance measurements.
+
+**Current status:** Implemented within the existing bounded scope; final acceptance incomplete.
+
+The remaining implementation and verification work must follow the revised PE3 completion checklist.
+
+No discontinued platform-specific infrastructure is required.
+
+## PE4 — Heads-Up Game and Utilities
+
+**Purpose:** Establish the first complete counterfactual poker game model.
+
+Includes:
+
+- Approved heads-up game definition.
+- Legal action tree.
+- Blind and stack accounting.
+- Fold, shove and call outcomes.
+- Terminal utilities.
+- Showdown payoff calculations.
+- Information-state restrictions.
+- Independent payoff verification.
+
+**Dependency:** Accepted PE3.
+
+## PE5 — Vanilla CFR
+
+**Purpose:** Implement strategy computation for the approved heads-up game.
+
+Includes:
+
+- Reviewed CFR mathematical conventions.
+- Information-set representation.
+- Regret matching.
+- Counterfactual regret accumulation.
+- Reach-aware average strategy.
+- Toy-game verification.
+- Supported heads-up strategy computation.
+
+**Dependency:** Accepted PE4.
+
+## PE6 — Independent Solver Verification
+
+**Purpose:** Establish the quality of the first engineering solver.
+
+Includes:
+
+- Independent fixed-policy value calculations.
+- Best-response verification.
+- Defined exploitability conventions.
+- Predeclared acceptance thresholds.
+- Numerical error assessment.
+- Reproducibility.
+- Matching-model external comparisons where appropriate.
+
+**Dependency:** Accepted PE5.
+
+Successful PE6 acceptance establishes the initial engineering MVP.
+
+## PE7 — Multi-Player Tournament Research
+
+**Purpose:** Expand the verified game foundation toward applicable tournament scenarios.
+
+Start with a separately approved three-player game model.
+
+Evaluate:
+
+- Joint private-card conditioning.
+- Multi-player betting.
+- Multiple callers.
+- Main and side pots.
+- Stack profiles.
+- Tournament antes.
+- Information states.
+- Multi-player strategy quality.
+- Computational feasibility.
+
+Expansion toward six- and eight-player games requires separate measured feasibility and product-coverage decisions.
+
+**Dependency:** Accepted PE6 and separate approval.
+
+## PE8 — Versioned Strategy Generation
+
+**Purpose:** Generate validated strategy sources for explicitly supported tournament models.
+
+Includes:
+
+- Strategy generation.
+- Versioned model configuration.
+- Strategy completeness.
+- Numerical quality.
+- Applicable action and sizing distributions.
+- Provenance.
+- Limitations.
+- Production source approval.
+
+**Dependency:** Appropriate verified game and solver capabilities.
+
+## PE9 — The Study Integration
+
+**Purpose:** Connect the Rust Poker Engine's verified capabilities with The Study application.
+
+Includes:
+
+- Approved analysis contract.
+- Structured requests and responses.
+- Backend communication.
+- Supported scenario matching.
+- Decision evaluation.
+- Analysis persistence.
+- Hand Replayer integration.
+- Unsupported-scenario handling.
+- End-to-end product verification.
+
+**Dependency:** Appropriate verified engine capabilities and explicit integration approval.
+
+## 19.1 Optional early integration milestone
+
+After PE3 acceptance, the product owner may authorize a small early integration milestone exposing already verified engine capabilities.
+
+This can validate the application-to-engine communication boundary before the complete solver is implemented.
+
+Such a milestone must not:
+
+- Claim unavailable solver capabilities.
+- Introduce unsupported decision grading.
+- Replace the mathematical roadmap.
+- Delay PE4–PE6 without a separate product decision.
+
+This PRD does not authorize the implementation of that milestone automatically.
+
+## 19.2 Future expansion beyond the initial roadmap
+
+Subsequent phases will progressively introduce:
+
+- Broader range-equity capabilities.
+- Board-specific equity.
+- Extended preflop trees.
+- Deeper-stack analysis.
+- Additional bet sizes.
+- Postflop solving.
+- ICM.
+- Bounty formats.
+- More comprehensive tournament coverage.
+- Advanced player-development intelligence.
+
+These phases will be defined incrementally once the preceding mathematical and product capabilities are established.
+
+---
+
+# 20. Mathematical Correctness Requirements
+
+## NFR-01 — Independent verification
+
+Critical poker calculations must be independently verified.
+
+Tests that merely reproduce the production implementation's formulas are insufficient as the only correctness evidence.
+
+Use appropriate independent evidence, including:
+
+- Combinatorial identities.
+- Exhaustive category counts.
+- Analytically derived expected results.
+- Independent evaluator implementations.
+- Independent equity calculations.
+- Normal-form payoff calculations.
+- Best-response verification.
+- Validated mathematical toy games.
+
+## NFR-02 — Numerical consistency
+
+The engine must define and preserve:
+
+- Numerical units.
+- Precision.
+- Error tolerances.
+- Probability normalization.
+- Tie treatment.
+- Conservation identities.
+- Applicable error propagation.
+
+Numerical tolerances must not be widened simply to obtain passing tests.
+
+## NFR-03 — Complete results
+
+Incomplete, cancelled, interrupted or failed calculations must not be represented as complete successful results.
+
+## NFR-04 — Model boundaries
+
+All analytical results must identify the supported model and relevant limitations.
+
+The engine must distinguish exact mathematics from approximated strategic models.
+
+---
+
+# 21. Performance and Resource Requirements
+
+## NFR-05 — Practical computation
+
+The engine must be designed to support practical tournament-analysis workflows.
+
+Performance requirements should be based on actual measurements and intended product workloads.
+
+Do not assume a complete solver calculation can be performed for every uploaded decision.
+
+## NFR-06 — Bounded computation
+
+Computationally expensive operations must support reasonable execution controls.
+
+Applicable controls may include:
+
+- Workload limits.
+- Cancellation.
+- Deadlines.
+- Bounded memory requirements.
+- Explicit execution budgets.
+
+Use proportionate implementation approaches.
+
+Do not introduce unnecessary platform-specific execution frameworks.
+
+## NFR-07 — Performance measurement
+
+Performance measurements must distinguish:
+
+- Build time.
+- Input validation.
+- Equity calculation.
+- Board enumeration.
+- Hand evaluation.
+- Strategy computation.
+- End-to-end analytical processing.
+
+Measurements must accurately describe the workload and relevant conditions.
+
+## NFR-08 — Existing PE3 performance decisions
+
+Retain the approved PE3 operational decisions:
+
+- D01: 20-second representative bounded-request criterion, with an explicitly reviewed measurement boundary appropriate to the retained verification approach.
+- D02: Targeted component-cost profiling.
+- D03: Conditional eligibility of the uncached implementation.
+- D04: Proportionate durable evidence custody and retention.
+
+These are PE3 acceptance considerations, not universal production latency guarantees.
+
+## NFR-09 — Optimization
+
+Caching, precomputation, symmetry reduction, sampling and other optimization techniques should be introduced when justified by product needs and measured performance.
+
+Optimization must preserve documented correctness requirements.
+
+The engine must not perform impractically large exhaustive computations by default.
+
+---
+
+# 22. Reliability and Maintainability Requirements
+
+## NFR-10 — Deterministic behavior
+
+Calculations should be deterministic where the selected method permits it.
+
+Stochastic methods must record relevant reproducibility parameters.
+
+## NFR-11 — Typed errors
+
+Unsupported, invalid and failed analytical requests must produce meaningful structured errors or status results.
+
+## NFR-12 — Versioning
+
+Analytical models, algorithms, strategy sources and integration contracts must be versioned appropriately.
+
+Stored results must remain attributable to their relevant analytical version.
+
+## NFR-13 — Maintainability
+
+Prefer clear, understandable implementation over speculative abstractions.
+
+The mathematical foundations should be reusable across future game models.
+
+However, the initial implementation must remain focused on the approved game scope.
+
+## NFR-14 — Test coverage
+
+Maintain automated tests for implemented poker capabilities.
+
+Preserve existing mathematical regression tests, including the exhaustive evaluator census.
+
+New mathematical functionality must introduce corresponding verification coverage.
+
+Retired infrastructure and separately controlled expensive experiments may be excluded from ordinary regression execution with explicit justification.
+
+## NFR-15 — Evidence retention
+
+Maintain sufficient durable evidence to reproduce and review important mathematical and performance results.
+
+Evidence should identify, where applicable:
+
+- Source revision.
+- Model configuration.
+- Inputs.
+- Commands.
+- Test results.
+- Numerical results.
+- Relevant measurements.
+- Known limitations.
+- Review findings.
+
+Evidence retention must remain proportionate to the project's requirements.
+
+---
+
+# 23. Development and Scope Governance
+
+## 23.1 Product-first development
+
+Every implementation task must contribute directly to at least one of the following:
+
+- Poker functionality.
+- Mathematical correctness.
+- Strategy quality.
+- Relevant performance.
+- Application integration.
+- Maintainability of the actual product.
+
+Unrelated technical investigations must not become independent development tracks.
+
+## 23.2 Incremental implementation
+
+Implement one approved, bounded task at a time.
+
+Use the established development workflow:
+
+1. Review the relevant requirements.
+2. Define the implementation scope.
+3. Establish expected behavior.
+4. Write focused tests.
+5. Implement the smallest appropriate change.
+6. Verify the implementation.
+7. Conduct independent review.
+8. Obtain product-owner acceptance.
+9. Proceed to the next authorized task.
+
+## 23.3 Scope changes
+
+Material deviations from the approved development roadmap require:
+
+- An explanation of the product need.
+- Expected benefits.
+- Relevant risks.
+- Impact on the existing roadmap.
+- Explicit product-owner approval.
+
+A technically interesting problem does not automatically justify changing development priorities.
+
+## 23.4 Environment restrictions
+
+Use the existing working development environment.
+
+Do not investigate or modify:
+
+- Operating-system distributions.
+- Alternative Rust installations.
+- WSL configuration.
+- Microsoft-specific infrastructure.
+- Hosting infrastructure.
+- Deployment topology.
+
+Such work requires a separate, explicit product requirement and authorization.
+
+## 23.5 Discontinued infrastructure
+
+The previously developed T01 executable-byte binding, native artifact leases, directory namespace protection and related platform-specific verification infrastructure are discontinued.
+
+These are not active product-development requirements.
+
+Their removal must not weaken mathematical correctness, reasonable computation limits or independent verification.
+
+Historical unsuccessful experiments must remain accurately classified in the existing project history.
+
+## 23.6 Dependencies
+
+New dependencies require a clear implementation need and appropriate review.
+
+Do not introduce frameworks or libraries solely for speculative future functionality.
+
+## 23.7 Documentation
+
+Maintain concise, accurate product documentation.
+
+Do not create additional documents merely to repeat previously established findings.
+
+Prefer updating the relevant authoritative document.
+
+## 23.8 Phase authorization
+
+Completion of one implementation task does not automatically authorize the next task or phase.
+
+Merging, deployment and later-phase implementation require explicit authorization.
+
+---
+
+# 24. Product Acceptance Framework
+
+## 24.1 Mathematical capability acceptance
+
+A mathematical capability may be accepted when:
+
+- Its scope is explicit.
+- Required calculations are implemented.
+- Applicable automated tests pass.
+- Independent correctness evidence is available.
+- Numerical limitations are documented.
+- Relevant performance limitations are understood.
+- Important findings are resolved.
+- The product owner accepts the capability.
+
+## 24.2 Solver-model acceptance
+
+A solver model may be accepted when:
+
+- Game assumptions are explicit.
+- Information boundaries are correct.
+- Utility calculations are independently verified.
+- Strategy calculations follow the approved algorithm.
+- Quality measurements meet predeclared requirements.
+- Reproducibility is established.
+- Model limitations are explicit.
+
+## 24.3 Production strategy acceptance
+
+A production strategy requires:
+
+- Model acceptance.
+- Relevant strategy quality evidence.
+- Appropriate provenance and licensing.
+- Exact or explicitly approved applicability.
+- Versioned source identity.
+- Integration compatibility.
+- Explicit approval.
+
+## 24.4 Product integration acceptance
+
+A supported integration must demonstrate:
+
+- Valid requests.
+- Correct analytical responses.
+- Correct association with player decisions.
+- Accurate storage and visualization.
+- Version compatibility.
+- Meaningful unsupported-scenario handling.
+- No fabrication of unavailable analytical results.
+
+## 24.5 End-user product acceptance
+
+The product-facing analysis must provide meaningful learning value.
+
+Players should be able to understand:
+
+- What they did.
+- Which alternatives were available.
+- Whether their decision was strategically acceptable.
+- The relative value of alternatives where supported.
+- Why the analysis applies.
+- What the limitations are.
+
+---
+
+# 25. Product Success Metrics
+
+The following metrics should guide future product and engineering decisions.
+
+Exact numerical targets will be established when sufficient evidence and applicable product milestones exist.
+
+## 25.1 Mathematical quality
+
+- Independent verification pass rate.
+- Numerical discrepancy measurements.
+- Probability and utility conservation.
+- Reproducibility.
+- Applicable solver quality measurements.
+
+## 25.2 Product coverage
+
+- Number of imported decisions.
+- Number of analyzable decisions.
+- Number of successfully analyzed decisions.
+- Supported decision-family coverage.
+- Unsupported-scenario distribution.
+
+## 25.3 Performance
+
+- Representative analysis request duration.
+- Tournament processing duration.
+- Resource consumption.
+- Strategy reuse effectiveness where applicable.
+- Calculation failure and cancellation rates.
+
+## 25.4 Analysis quality
+
+- Agreement with independently validated strategy models.
+- Correct decision-context matching.
+- Accurate EV and strategy representation.
+- Consistency of decision grading.
+- Transparent handling of uncertainty.
+
+## 25.5 Player learning value
+
+- Ability to identify meaningful strategic mistakes.
+- Ability to review alternative actions.
+- Recognition of recurring weaknesses.
+- Availability of relevant training opportunities.
+- Measurable progress across comparable analyzed decisions.
+
+The product must not optimize coverage or engagement at the expense of analytical correctness.
+
+---
+
+# 26. Risks and Mitigations
+
+| Risk | Mitigation |
+|---|---|
+| Incorrect evaluator contaminates later calculations | Independent evaluation and exhaustive category verification |
+| Incorrect blocker conditioning | Exact-combination validation and independent probability fixtures |
+| Equity mistaken for strategy quality | Separate equity, EV and strategy contracts |
+| Hidden information leaks into decisions | Explicit information-state restrictions and independent tests |
+| Incorrect CFR implementation | Reviewed mathematical conventions and toy-game verification |
+| Unsupported strategy applied to an MTT decision | Strict model applicability and explicit unsupported results |
+| Excessive computation | Bounded workloads, measured optimization and strategy reuse |
+| Multi-player strategy quality overclaimed | Separately reviewed multi-player quality criteria |
+| Incorrect grading thresholds | Explicit EV-based grading specification and uncertainty handling |
+| Application-engine contract drift | Versioned contracts and cross-repository fixtures |
+| Historical results bias decision evaluation | Outcome-independent grading |
+| Development scope expands unnecessarily | Product-owner approval and strict milestone governance |
+| Initial engineering MVP provides limited tournament coverage | Separate evidence-based product-coverage milestone |
+| Premature optimization delays functionality | Implement correctness first and optimize measured bottlenecks |
+
+---
+
+# 27. Explicit Non-Goals
+
+The following are outside the current approved implementation scope:
+
+- Immediate implementation of a complete eight-handed solver.
+- Immediate unrestricted preflop and postflop solving.
+- Immediate ICM implementation.
+- Full production deployment infrastructure.
+- Operating-system investigation.
+- Microsoft security infrastructure development.
+- Unnecessary platform-specific executable verification.
+- Premature service or microservice architecture.
+- Unapproved third-party strategy copying.
+- Real-time in-game poker assistance.
+- Reimplementation of the existing The Study frontend or hand-history parser.
+- Fabricated poker recommendations.
+- Automatic promotion of research results into production strategies.
+
+Future product functionality must be introduced through approved development milestones.
+
+---
+
+# 28. Current Development Priority
+
+The immediate priority is to complete and accept PE3.
+
+The project already contains the mathematical foundations required for the initial equity implementation.
+
+The next tasks must focus on:
+
+1. Preserving the existing poker mathematics.
+2. Maintaining independent verification coverage.
+3. Completing applicable bounded public range-equity verification.
+4. Completing required representative performance measurements.
+5. Resolving remaining product-relevant acceptance requirements.
+6. Obtaining independent review and owner acceptance.
+
+After PE3 acceptance, the next mathematical development phase is PE4: Heads-Up Game and Utilities.
+
+No additional platform-specific investigation or unrelated infrastructure development is required to pursue this roadmap.
+
+---
+
+# 29. Source-of-Truth Hierarchy
+
+Once approved, this PRD defines the product vision, functional requirements, development priorities and scope boundaries.
+
+Supporting documents must remain aligned with it.
+
+The document responsibilities are:
+
+- **PRD:** Product objectives, capabilities and acceptance requirements.
+- **Technical Architecture:** Technical realization of the approved product.
+- **Mathematical Specification:** Equations, mathematical conventions and invariants.
+- **Accepted ADRs:** Explicitly approved architectural and mathematical decisions.
+- **Implementation Roadmap:** Incremental development sequencing.
+- **Phase Plans:** Specific implementation and verification tasks.
+- **AGENTS.md:** Development-agent scope and workflow instructions.
+- **README.md:** Repository purpose, current capabilities and development guidance.
+
+Accepted mathematical decisions remain valid unless explicitly superseded through an approved decision.
+
+This PRD does not silently change existing mathematical formulas, card conventions or numerical contracts.
+
+---
+
+# 30. Definition of Final Product Success
+
+The Study Poker Engine succeeds when it provides reliable and useful poker intelligence to The Study through a structured backend integration.
+
+The complete product should enable a tournament player to:
+
+1. Upload completed hand histories.
+2. Receive analysis of supported poker decisions.
+3. Understand hand equity and relevant strategic values.
+4. Compare actual actions with available alternatives.
+5. Identify meaningful strategic mistakes.
+6. Understand estimated EV losses where supported.
+7. Review recommended actions and mixed strategies.
+8. Learn from mathematically supported explanations.
+9. Identify recurring weaknesses.
+10. Improve through personalized study and training.
+
+The engine must progressively expand its supported analytical coverage while preserving mathematical correctness, appropriate performance and honest model limitations.
+
+The final product is not merely an equity calculator, an offline strategy generator or a standalone solver.
+
+It is an integrated poker analysis and coaching platform powered by independently verified poker mathematics and strategy intelligence.
+
+The long-term architectural direction remains:
+
+**The Study Frontend ↔ The Study Backend ↔ Rust Poker Engine**
+
+---
+
+# 31. Approval and Change Control
+
+This PRD is approved by the product owner.
+
+Following approval:
+
+- It supersedes PRD v0.2 as the authoritative product direction.
+- Supporting product documents must be aligned with it.
+- Existing valid mathematical specifications and ADRs must be preserved.
+- Existing valid poker implementations must be preserved.
+- Discontinued infrastructure must not be reintroduced without explicit approval.
+- Development must continue incrementally from the current accepted checkpoint.
+
+Approval of this PRD does not automatically authorize:
+
+- A new implementation phase.
+- API implementation.
+- Dependency installation.
+- Deployment.
+- Repository merging.
+- Changes to previously accepted mathematical conventions.
+
+**Product-owner approval:** Approved by Arthur Harutyunyan — December 7, 2026.
