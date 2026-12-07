@@ -5,6 +5,48 @@ Arthur subsequently approved D01-D03 and D04 in principle, as recorded in
 [the owner update](pe3-owner-decisions-and-security-update.md). The decisions below
 supersede the earlier proposal statuses; they do not supply missing measurements.
 
+## PE3-R3 scoped owner approval - 2026-12-07
+
+Arthur explicitly approved the revised PE3-R3 execution policy and direct-request
+D01 measurement in the task **PE3-R3 — Approved Execution Policy Revision and
+Genuine Public-Range Equity Verification**. This decision was recorded before
+the genuine invocation. It supersedes conflicting prerequisites below only for
+`genuine_public_range_equity_matches_independent_candidate_b` in
+`tests/range_equity.rs`, source `5b84251819c7a3f35ff49174fe6fdce45d9ad108`.
+
+The sole approved fixture is Hero As Kh, opponent source Qc Qd weight 3.0,
+As Ac weight 10.0 and 2c 3d weight 0.0. Mandatory controls remain one genuine
+public request, maximum one compatible positive opponent, release mode, the
+existing 115-second cooperative deadline and cancellation interface, complete-only
+results, independent expectations, existing numerical tolerances, no concurrent
+genuine calculation, no retry and durable execution evidence.
+
+For this fixture only, external 120-second forced termination, 512 MiB memory
+enforcement, 1 MiB output enforcement and custom supervision are superseded as
+mandatory execution prerequisites, **not enforced or satisfied**. The owner accepts
+that ordinary execution cannot guarantee forced termination of an unresponsive
+process and does not externally cap memory or output. This exception does not
+apply to other requests, larger ranges, solver experiments or production workloads.
+It changes no production API, mathematical specification or accepted ADR.
+
+**D01 mapping APPROVED for this representative public-range request:** start
+immediately before input construction; end immediately after the public
+`range_equity` API returns. Include card parsing, request/range/control construction,
+input validation, blocker conditioning, exact calculation, aggregation and result
+availability. Exclude compilation, Cargo overhead, test-process startup/exit,
+post-calculation assertions, output formatting and cleanup. The criterion remains
+at most **20 seconds** under the documented conditions, not a universal latency
+guarantee. This boundary supersedes the historical child-spawn-to-observed-exit
+boundary for this request only; the two clocks are not equivalent. Historical
+measurements retain their original definitions.
+
+The prepared test is unchanged. Its literal `d01_mapping=UNAPPROVED` output label
+and proposal comments predate this approval; this decision governs interpretation.
+See [acceptance preparation](pe3-acceptance-preparation.md) for the actual outcome
+and attempt accounting. D02 component measurements, D03 conditional uncached
+eligibility, D04 custody/recoverability and final PE3 acceptance remain separate.
+PE3-R4, merge and PE4 remain unauthorized.
+
 ## Owner-directed scope update - 2026-12-07
 
 The owner discontinued T01 and Windows-specific security investigation,
@@ -20,13 +62,17 @@ or verification requirement. No OS/toolchain/deployment investigation, environme
 changes or CI platform changes are in cleanup scope. The engine
 is intended to support a future callable analysis backend alongside validated
 precomputed references. This cleanup implements no interface or poker capability.
-Actual bounded public-range verification remains pending. PE3 is incomplete;
+The cleanup-era pending public-range verification now has the scoped PE3-R3
+result in [acceptance preparation](pe3-acceptance-preparation.md). PE3 is incomplete;
 current-checkpoint certification and CI results are not established by this record.
 PR #5 merge and PE4 remain unauthorized.
 
 ## 4. Approved operational decisions
 
-### D01 — APPROVED: bounded offline latency criterion
+### Original D01 approval and historical supervised boundary
+
+The original definition below remains historical evidence. The scoped PE3-R3
+approval above supersedes its boundary only for the specified public-range request.
 
 Arthur adopts the **20-second maximum observed supervised duration** criterion
 for the defined bounded offline PE3 representative requests in the operational
@@ -103,7 +149,10 @@ not finalize unresolved assignments or storage details. The existing durable
 provenance requirements and incomplete legacy/external-artifact evidence in the
 operational record remain applicable; none was independently checked here.
 
-D01 still needs applicable measured request evidence on an approved environment.
+D01 evidence for the single scoped public-range request is now recorded in
+[acceptance preparation](pe3-acceptance-preparation.md); its criterion was met
+under the newly approved direct boundary. Other applicable representative evidence
+must be assessed separately; historical clocks are not reinterpreted.
 D02 still needs separately approved instrumentation/scenarios/counts/budgets and
 actual component evidence. D03 does not resolve those dependencies. Any remaining
 measurement design is a future proposal until expressly approved, not a new
@@ -130,11 +179,11 @@ No archive, transfer, recovery exercise or external evidence access is performed
   blocker-conditioned range weighting and the existing explicit workload budgets.
 - Retain independent oracle comparisons and the completed asymmetric swap evidence;
   preserve their source identities, limitations and consumed-attempt accounting.
-- Obtain actual bounded public `range_equity` verification under a separately
-  reviewed, authorized scope; source delegation and historical fixed-pair counts
-  cannot substitute for a successful public request. Preserve ceiling one.
-- Complete D01's host-qualified 20-second representative request comparison and
-  D02's targeted validation, enumeration and seven-card evaluator measurements.
+- Review the completed scoped PE3-R3 public `range_equity` result for owner
+  acceptance. Preserve ceiling one; larger genuine ranges remain unverified.
+- Retain the met D01 criterion for that request under its approved direct boundary,
+  assess other applicable representative evidence separately, and complete D02
+  validation, enumeration and seven-card evaluator measurements.
 - Apply D03's conditional uncached eligibility and complete proportionate D04
   custody, retention and recoverability evidence with unresolved storage explicit.
 - Verify the cleaned checkpoint with applicable bounded regressions and ordinary
@@ -146,7 +195,6 @@ acceptance approach; independent review and final owner acceptance must assess
 that change explicitly. It does not waive mathematical verification, resource
 safeguards, complete results, durable evidence or performance requirements.
 
-The smallest next verification task is to scope the portable, bounded public-range
-verification and retained component measurements using preserved mathematical
-fixtures, with exact inputs, budgets, host and evidence custody reviewed before
-execution. This record authorizes no genuine calculation or harness rewrite.
+Following independent review and owner acceptance of PE3-R3, the remaining
+performance/resource work requires separate authorization. No repeat calculation,
+PE3-R4 or harness rewrite is authorized by this record.

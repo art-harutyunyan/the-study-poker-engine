@@ -21,8 +21,12 @@ stream legal boards into exact counters, normalize only at the result boundary.
 architecture and sequencing. PE0–PE2 are implemented. PE3 is implemented within
 bounded scope; acceptance remains incomplete. PE4 is pending authorization and
 PE5–PE9 remain future phases under their approval and feasibility gates.
-PE3-R2 (bounded public-range verification preparation) is the next task after
-independent review and owner acceptance; it is not authorized here. The active
+PE3-R2 is accepted. The owner-approved PE3-R3 policy exception and direct-request
+D01 boundary are recorded in [operational decisions](../reviews/pe3-operational-acceptance-decisions.md#pe3-r3-scoped-owner-approval---2026-12-07).
+Its one genuine public-range result is retained in
+[acceptance preparation](../reviews/pe3-acceptance-preparation.md#pe3-r3-genuine-public-range-result---2026-12-07)
+for independent review and owner acceptance. No repetition, PE3-R4 or PE4 is
+authorized. The active
 completion checklist below supersedes operational requirements from the
 discontinued Windows-specific direction. The original task descriptions that
 follow retain design and historical acceptance context; their original
@@ -48,14 +52,16 @@ Do not replace them with equivalent process-supervision workloads in this cleanu
   fixed-pair evidence and honest distinction from partial-board comparisons.
 - [ ] Verify blocker-conditioned range weighting, validation before filtering,
   normalization, numerical boundaries and independent expected probabilities.
-- [ ] Obtain actual bounded public `range_equity` verification under a separately
-  approved execution envelope; fixtures and fixed-pair evidence do not substitute.
+- [x] Obtain actual bounded public `range_equity` verification: PE3-R3 completed
+  the approved one-opponent fixture; independent review and owner acceptance
+  remain separate, and no larger execution scope is established.
 - [ ] Publish successful results only after complete calculation; cancellation,
   deadlines, budget failures and partial counts remain errors/incomplete outcomes.
 - [ ] Retain meaningful performance/resource measurements and approved D01–D03:
   **D01** representative bounded-request latency criterion of 20 seconds in its
-  applicable host/measurement context, retaining the historical child-spawn to
-  observed-exit boundary until an explicit mapping is reviewed and approved;
+  applicable host/measurement context. The approved direct boundary applies only
+  to the scoped PE3-R3 public request; its observed 4.669882800 seconds met that
+  criterion. Preserve historical child-spawn-to-observed-exit clocks separately;
   **D02** targeted input-validation, board-enumeration and seven-card evaluator costs;
   **D03** conditional uncached eligibility. Do not infer eligibility from removal
   of Windows-specific infrastructure or reinterpret historical timings as new measurements.
@@ -79,10 +85,10 @@ analysis interface after PE3 for already verified capabilities. It must not repl
 or delay PE4–PE6 without a separate product decision. This cleanup authorizes no
 API, PE4, cache, solver or new calculation workload.
 
-D01 is not satisfied by this alignment. The required future mapping must preserve
-its meaning without requiring retired supervisors. This task neither designs nor
-approves a replacement measurement mechanism. D03 remains conditional and D04
-retains proportionate custody, retention and recoverability requirements.
+D01 is met for the single PE3-R3 request under its explicitly approved mapping,
+not automatically for other representative workloads or all PE3 performance
+requirements. D02 remains outstanding, D03 remains conditional and D04 retains
+proportionate custody, retention and recoverability requirements.
 
 ## Original task scope and mathematical review focus
 
