@@ -1,33 +1,56 @@
 # The Study Poker Engine — Technical Architecture
 
 **Version:** 0.2 — review revisions  
-**Status:** DRAFT — design proposal, not approved for implementation  
+**Status:** Product direction aligned by owner directive; implementation remains phase-gated
 **Companion:** `docs/PRD/poker-engine-prd.md` (existing PRD in the user's repository)  
 **Scope:** Initial heads-up NLHE push/fold research engine; future extensions are explicitly conditional.
 
 ## 1. Architectural objective
 
-Build an **offline, reproducible, independently testable mathematical research tool**. The initial deliverable is a heads-up (HU) small-stack push/fold solver, **not** a general NLHE solver and **not** a production strategy dataset. The engine creates research artifacts; PokerCoachApp consumes **only separately approved, frozen references** through its existing A2/A3 contracts.
+Build a **reproducible, independently testable Rust poker analysis backend** for The Study. Its mathematical foundations lead to a heads-up (HU) small-stack push/fold solver and independently verified analytical capabilities. The initial HU model does not establish general NLHE or tournament applicability. Production strategy references still require separate review and approval.
 
 ```text
-the-study-poker-engine (Rust; offline)
-  Card model / combinations / blocker rules
-      -> Evaluator -> Equity & conditional showdown values
-      -> HU push/fold game/payoffs
-      -> CFR training -> Independent best-response verification
-      -> Research export + validation evidence
-                           |
-                   explicit review/approval
-                           v
-PokerCoachApp (TypeScript)
-  approved JSON reference -> A3 matching -> A4 grading -> A5 Replayer
+The Study frontend
+  -> The Study backend
+  -> Rust poker analysis engine
+       cards / evaluator / exact equity / blocker-conditioned ranges
+       counterfactual games / utilities / solving / validated strategy lookup
+  -> Structured analysis results with provenance and limitations
+  -> The Study backend -> frontend visualization
+
+Research strategy generation -> independent verification -> explicit approval
+  -> versioned precomputed strategy references -> validated lookup
 ```
 
 **Non-goal:** moving PokerCoachApp's GG hand-history parser, replay logic or `HandLedger` into this repository. The ledger is an observed-hand reconstruction component; the engine models counterfactual games. Reuse *behavioral test vectors and explicit rules*, not a presumed shared runtime dependency.
 
-## 2. Proposed PE0-B repository layout
+The application owns authentication, users, upload/parsing, observed reconstruction,
+normalized decision contexts, persistence, analysis-job orchestration and UI. The
+engine owns mathematics, EV and supported decision-quality calculations, and
+structured analytical results. Equity alone does not establish strategic EV or
+action quality. The eventual analysis path may combine on-demand verified equity,
+approved precomputed strategies and on-demand solving where measured feasibility
+supports it; every upload need not trigger a solver run.
 
-**PE0-D proposal for PE0-B:** start with one root `study-poker-engine` library crate, no external dependencies and no CLI until a reproducible experiment needs it. The conceptual target below will be created incrementally during separately authorized PE0-B work. The exact PE0-B and PE1 file ownership is in the focused plans under `docs/plans/`.
+Use the existing working Rust toolchain and standard development environment.
+Ubuntu is only a potential future production deployment target, not a current
+implementation or verification requirement. Do not investigate operating systems,
+alternative Rust installations or deployment infrastructure, change the environment
+or CI platform configuration. Platform-specific executable verification must not
+dictate the architecture.
+This logical boundary selects no HTTP framework, database, queue or deployment
+topology and authorizes no API implementation. An optional interface milestone
+after PE3 requires separate owner authorization and must not replace or delay
+PE4–PE6 without a separate product decision. PE8 remains validated strategy
+generation; PE9 adds callable integration with The Study.
+
+## 2. Root-crate architecture
+
+Accepted ADR-0001 establishes one root `study-poker-engine` library crate, pinned
+Rust 1.100.1, edition 2024 and tracked `Cargo.lock`. Existing PE0–PE3 foundations
+remain in place; PE0-B and PE1 file ownership is recorded in their focused plans.
+The layout below shows the foundation, with mathematical modules added under
+their separate phase authorizations. Keep PE0-B/PE1 standard-library-only scope.
 
 ```text
 the-study-poker-engine/
@@ -55,7 +78,7 @@ Cards and combinations, evaluator, equity, game/accounting, solver, independent 
 | Solver | Regret matching, counterfactual traversal, average policy | Rule interpretation or silent payoff fixes |
 | Verifier | Independent BR, exploitability, invariants and differential fixtures | Reusing the solver's strategy-value recursion as its only check |
 | Export | Research schema, hashes, full distributions, diagnostics | Automatic production approval |
-| PokerCoachApp | HH parsing, A1 context, A2/A3 match, A4/A5 UI and grading | Live CFR solve on hand import |
+| PokerCoachApp | Authentication/users, upload/HH parsing, observed ledger, A1 context, A2/A3 match, persistence, analysis jobs, A4/A5 presentation | Duplicating engine mathematics or assuming every import requires solving |
 
 ## 4. Model boundary and scope
 
@@ -115,12 +138,16 @@ A future adapter must verify exact unit and label mappings (e.g. chip additions 
 
 ## 10. Defined proposals and remaining decisions
 
-The initial HU game/accounting convention in mathematical §§1 and 5 is **defined and reviewed, pending product-owner approval**. Card representation in mathematical §2 is **defined and proposed, pending product-owner approval**: ID `4 * rank_index + suit_index`, ranks `2..A`, suits `c,d,h,s`, ascending card-ID pairs, and the specified canonical 169-class order. These conventions require approval, not another design investigation; neither is an Accepted ADR.
+The initial HU game/accounting convention in mathematical §§1 and 5 remains
+subject to the PE4/ADR-0005 approval gate. Accepted ADR-0001 establishes the Rust
+foundation, ADR-0002 the card convention and ADR-0003 the evaluator. ADR-0004
+accepts exact equity semantics and exact-first architecture within its stated
+scope; this cleanup changes no accepted mathematical decision.
 
 The remaining decisions are:
 
-1. Root-crate proposal approval; later module details and CLI shape when needed.
-2. Self-written versus permissively licensed hand evaluator; legal/provenance check.
+1. Later module and callable-interface details under separate authorization.
+2. Any future evaluator replacement, with independent accuracy and provenance review.
 3. Which exact equity precomputation/cache architecture fits available laptop compute.
 4. Versioning of future artifact serialization beyond the defined card convention.
 5. Regret/strategy numeric representation and deterministic reduction order.

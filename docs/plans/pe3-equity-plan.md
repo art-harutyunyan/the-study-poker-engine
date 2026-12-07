@@ -14,6 +14,63 @@ stream legal boards into exact counters, normalize only at the result boundary.
 
 ## Global constraints and review focus
 
+**Current authority (2026-12-07 cleanup):** PE3 is not complete. The active
+completion checklist below supersedes operational requirements from the
+discontinued Windows-specific direction. The original task descriptions that
+follow retain design and historical acceptance context; their original
+"current authorization", "blocked" and unchecked task labels are not a fresh
+implementation authorization or an assertion that existing code is absent.
+Accepted ADR mathematical decisions and production contracts remain unchanged.
+
+Use the existing working Rust toolchain and standard development environment.
+Ubuntu is only a potential future production deployment target, not a current
+implementation or verification requirement. OS/toolchain/deployment investigation,
+environment changes and CI platform changes are outside cleanup scope.
+T01, executable-byte binding, Windows-native
+artifact leases, directory namespace protection, Microsoft investigation tasks
+and wrapper-specific supplemental acceptance gates are **DISCONTINUED /
+SUPERSEDED, not passed**. They must not be developed or executed as PE3 gates.
+Do not replace them with equivalent process-supervision workloads in this cleanup.
+
+## Active product completion checklist
+
+- [ ] Confirm exact showdown mathematics: legal complete board enumeration,
+  win/loss/tie counts, half-credit ties, conservation and typed input/control errors.
+- [ ] Retain independent mathematical oracle comparisons, including complete
+  fixed-pair evidence and honest distinction from partial-board comparisons.
+- [ ] Verify blocker-conditioned range weighting, validation before filtering,
+  normalization, numerical boundaries and independent expected probabilities.
+- [ ] Obtain actual bounded public `range_equity` verification under a separately
+  approved execution envelope; fixtures and fixed-pair evidence do not substitute.
+- [ ] Publish successful results only after complete calculation; cancellation,
+  deadlines, budget failures and partial counts remain errors/incomplete outcomes.
+- [ ] Retain meaningful performance/resource measurements and approved D01–D03:
+  **D01** representative bounded-request latency criterion of 20 seconds in its
+  applicable host/measurement context; **D02** targeted component-cost profiling;
+  **D03** conditional uncached eligibility. Do not infer eligibility from removal
+  of Windows-specific infrastructure or reinterpret historical timings as new measurements.
+- [ ] Preserve reproducibility, source/config/input identities, measurements,
+  failures and durable evidence under **D04**, proportionate custody and retention.
+- [ ] Independently review the cleaned implementation and explicitly review the
+  material acceptance change from Windows-specific supplemental gates to portable
+  product verification; obtain final owner acceptance. No PE4 authorization follows.
+
+The historical **50 satisfied / 5 partial / 1 outstanding / 5 not applicable**
+assessment remains evidence of its original reviewed snapshot, not certification
+of the cleaned implementation. Historical failed or not-started runs retain
+those classifications. Removing discontinued operational gates does not satisfy
+the outstanding actual public range calculation or authorize blocked workloads.
+See [final acceptance](../reviews/pe3-final-acceptance.md) and
+[operational decisions](../reviews/pe3-operational-acceptance-decisions.md)
+for evidence and decision provenance.
+
+The long-term callable backend direction permits a separately authorized optional
+analysis interface after PE3 for already verified capabilities. It must not replace
+or delay PE4–PE6 without a separate product decision. This cleanup authorizes no
+API, PE4, cache, solver or new calculation workload.
+
+## Original task scope and mathematical review focus
+
 Only equity semantics and exact-first architecture are accepted. API/control,
 range numerical details and resource proposals in ADR-0004 require their stated
 approvals. No new card encoding, evaluator rewrite, dependencies, CLI, cloud,
@@ -61,9 +118,10 @@ private checked `EquityResult` and typed errors exactly as ADR-0004 §3.
   seven-card hands, checked `u64` counters and complete-only result publication.
   Test small explicit boards whose winner/tie is hand-specified; these helpers
   remain internal/test-only and do not widen the public preflop API.
-- [ ] Test the reviewed watchdog on a controlled stoppable workload before any
-  full matchup: deadline, cancellation, peak-memory/log cap and hard termination.
-  Record mechanism and detection latency. No working controls means stop.
+- [ ] Verify approved resource controls before a separately authorized full
+  matchup: deadline, cancellation and bounded time/memory/evidence. Preserve
+  useful historical control evidence. Windows-specific watchdog/wrapper gates
+  are superseded; no replacement workload is authorized by this cleanup.
 - [ ] Under the approved release envelope, run one explicitly selected exact
   pair. Check 1,712,304 boards, W+L+T, H2+V2 and predeclared floating bound.
   Inspect evidence before using any approved remaining swap/repeat runs; if the
@@ -75,6 +133,8 @@ Acceptance: exact full-pair invariants and permitted swap/repeat evidence pass;
 partial/cancelled/error runs are never exact successes. Expensive experiments
 must be explicitly invocable and supervised, with cheap correctness tests in
 ordinary CI; this must not disable the existing census/differential suite.
+Here supervision means the separately approved bounded resource policy; it does
+not reactivate discontinued Windows process-supervision requirements.
 Stop on production-evaluator discrepancy, budget breach, count mismatch or missing
 review/approval. No range computation or extra matchups automatically follow.
 
@@ -122,7 +182,8 @@ approved. No cache implementation is implied by this task.
 Consumes the exact-pair/range APIs and approved experiment-control mechanism.
 Expected test entry: explicitly invoked `local_equity_performance`; no new public
 production API or benchmark dependency. It must accept only the approved workload
-through the existing controlled equity calls and supervisor.
+through controlled equity calls under the separately approved resource policy.
+Discontinued Windows-specific supervisors are not an active acceptance dependency.
 
 - [ ] Approve bounded representative pair/request set and resource envelope.
 - [ ] Use Instant/black_box where appropriate to measure actual release matchup
@@ -181,3 +242,10 @@ Documentation tasks validate Markdown links/consistency and available unchanged
 regressions; passing them is not evidence that equity exists. Independent reviewer
 findings, actual execution, derivations and external oracle evidence are separate.
 New resource use, scope, approximation/cache choice or phase requires its approval.
+
+For the authorized cleanup, use static inspection first and run only understood,
+bounded ordinary regressions and applicable format/lint/compile checks. The generic
+full test command above is not permission to trigger obsolete supervision fixtures,
+removed scripts, previously blocked or equivalent workloads, expensive ignored
+tests, genuine full preflop experiments or benchmarks. Report any omitted check
+and its reason. No software installation or operating-system reconfiguration.

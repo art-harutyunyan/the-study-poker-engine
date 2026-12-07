@@ -1,4 +1,9 @@
-//! Dedicated full reference adapter. Ordinary tests never traverse the full domain.
+//! Mathematical reference fixtures and historical Windows full reference adapter.
+//!
+//! The owner discontinued this process harness. All ignored entries reject
+//! execution. Independent enumeration, complete counts, conservation, cancellation
+//! and deadline regressions remain frozen in place because they share the adapter.
+//! A separately authorized portable extraction must preserve these algorithms.
 use std::io::{BufRead, BufReader, Read};
 use std::sync::atomic::{AtomicBool, AtomicU8, Ordering};
 use std::sync::{Arc, mpsc};
@@ -14,6 +19,11 @@ const AUTHORIZATION: &str = "EXECUTE-ONE-PE3-FULL-REFERENCE-B";
 const PAIR: &str = "As Kh|Qc Qd";
 const DOMAIN: u64 = 1_712_304;
 const SELECTOR: &str = "lex-full-v1";
+
+fn reject_retired_execution() {
+    panic!("retired Windows PE3 harness: execution is disabled by owner directive");
+}
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 struct Limits {
     cooperative_ms: u64,
@@ -484,8 +494,9 @@ fn checkpoint(bridge: &Bridge, deadline: Instant) -> Result<(), reference_equity
 }
 
 #[test]
-#[ignore = "REAL full reference: fresh owner authorization and full-only one-use permit required"]
+#[ignore = "retired Windows harness: genuine execution is disabled"]
 fn pe3_reference_full_supervisor() {
+    reject_retired_execution();
     require_selection("pe3_reference_full_supervisor");
     assert_eq!(
         setting("PE3_REF_FULL_AUTHORIZATION"),
@@ -498,8 +509,9 @@ fn pe3_reference_full_supervisor() {
 }
 
 #[test]
-#[ignore = "REAL full reference child: only a separately authorized parent may launch"]
+#[ignore = "retired Windows harness: genuine execution is disabled"]
 fn pe3_reference_full_child() {
+    reject_retired_execution();
     require_selection("pe3_reference_full_child");
     assert_eq!(
         setting("PE3_REF_FULL_AUTHORIZATION"),
@@ -651,8 +663,9 @@ const SYNTHETIC_FIXTURES: [&str; 10] = [
 ];
 
 #[test]
-#[ignore = "short synthetic process safety fixtures only; never enables full reference calculation"]
+#[ignore = "retired Windows harness: synthetic execution is disabled"]
 fn pe3_reference_full_supervisor_smoke() {
+    reject_retired_execution();
     require_selection("pe3_reference_full_supervisor_smoke");
     require_windows();
     assert!(
@@ -664,8 +677,9 @@ fn pe3_reference_full_supervisor_smoke() {
 }
 
 #[test]
-#[ignore = "dedicated synthetic child, no evaluator work; select only through reference smoke supervisor"]
+#[ignore = "retired Windows harness: synthetic execution is disabled"]
 fn pe3_reference_full_synthetic_child() {
+    reject_retired_execution();
     require_selection("pe3_reference_full_synthetic_child");
     require_windows();
     require_no_production_authorization();

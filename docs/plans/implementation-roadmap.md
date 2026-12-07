@@ -4,9 +4,24 @@
 **Status:** DRAFT — planning only; phase gates require explicit approval  
 **Inputs:** existing `docs/PRD/poker-engine-prd.md`, `docs/architecture/technical-architecture.md`, `docs/specifications/mathematical-specification.md`
 
+**Status reading:** original PE0/PE1 planning labels below are historical design
+context, not a reset of implemented foundations or their accepted ADRs. Current
+PE3 completion remains subject to its active checklist and final owner acceptance.
+This cleanup grants no next-phase implementation authorization.
+
 ## Guiding delivery contract
 
-**Primary engineering MVP:** independently validated heads-up push/fold solver in a precisely stated two-player NLHE chip-EV game. **First product-facing goal (later):** approved multi-player short-stack reference consumed by PokerCoachApp A3/A4/A5. These are **different milestones** and must not be conflated.
+**Primary engineering MVP:** independently validated heads-up push/fold solver in a precisely stated two-player NLHE chip-EV game. The approved long-term product direction is a callable Rust analysis backend: The Study frontend → The Study backend → Rust engine → structured results → backend and frontend visualization. Approved multi-player short-stack references remain a separately gated strategy milestone; a HU research result does not establish tournament applicability.
+
+Use the existing Rust toolchain and development environment. Ubuntu is only a
+potential future production deployment target, not a current implementation or
+verification requirement; environment investigation or changes and CI platform
+changes are outside cleanup scope. The application retains authentication, users,
+upload/parsing, observed ledger, decision-context extraction, persistence, analysis
+jobs and UI. The engine supplies mathematics and supported analytical results.
+Combine verified on-demand equity, approved precomputed strategy lookup and
+future solving where measured feasibility permits; every upload need not solve.
+No HTTP framework, database, queue or deployment topology is selected here.
 
 Codex implements only one approved, bounded task at a time. Each task: design/assumptions → focused failing test → smallest implementation → focused green verification → independent review / broader verification → acceptance → owner-authorized checkpoint. No commit, push, merge or deployment without explicit approval.
 
@@ -23,8 +38,8 @@ Codex implements only one approved, bounded task at a time. Each task: design/as
 | **PE5** | Vanilla CFR | Regret and own-reach average policy, toy-game mathematical fixtures | PE4 |
 | **PE6** | Independent BR and quality verification | Approved exploitability convention/threshold, reproducibility, matching-model GTOpen checks | PE5 |
 | **PE7** | Limited multi-player research | 3-seat first; side pots, joint blockers, per-seat quality measures; go/no-go for 8 seats | PE6 + separately approved design |
-| **PE8** | Versioned reference generation | Full matrices, source provenance, reviewer packet; separate A3 approval | PE7 if target requires 8 seats |
-| **PE9** | PokerCoachApp A3/A4/A5 integration | Supported spots receive correct reviewed advice; unsupported fail honestly | PE8 approval |
+| **PE8** | Versioned validated strategy generation | Full matrices, source provenance, reviewer packet; separate A3 approval | PE7 if target requires 8 seats |
+| **PE9** | Callable analysis and PokerCoachApp A3/A4/A5 integration | Structured verified results, reviewed advice for supported scenarios; explicit unsupported outcomes | Separate interface approval; PE8 approval for strategy references |
 
 **Scope protection:** PE7–PE9 are conditional. Finishing PE6 does not demonstrate that an 8-max 10bb game converges cheaply or that outputs can be marketed as GTO. The 40bb RFI/postflop continuation research stays paused unless product priorities change.
 
@@ -74,6 +89,20 @@ Codex implements only one approved, bounded task at a time. Each task: design/as
 
 **Gate:** exact output on approved tractable cases; performance measured on local hardware; no Monte Carlo described as exact. If full pairwise precomputation is too expensive, design a bounded alternative with quantified limitations.
 
+PE3 remains unaccepted. The active product completion checklist is in
+[`pe3-equity-plan.md`](pe3-equity-plan.md#active-product-completion-checklist).
+T01 and Windows-specific supplemental verification are discontinued and
+superseded by owner direction, **not passed**. Historical acceptance counts do
+not certify the cleaned implementation.
+
+### Optional analysis interface after PE3 — separate approval required
+
+An early interface may expose already verified evaluator/equity capabilities
+before the complete solver exists. It requires explicit owner authorization,
+defined structured contracts and limitations, and independent review. It must
+not replace or delay PE4–PE6 without a separate product decision. This cleanup
+authorizes neither that interface/API implementation nor PE4 or later work.
+
 ## PE4 — HU game and utility
 
 - PE4.1 approve exact `SB FOLD/SHOVE → BB FOLD/CALL` information state and legal tree.
@@ -106,13 +135,21 @@ Codex implements only one approved, bounded task at a time. Each task: design/as
 
 **Start with a new design gate.** Explicitly address joint card removal, additional chance combinations, side pots, multiple callers, information-state encoding, multiplayer CFR limitations, performance and per-seat deviation analysis. Start at 3 seats; only expand to 4–8 after measured feasibility. No two-player exploitability guarantee carries over automatically.
 
-## PE8 — Conditional approved-source generator
+## PE8 — Conditional versioned validated strategy generation
 
 Freeze exact source game: position order, seat count, blinds, ante type/amount, stack profile, actions, sizes, algorithm/model, output transformation, complete class distributions, low-reach warnings, license/data provenance, test results and hashes. Send to PokerCoachApp A3 review; do not set production `approved` autonomously.
 
-## PE9 — Conditional application integration
+## PE9 — Conditional callable analysis and application integration
 
 Implement a distinct reviewed reference provider under existing A2 contracts; match scenarios exactly against A1 context; return unsupported/insufficient for uncovered input; grade supported spots via A4, then expose in A5. Explicitly test payout-context limitations and incomplete baseline warnings.
+
+Integrate callable engine analysis through The Study backend with structured,
+versioned results, provenance, resource limits and explicit capability scope.
+Verify actual application contracts before implementation. Equity is distinct
+from strategic EV and decision grading. Retain approved references alongside
+on-demand verified calculations; add solving only for measured feasible models.
+Application authentication, persistence, parsing, job orchestration and UI stay
+in the application. Interface and production strategy approvals remain separate.
 
 ## Verification workflow to conserve Codex resources
 
@@ -126,12 +163,12 @@ For routine slices:
 
 **No estimate is a commitment.** The S0 research's multiweek timelines are indicative and depend on correctness, performance and available reviewer expertise. Never skip validation to hit a calendar date.
 
-## Next implementation authorization
+## Historical initial implementation authorization
 
 After final product-owner approval of PE0-D, **PE0-B — Rust Repository Foundation** requires separate authorization. Its scope is the Cargo library and tooling above; PE1 poker code, PE5 CFR, and A3 datasets require their own phase gates.
 
 
-## v0.2 implementation preflight and stop/go checks
+## v0.2 preflight context and continuing stop/go checks
 
 **PE0-D — Architecture and Design Validation:** completed by Codex, awaiting final product-owner approval; scope and evidence are recorded above and in the PE0-D report. No Rust implementation.
 

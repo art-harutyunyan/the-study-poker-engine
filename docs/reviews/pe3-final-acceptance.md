@@ -5,7 +5,26 @@ Repository: `art-harutyunyan/the-study-poker-engine`.
 Branch: `feature/pe3-heads-up-equity`.
 Reviewed source: `11e9eb4d42a46043257543c0fdd6f9973aa26937`.
 
-## 1. Recommendation and scope
+## Owner-directed scope update - 2026-12-07
+
+The owner discontinued T01 and Windows-specific security investigation,
+executable-byte binding, artifact/directory leases and wrapper supplemental gates.
+Those requirements are **superseded, not passed**. They are no longer prerequisites
+to PE3 development or acceptance. Historical failures and not-started executions
+remain in their original classifications; discontinued workloads are not authorized
+for execution, restoration, regeneration or replacement by this cleanup.
+
+Use the existing working Rust toolchain and development environment. Ubuntu is
+only a potential future production deployment target, not a current implementation
+or verification requirement. No OS/toolchain/deployment investigation, environment
+changes or CI platform changes are in cleanup scope. The engine
+is intended to support a future callable analysis backend alongside validated
+precomputed references. This cleanup implements no interface or poker capability.
+Actual bounded public-range verification remains pending. PE3 is incomplete;
+current-checkpoint certification and CI results are not established by this record.
+PR #5 merge and PE4 remain unauthorized.
+
+## 1. Historical recommendation and scope
 
 **B. CONDITIONAL — SPECIFIC ACCEPTANCE GAPS REMAIN.**
 
@@ -26,7 +45,7 @@ configuration or CI. No experiment, ignored entry, permit, authorization variabl
 commit, push, merge, deployment or PE4 work was performed. All earlier individual
 execution authorizations are consumed, including the first failed attempt. None
 is available for reuse. Historical unchecked plan boxes describe staged approvals;
-this report provides the current acceptance assessment without editing them.
+this report provided the acceptance assessment at its historical checkpoint.
 
 ## 2. Preflight and evidence inventory
 
@@ -200,7 +219,7 @@ The permit SHA-256 is
 the consumed marker is
 `be4dd8b27f5d38a7fadf982781d890c72b830f2067563a405deeda35e51ea3f2`.
 The full attempt's four retained files total 13,958 bytes. Earlier retained
-production/calibration artifacts were unchanged. Current HEAD differs from the
+production/calibration artifacts were unchanged. The audit HEAD differed from the
 5C2 execution source only by adding its result report; executable source is
 unchanged.
 
@@ -301,7 +320,8 @@ Only three distinct production pair identities were measured. PE2 hot evaluator
 benchmarks are not full-equity or request latency measurements.
 
 Task 4A's measure-first/defer-cache strategy remains appropriate as a
-recommendation: keep the current uncached design pending an owner decision.
+historical recommendation. D03 has since approved conditional uncached eligibility,
+without supplying the missing public-path and component measurements.
 Validation/enumeration/evaluator component costs, real range request latency,
 representative reuse/hit rates, service latency targets, cache lookup/validation
 cost, actual cache storage overhead and invalidation lifecycle are unmeasured
@@ -310,7 +330,7 @@ batch range or limit increase is adopted. All-pairs work would visit
 2,781,381,002,400 boards naively; payload arithmetic in Task 4A is not permission
 or measured storage for such a computation.
 
-## 7. Operational safety assessment
+## 7. Historical operational safety assessment
 
 The Windows test supervisors provide Job membership, kill-on-close, one child,
 nonce-bound IPC/heartbeat, cooperative stop, separate hard watchdog, bounded
@@ -340,15 +360,17 @@ this audit treats the discrepancy as protocol hardening/verification debt, not
 an observed breach or a disproved historical count. No malformed transcript was
 executed to probe it in this documentation task.
 
-The parent nevertheless should fail closed on malformed, duplicate, prefixed or
-unterminated READY records, matching the newer harness. Before another production
-experiment, propose a separately reviewed implementation-only correction with
-cheap parser regressions, preserving source identity, clean checkout, nonce/Job
-checks, limits, candidate allowlist and execution guard. No such correction is
-implemented here. If independent review establishes an actual safety bypass,
-recommendation must change to C rather than launch a verification experiment.
+The historical parser finding was subsequently closed by Task 5E1, as recorded
+in [acceptance preparation](pe3-acceptance-preparation.md). Its earlier wording
+and Windows operational assessment describe the audited checkpoint only.
 
-## 8. Requirement traceability matrix
+## 8. Historical requirement traceability matrix
+
+Every status and action in this matrix describes the original audit checkpoint,
+not a current instruction or certification. Rows 16 and 42 were later closed in
+[acceptance preparation](pe3-acceptance-preparation.md); Windows supplemental
+requirements are now superseded. The original 48/6/2/5 totals below and later
+50/5/1/5 reconciliation are historical counts, not cleaned-checkpoint certification.
 
 Evidence types: D=mathematical derivation; S=source inspection;
 T=ordinary tests/recorded regression evidence; R=recorded supervised execution;
@@ -436,7 +458,7 @@ experiment or Git mutations. Earlier task-specific reviews, including the
 full-result review, do not replace this separate final review. No source
 correction is within this task's scope.
 
-## 10. Verification and current delivery state
+## 10. Historical verification and delivery state
 
 | Command/evidence | Actual result |
 |---|---|
@@ -484,33 +506,29 @@ repository commit IDs resolve locally, with the CI synthetic merge identity
 verified from job logs and the compiler identity from `rustc -Vv`, rather than
 misclassifying either as an engine commit. HEAD remains the reviewed baseline.
 
-## 11. Smallest next tasks and owner decision
+## Current PE3 completion checklist
 
-First propose an **implementation-only production supervisor verification task**:
-make READY framing exact/unique with bounded diagnostics and cheap regressions,
-and, if the owner chooses the actual-swap gap next, narrowly add the reversed B
-candidate with source/guard review. Preserve the exact source/clean checkout
-requirements, full-run guard, one-child/resource limits and existing AA golden.
-This is a proposal, not permission to edit or execute.
+- Preserve exact heads-up showdown mathematics, complete-only publication,
+  blocker-conditioned range weighting and the existing explicit workload budgets.
+- Retain independent oracle comparisons and the completed asymmetric swap evidence;
+  preserve their source identities, limitations and consumed-attempt accounting.
+- Obtain actual bounded public `range_equity` verification under a separately
+  reviewed, authorized scope; source delegation and historical fixed-pair counts
+  cannot substitute for a successful public request. Preserve ceiling one.
+- Complete D01's host-qualified 20-second representative request comparison and
+  D02's targeted validation, enumeration and seven-card evaluator measurements.
+- Apply D03's conditional uncached eligibility and complete proportionate D04
+  custody, retention and recoverability evidence with unresolved storage explicit.
+- Verify the cleaned checkpoint with applicable bounded regressions and ordinary
+  static gates, identify actual current CI evidence, then obtain independent review
+  and explicit final owner acceptance. Historical CI is not a current pass.
 
-After that separate review and a fresh clean checkpoint, request **one separately
-authorized supervised reversed B run**, `Qc Qd | As Kh`, within the unchanged
-115/120-second production envelope. Predeclared expectations are
-W=975,909, L=730,541, T=5,854, N=1,712,304, H2=1,957,672, V2=1,466,936.
-Never substitute the current fixed candidate entry or reuse a consumed token.
+Removing Windows/T01 supplemental requirements materially changes the operational
+acceptance approach; independent review and final owner acceptance must assess
+that change explicitly. It does not waive mathematical verification, resource
+safeguards, complete results, durable evidence or performance requirements.
 
-For the range integration gap, separately review an implementation-only supervised
-bridge through the public range API, then request one fresh one-opponent real
-execution using B's known counts, with blocked positive and zero-weight source
-rows so conditioning is exercised while only one compatible positive remains.
-Keep the public maximum exactly one. A synthetic unequal fixture remains the
-evidence for multi-opponent arithmetic; no larger real range is implied.
-
-The owner should also decide whether component profiling and a workload/latency
-specification are necessary before accepting the performance portion, record the
-uncached disposition, and assign durable evidence retention. No cache adoption is
-recommended from timings alone. No mandatory swap evidence is waived here.
-
-The owner retains the final acceptance decision. This report recommends B and
-stops at review; it neither accepts PE3 nor authorizes merging PR #5 or starting
-PE4.
+The smallest next verification task is to scope the portable, bounded public-range
+verification and retained component measurements using preserved mathematical
+fixtures, with exact inputs, budgets, host and evidence custody reviewed before
+execution. This record authorizes no genuine calculation or harness rewrite.

@@ -1,71 +1,94 @@
 # The Study Poker Engine
 
-An offline Rust research engine for poker mathematics and independently verified
-strategy research. PE0-B currently contains only the library foundation, a smoke
-test, and development infrastructure; poker logic belongs to later approved phases.
+Rust poker mathematics and analysis for The Study coaching platform. Use the
+existing working Rust toolchain and standard development environment. Ubuntu is
+only a potential future production deployment target, not a current implementation
+or verification requirement. This cleanup changes no development environment or
+CI platform configuration.
 
-The separate **PokerCoachApp** application owns GG hand-history parsing,
-observed hand reconstruction, A1 decision extraction, A2 strategy contracts,
-A3 source matching, and future A4 grading/A5 Replayer integration. The engine
-will produce research artifacts for separate review and approval. The application
-will consume frozen, approved references without a live solver dependency.
+## Product boundary
 
-## Developer setup
-
-Use **Rust 1.100.1**, edition 2024, with Cargo, rustfmt, and Clippy. The repository's
-`rust-toolchain.toml` selects the exact release; the moving `stable` alias is not
-the project pin. PE0-B and PE1 use the standard library only.
-
-- **Windows x64:** install official Rustup using the
-  [Rust installation instructions](https://rust-lang.org/tools/install/).
-  The MSVC target needs Visual Studio C++ x64/x86 Build Tools and a Windows SDK;
-  see the [official MSVC prerequisites](https://rust-lang.github.io/rustup/installation/windows-msvc.html).
-  Existing compatible Build Tools can be used; this project was verified locally
-  with Build Tools 2019. Reopen PowerShell/VS Code after installation if Rust is
-  absent from PATH; user Rust binaries normally live in `%USERPROFILE%\.cargo\bin`.
-- **Linux:** install official Rustup from the same instructions, plus a system
-  C compiler/linker and libc development headers (for example Ubuntu's
-  `build-essential` package). Git is needed to clone the repository.
-
-From the repository root, provision and inspect the exact native-host toolchain:
+The intended logical flow is:
 
 ```text
-rustup toolchain install 1.100.1 --profile minimal --component rustfmt --component clippy
-rustup show active-toolchain
-rustc -Vv
-cargo -V
+The Study frontend -> application backend -> callable Rust analysis
+                   -> structured results -> backend and visualization
 ```
 
-Confirm release `1.100.1`; Windows should report host `x86_64-pc-windows-msvc`.
-Build with `cargo build --locked`. Before requesting review, run:
+The application owns authentication, GG hand-history upload/parsing, observed
+hand reconstruction, normalized decision contexts, job orchestration, persistence
+and UI/Replayer presentation. Do not duplicate its parser or ledger here.
+
+The engine owns poker mathematics, evaluation, equity, counterfactual game and
+utility models, future solving, validated strategy lookup, and supported EV and
+decision-quality analysis with explicit limitations. Approved precomputed
+strategies remain useful alongside on-demand calculations and, where measured
+feasibility supports it, solving. An upload need not trigger a new solver run.
+No API implementation, HTTP framework, database, queue or deployment topology
+has been authorized by this cleanup.
+
+## Current capabilities and phase gates
+
+The root library implements cards, exact combinations, blockers, hand evaluation,
+exact fixed-combo heads-up showdown equity with complete-only results and
+cancellation/deadlines, and blocker-conditioned weighted opponent ranges. Public
+range execution currently permits at most one positive compatible opponent combo
+per request; broader range validation is separate from that execution budget.
+Independent reference evaluators and equity algorithms remain in the test suite.
+
+**PE3 is incomplete.** Actual bounded public-range verification, qualified
+performance/resource measurements, durable reproducible evidence, independent
+review and owner acceptance remain required. The historical 50/5/1/5 assessment
+does not certify this checkpoint. See the
+[current acceptance checklist](docs/reviews/pe3-acceptance-preparation.md).
+
+Equity is not strategic EV. Heads-up chip-EV research does not establish complete
+multiplayer tournament GTO advice, and research results are not automatically
+approved production strategies.
+
+The [roadmap](docs/plans/implementation-roadmap.md) retains PE0 foundation, PE1
+cards/combinations, PE2 evaluation, PE3 equity, PE4 game/utilities, PE5 CFR, PE6
+independent solver verification, PE7 conditional multiplayer research, PE8
+versioned validated strategies and PE9 application integration. An optional early
+analysis interface after PE3 needs separate approval and cannot delay PE4–PE6
+without a product decision. PE4 and later implementation remain unauthorized.
+
+## Development and bounded verification
+
+Use the existing pinned **Rust 1.100.1**, edition 2024, with Cargo, rustfmt and
+Clippy. Keep `Cargo.lock` tracked and `/target/` ignored. Use the existing installed
+toolchain; do not install/update dependencies, inspect alternative installations,
+investigate operating systems or deployment infrastructure, or reconfigure the
+development environment as part of cleanup.
+
+From the repository root, use these explicitly selected ordinary mathematical
+regressions and static checks:
 
 ```text
-cargo test --locked
+cargo test --locked --lib --test cards --test combos --test evaluator --test evaluator_differential --test equity --test equity_differential --test range_equity
 cargo fmt --all -- --check
 cargo clippy --all-targets --locked -- -D warnings
 cargo check --all-targets --locked
 ```
 
-Keep `Cargo.lock` in version control and `/target/` out of Git. The
-[CI workflow](.github/workflows/ci.yml) runs these same four checks on
-`windows-latest` and `ubuntu-latest` for pull requests targeting `main` and
-pushes to `main`. It installs the exact compiler and rejects mismatched compiler
-or Cargo versions. Remote results remain pending until the workflow runs on
-GitHub; see the [Task 2 evidence](docs/reviews/pe0-b-task2-evidence.md).
+These targets exclude mixed legacy supervisors and the exhaustive census target;
+the ignored evaluator benchmark is not run. Do not add `--ignored` or run full
+equity experiments without separate authorization. The
+[CI workflow](.github/workflows/ci.yml) retains its existing Windows/Ubuntu matrix
+and PowerShell shell, with exact compiler/Cargo version validation. Only its test
+selection is narrowed to these bounded regressions. Remote CI remains unverified
+until the changed workflow actually runs on GitHub.
 
-## Design and contributions
+The discontinued PowerShell/T01 files are removed. Six mixed legacy harness files
+retain mathematical/reference and result-validation code because a larger
+extraction is outside cleanup scope. Their launch entrypoints are retired; their
+historical Windows controls are not current acceptance requirements. The smallest
+next preparation task is a separately approved portable bounded public-range
+verification adapter that preserves complete-only results and explicit budgets.
 
 Start with the [PRD](docs/PRD/poker-engine-prd.md),
 [architecture](docs/architecture/technical-architecture.md),
-[mathematics](docs/specifications/mathematical-specification.md), and
-[roadmap](docs/plans/implementation-roadmap.md). The
-[ADR index](docs/decisions/README.md) distinguishes accepted decisions from
-proposals; [ADR-0001](docs/decisions/ADR-0001-rust-foundation.md) records the
-accepted foundation. [AGENTS.md](AGENTS.md) provides concise project guidance.
-
-Contribute one authorized task at a time: read its phase plan, add focused tests
-for new behavior, make the smallest change, run the required checks, and submit
-the diff and actual evidence for independent review and owner acceptance. Poker
-mathematics requires independent verification. A research result is not an
-approved A3 source, and a HU model does not establish 8-max tournament advice.
-Commit, push, merge, deployment, and later phase work require authorization.
+[mathematical specification](docs/specifications/mathematical-specification.md),
+[accepted ADRs](docs/decisions/README.md) and [project instructions](AGENTS.md).
+Contribute one authorized task at a time with independent mathematical review.
+Commits, pushes, merges, deployment and later phases need authorization.

@@ -2,15 +2,34 @@
 
 Date: 2026-12-06 (client date, Asia/Yerevan).
 
-## Classification and authorization accounting
+## Owner-directed scope update - 2026-12-07
+
+The owner discontinued T01 and Windows-specific security investigation,
+executable-byte binding, artifact/directory leases and wrapper supplemental gates.
+Those requirements are **superseded, not passed**. They are no longer prerequisites
+to PE3 development or acceptance. Historical failures and not-started executions
+remain in their original classifications; discontinued workloads are not authorized
+for execution, restoration, regeneration or replacement by this cleanup.
+
+Use the existing working Rust toolchain and development environment. Ubuntu is
+only a potential future production deployment target, not a current implementation
+or verification requirement. No OS/toolchain/deployment investigation, environment
+changes or CI platform changes are in cleanup scope. The engine
+is intended to support a future callable analysis backend alongside validated
+precomputed references. This cleanup implements no interface or poker capability.
+Actual bounded public-range verification remains pending. PE3 is incomplete;
+current-checkpoint certification and CI results are not established by this record.
+PR #5 merge and PE4 remain unauthorized.
+
+## Historical classification and authorization accounting
 
 **NOT STARTED.** Independent wrapper review found material issues before any
 execution authorization variables were prepared or allowance consumed. The owner
 requires stopping on a material pre-execution finding. No wrapper correction or
 calculation followed. The one permitted Cargo calculation invocation was never
 initiated; calculation parent invocations **0**, calculation children **0**,
-completed real matchups **0**, retries **0**. The allowance is unconsumed, but the
-failed conditional gate prevents proceeding under this task.
+completed real matchups **0**, retries **0**. The allowance was unconsumed at that historical stop. It is not a current
+execution authorization; the discontinued wrapper task will not be resumed.
 
 Repository: `art-harutyunyan/the-study-poker-engine`.
 Checkout: `C:\Arthur\Repos\Poker\the-study-poker-engine`.
@@ -196,18 +215,13 @@ status:
 ?? docs/reviews/pe3-task5f2-public-range-result.md
 ```
 
-## Required correction and remaining owner decisions
+## Current disposition
 
-Correct and independently review the external wrapper in a separately authorized
-preparation step: exclusive fail-if-existing directory creation; bounded,
-unconditional Cargo-tree cleanup/reaping on all post-launch failures; bounded
-reader shutdown; accurate conservative partial-consumption accounting. No Rust
-library/supervisor source correction is indicated by these findings.
-
-Do not invoke or reuse the unexecuted draft. Successful wrapper review and all
-native runtime gates must precede any newly authorized execution task. This task
-does not close the real public-range integration evidence gap. It proves neither
-real multi-opponent aggregation nor general latency. Final performance/cache
-disposition, workload/latency requirements, durable evidence retention and official
-PE3 acceptance remain owner decisions. No PE4/integration, commit, push, merge or
-deployment occurred.
+The historical correction plan for the external wrapper is superseded by the
+owner directive, not completed or passed. The recorded Important 2 / Minor 1
+findings remain historical failed-gate evidence; no wrapper repair or successful
+calculation is inferred from removal of that gate. Do not invoke or reuse the
+unexecuted draft. Actual bounded public-range verification, performance evidence,
+durable custody, independent review and final owner acceptance remain pending.
+See [acceptance preparation](pe3-acceptance-preparation.md) for the current checklist.
+PE3 remains incomplete; PR #5 merge and PE4 remain unauthorized.

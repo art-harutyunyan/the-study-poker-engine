@@ -1,4 +1,9 @@
-//! Development-only child protocol. No ordinary test evaluates a full matchup.
+//! Mathematical fixtures and historical Windows child protocol.
+//!
+//! The owner discontinued this process harness. Its ignored entries reject all
+//! execution, including synthetic smoke runs. Shared parsers, complete-result
+//! checks, cancellation/deadline regressions and workload ceilings remain useful.
+//! A separate task must extract portable bounded public-range verification.
 use std::io::{BufRead, BufReader, Read};
 use std::sync::atomic::{AtomicBool, AtomicU8, Ordering};
 use std::sync::{Arc, mpsc};
@@ -14,6 +19,10 @@ const PAIR: &str = "Ac Ad|Ah As";
 const AUTHORIZATION: &str = "EXECUTE-ONE-ACAD-AHAS";
 const PUBLIC_RANGE_AUTHORIZATION: &str = "EXECUTE-ONE-PE3-PUBLIC-RANGE-B";
 const PUBLIC_RANGE_INPUT: &str = "As_Kh|Qc_Qd:3.0,As_Ac:10.0,2c_3d:0.0|max=1";
+
+fn reject_retired_execution() {
+    panic!("retired Windows PE3 harness: execution is disabled by owner directive");
+}
 
 fn public_range_workload() -> Result<(Combo, WeightedRange), &'static str> {
     let hero = range_hand("As", "Kh");
@@ -967,16 +976,18 @@ fn full_entry_requires_exact_name_selection_and_rejects_broad_ignored_runs() {
 mod supervisor;
 
 #[test]
-#[ignore = "bounded Windows supervisor safety suite; no full authorization"]
+#[ignore = "retired Windows harness: synthetic execution is disabled"]
 fn pe3_supervisor_smoke() {
+    reject_retired_execution();
     #[cfg(windows)]
     supervisor::smoke();
     require_windows();
 }
 
 #[test]
-#[ignore = "FULL MATCHUP supervisor: separate explicit owner execution authorization required"]
+#[ignore = "retired Windows harness: genuine execution is disabled"]
 fn pe3_supervisor_full() {
+    reject_retired_execution();
     require_exact_selection("pe3_supervisor_full");
     require_windows();
     require_release();
@@ -991,8 +1002,9 @@ fn pe3_supervisor_full() {
 }
 
 #[test]
-#[ignore = "FULL candidate supervisor: fresh candidate-specific execution approval required"]
+#[ignore = "retired Windows harness: genuine execution is disabled"]
 fn pe3_supervisor_candidate() {
+    reject_retired_execution();
     require_exact_selection("pe3_supervisor_candidate");
     require_windows();
     require_release();
@@ -1007,8 +1019,9 @@ fn pe3_supervisor_candidate() {
 }
 
 #[test]
-#[ignore = "REAL public range supervisor: fresh separate owner execution approval required"]
+#[ignore = "retired Windows harness: genuine execution is disabled"]
 fn pe3_public_range_supervisor() {
+    reject_retired_execution();
     require_exact_selection("pe3_public_range_supervisor");
     require_windows();
     require_release();
@@ -1027,8 +1040,9 @@ fn pe3_public_range_supervisor() {
 }
 
 #[test]
-#[ignore = "REAL public range child: only the separately authorized exact Windows parent may launch"]
+#[ignore = "retired Windows harness: genuine execution is disabled"]
 fn pe3_public_range_child() {
+    reject_retired_execution();
     require_exact_selection("pe3_public_range_child");
     validate_public_range_guard(
         &setting("PE3_AUTHORIZATION"),
@@ -1282,8 +1296,9 @@ fn connect() -> Bridge {
 }
 
 #[test]
-#[ignore = "dedicated bounded child; invoke only through the Windows supervisor"]
+#[ignore = "retired Windows harness: synthetic execution is disabled"]
 fn pe3_supervised_smoke() {
+    reject_retired_execution();
     require_windows();
     assert_eq!(setting("PE3_MODE"), "smoke");
     assert!(
@@ -1342,8 +1357,9 @@ fn pe3_supervised_smoke() {
 }
 
 #[test]
-#[ignore = "FULL MATCHUP: separate owner authorization and active release supervisor required"]
+#[ignore = "retired Windows harness: genuine execution is disabled"]
 fn pe3_exact_acad_ahas() {
+    reject_retired_execution();
     require_exact_selection("pe3_exact_acad_ahas");
     // This is deliberately checked before connecting, allocating or evaluating.
     assert_eq!(
@@ -1376,8 +1392,9 @@ fn pe3_exact_acad_ahas() {
 }
 
 #[test]
-#[ignore = "FULL candidate child: only an authorized exact Windows supervisor entry may launch"]
+#[ignore = "retired Windows harness: genuine execution is disabled"]
 fn pe3_exact_candidate() {
+    reject_retired_execution();
     require_exact_selection("pe3_exact_candidate");
     let candidate = Candidate::parse(&setting("PE3_PAIR")).expect("unsupported pair");
     // Configuration is not permission: fail before READY or kernel construction.

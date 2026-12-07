@@ -1,11 +1,11 @@
 # The Study Poker Engine — Product Requirements Document
 
 **Version:** 0.2 — reconciled draft  
-**Status:** DRAFT — architecture alignment completed; product-owner approval and PE0-D decisions pending  
-**Date:** 2026-12-03  
+**Status:** Product direction aligned by owner directive; implementation and acceptance remain phase-gated
+**Date:** 2026-12-07
 **Repository:** `the-study-poker-engine`  
 **Consumer:** The Study / `PokerCoachApp`  
-**Proposed implementation:** Offline Rust research/CLI workspace  
+**Target implementation:** Callable Rust poker analysis backend with validated strategy generation
 **Document owner:** Product owner  
 **Companion documents:** [`../architecture/technical-architecture.md`](../architecture/technical-architecture.md), [`../specifications/mathematical-specification.md`](../specifications/mathematical-specification.md), [`../plans/implementation-roadmap.md`](../plans/implementation-roadmap.md), [`../decisions/README.md`](../decisions/README.md), [`../reviews/2026-12-03-architecture-audit.md`](../reviews/2026-12-03-architecture-audit.md)
 
@@ -15,11 +15,11 @@
 
 ## 1. Executive summary
 
-The Study Poker Engine is a standalone, independently testable poker mathematics and offline strategy-generation project. It supports The Study's longer-term goal of providing source-backed tournament decision analysis. It is **not** a replacement for the existing hand-history parser, HandLedger, A1 decision extraction, A2 recommendation contract, A3 applicability metadata, or Replayer.
+The Study Poker Engine is an independently testable Rust analytical backend for The Study poker coaching platform. It provides poker mathematics and structured analytical results, with future callable interfaces and independently validated strategy generation. The existing application retains its hand-history parser, HandLedger, A1 decision extraction, A2 recommendation contract, A3 applicability metadata and Replayer.
 
 The first engineering milestone is **a mathematically verified, exactly two-player, short-stack heads-up shove/fold game and its solving pipeline**. This establishes our card/equity/accounting/CFR and independent-verification foundation. It is not automatically a production tournament reference.
 
-A later, separately gated product milestone is **a reviewed strategy artifact for an explicitly defined real 8-handed short-stack decision family**, if computation, model quality, rights, and GG hand-history coverage justify it. The application will use only approved, frozen artifacts and must report unsupported situations honestly.
+A later, separately gated strategy milestone is **a reviewed strategy artifact for an explicitly defined real 8-handed short-stack decision family**, if computation, model quality, rights, and GG hand-history coverage justify it. The eventual backend may combine on-demand verified equity, approved precomputed strategies and on-demand solving where measured feasibility supports it. Unsupported scenarios must be reported explicitly; every uploaded hand need not trigger a new solve.
 
 **Governing rule:** *correctness before coverage; research output is not advice.*
 
@@ -29,7 +29,11 @@ The long-term loop is:
 
 `Observed hand → A1 decision context → exact source applicability → reviewed strategy → A4 decision grading → A5 replayer and training`
 
-The engine's separate offline loop is:
+The target logical analysis path is:
+
+`The Study frontend → The Study backend → Rust poker analysis engine → structured analysis results → backend and frontend visualization`
+
+The independently reviewed strategy-generation loop remains:
 
 `Versioned game model → deterministic poker payoffs → solver → independent quality checks → research artifact → source review → frozen, approved reference`
 
@@ -53,9 +57,16 @@ Owning an implementation does **not** itself make calculated strategies correct,
 
 The MVP succeeds when it produces a **research-only** reproducible HU push/fold strategy and verification packet for a precisely stated two-player chip-EV game. The solver must pass the published mathematical tests and an independent best-response calculation. No production application connection is required for MVP acceptance.
 
-### 3.2 Product-facing milestone — conditional PE7 through PE9
+### 3.2 Strategy product milestone — conditional PE7 through PE9
 
-The next milestone succeeds only if an approved reference actually matches **real imported tournament scenarios** and The Study correctly uses it in A3/A4/A5. A HU result may **not** be relabeled as an 8-max RFI solution; a multi-player solver, valid source data and separately approved scope are required.
+The strategy-reference milestone succeeds only if an approved reference actually matches **real imported tournament scenarios** and The Study correctly uses it in A3/A4/A5. A HU result may **not** be relabeled as an 8-max RFI solution; a multi-player solver, valid source data and separately approved scope are required.
+
+PE8 retains versioned validated strategy generation. PE9 encompasses callable
+analysis integration with The Study alongside approved reference consumption.
+An optional early interface milestone after PE3 may expose already verified
+capabilities only with separate owner authorization; it must not replace or delay
+PE4–PE6 without a separate product decision. This cleanup authorizes neither API
+implementation nor PE4 or later implementation.
 
 ### 3.3 Coverage decision before PE7
 
@@ -194,7 +205,7 @@ The engine shall **not** modify PokerCoachApp's observed-hand accounting or pars
 
 ### FR-19 Formal production promotion
 
-An A3 reference is created only after the source packet passes source rights, poker assumptions, independent numerical/model review, matrix completeness/fidelity, exact A1 applicability and approved transformation checks. Production approval is an **explicit external decision**; no solver green build, confidence flag, checksum or export script can set it automatically. Product analysis may use only the approved source version. When no source matches, the application must not invent a range or grade.
+An A3 reference is created only after the source packet passes source rights, poker assumptions, independent numerical/model review, matrix completeness/fidelity, exact A1 applicability and approved transformation checks. Production approval is an **explicit external decision**; no solver green build, confidence flag, checksum or export script can set it automatically. Strategy-based product analysis may use only the approved source version. When no source matches, the application must not invent a range or grade. Callable equity results carry their own verified capability scope and limitations; equity is not strategic EV or a strategy recommendation.
 
 ## 10. Quality model and claims
 
@@ -212,7 +223,7 @@ Do not treat (4) as automatically implying (5) or (6). The initial heads-up CFR 
 ## 11. Performance, resource and cost constraints
 
 - **Zero paid research dependency for initial MVP:** no cloud GPU, subscription or licensed range purchase without explicit owner approval.
-- **Primary machine:** current development laptop (observed S0.x environment: Windows, i7-1165G7, 16 GB RAM, no CUDA). Re-benchmark on the actual runtime for this repo.
+- **Development environment:** use the existing working Rust toolchain and standard development environment. Ubuntu is only a potential future production deployment target, not a current implementation or verification requirement. Do not investigate OS/toolchain/deployment alternatives or change the environment or CI platform configuration. Historical S0.x Windows laptop measurements (i7-1165G7, 16 GB RAM, no CUDA) retain their host context; new measurement requires its own approved scope and budget.
 - **Budget is a PE0-D approval artifact:** owner-approved per-spike maximum wall clock, RAM, disk, aggregate time and acceptable performance degradation. This PRD deliberately does not fabricate numeric caps. Tasks must stop/report at the cap and must not turn into unbounded multi-day processes.
 - **PE3-B mandatory before complete equity-cache build:** benchmark exact fixed-pair throughput, caching/suit symmetries, cache size, memory, numerical error and feasible stopping/abstraction strategies.
 - **Cost/value gate before PE7:** if verified HU results are too expensive to expand or the target GG corpus has too little matchable coverage, explicitly stop, narrow product scenario or consider a separately rights-cleared source rather than pretending HU results can cover 8-max.
@@ -221,17 +232,18 @@ Recorded performance may justify implementation change **only through a reviewed
 
 ## 12. Security, licensing and maintainability
 
-Rust toolchain and dependencies shall be pinned/locked after PE0-B approval. Third-party code use must document source commit, license and notices; bundled model weights, training data and numeric outputs need separate provenance review. Avoid AGPL source reuse absent product/legal approval. Offline CLI shall not require exposed endpoints, user credentials or network services during normal operation. Run reproducible CI for tests, formatting, lint and docs consistency; keep code comprehensible without reliance on one AI agent.
+Preserve pinned Rust 1.100.1, edition 2024, tracked Cargo.lock and the root library. Third-party code use must document source commit, license and notices; bundled model weights, training data and numeric outputs need separate provenance review. Avoid AGPL source reuse absent product/legal approval. Use portable Rust and ordinary tooling in the existing development environment. Do not impose platform-specific executable-verification infrastructure. Run reproducible CI for tests, formatting, lint and docs consistency; keep code comprehensible without reliance on one AI agent.
 
 ## 13. Repo ownership and integration architecture
 
-**`the-study-poker-engine` owns:** card/combo math, evaluator, equity, minimal solver-specific state and terminal accounting, chance model, CFR, independent BR/normal-form oracle, performance benchmarks and research reference export.
+**`the-study-poker-engine` owns:** card/combo math, evaluator, equity/ranges, counterfactual game state and utilities, chance model, solving and validated strategy lookup, independent BR/normal-form oracle, performance measurements, EV and supported decision-quality calculations, and structured results with explicit limitations.
 
-**`PokerCoachApp` owns:** GG HH import/parser, observed HandLedger, A1 decisions/context, A2 strategy recommendation/capability validator, A3 source applicability/approval, A4 grading and A5 replayer/UI.
+**`PokerCoachApp` owns:** authentication/users, GG HH upload/parser, observed HandLedger, normalized A1 decisions/context, A2 strategy recommendation/capability validator, A3 source applicability/approval, analysis-job orchestration, persistence, A4 grading workflow and A5 replayer/UI.
 
-A1 HandLedger and engine payout calculations may contain conceptually overlapping chip rules, but they must not share a risky live runtime dependency or be silently duplicated without cross-repo fixture comparison. No microservice or live solver call is planned. The engine's output boundary is **versioned, frozen and separately approved JSON**.
+A1 HandLedger reconstructs observed hands; the engine models counterfactual games. Preserve that distinction and cross-repo behavioral fixtures without duplicating the parser or ledger. Future callable analysis returns structured, versioned results with supported/unsupported/insufficient-context outcomes, provenance and limitations. Frozen, separately approved strategy references remain a valid analysis source. This logical architecture selects no HTTP framework, database, queue implementation or deployment topology.
 
-Do not prematurely create seven crates. Logical modules can be implemented in a minimal Rust workspace after PE0-D approves the structural ADR.
+Preserve the existing root library under accepted ADR-0001. Introduce additional
+crates only for demonstrated needs and separately reviewed scope.
 
 ## 14. Phases and approval gates
 
@@ -241,13 +253,13 @@ Do not prematurely create seven crates. Logical modules can be implemented in a 
 | **PE0-B** | Minimal Rust workspace, CI/test/format/lint, toolchain and evidence policy | Reproducible green skeleton, no poker math | **Separate owner approval** of PE0-D findings |
 | **PE1** | Cards/combo/classes/blockers | Exhaustive 52/1326/169 and mapping checks | PE0-B |
 | **PE2** | Evaluator | Independent 5-card census and 5–7-card differential evidence | PE1 + evaluator ADR |
-| **PE3** | Exact/estimated equity with transparent uncertainty | Exact-case oracle, conditioning tests, accuracy and resource evidence | PE2 + equity ADR; mandatory **PE3-B** profiling before full cache |
+| **PE3** | Exact HU fixed-combo and blocker-conditioned weighted range equity | Independent oracle, actual bounded public range verification, complete-only results and resource evidence | PE2 + equity ADR; mandatory **PE3-B** profiling before full cache |
 | **PE4** | HU game and terminal utility | Analytic accounting, private-information and normal-form fixed-policy verification | PE1–3 + game/chance ADR |
 | **PE5** | Vanilla CFR | Independently validated toy game, exact update/averaging tests | PE4 + CFR ADR |
 | **PE6** | Independent BR/exploitability + HU MVP sign-off | Predeclared threshold, error budget, repeatability and reviewer packet | PE5 + verification ADR |
 | **PE7** | Conditional multi-player research | Explicit 3-seat first; joint blocker/side-pot/deviation/performance evidence | Separate scope/coverage go/no-go |
-| **PE8** | Conditional source reference generation | Complete, reviewed, versioned source data with separate A3 approval | Exact target model and contract review |
-| **PE9** | Conditional A3→A4→A5 product integration | Approved matching recommendations, rejection/unsupported tests and measured coverage | PE8 approval |
+| **PE8** | Conditional versioned validated strategy generation | Complete, reviewed source data with separate A3 approval | Exact target model and contract review |
+| **PE9** | Conditional callable analysis and A3→A4→A5 integration | Verified structured results, approved matching recommendations, unsupported tests and measured coverage | Separate interface approval; PE8 approval for strategy references |
 
 The more detailed subtask sequencing and stop conditions are in [`implementation-roadmap.md`](../plans/implementation-roadmap.md). PE7–PE9 are **not guaranteed delivery commitments**. Successful PE6 does not authorize PE7. Detailed CFR mathematics may be finalized at the PE5 design gate, but the required choices and independent verification approach must be recognized now.
 
@@ -301,7 +313,12 @@ These are distinct states; no automation can promote one into another solely bec
 
 Open decisions are tracked as proposals in [`../decisions/README.md`](../decisions/README.md); location in a draft does not mean approval.
 
-## 19. Next authorized work candidate: PE0-D (design/read-only)
+## 19. Historical PE0-D work candidate (design/read-only)
+
+This section records the original design-stage scope. It is not the current
+work queue: accepted ADR-0001–0004 and subsequent task evidence govern the
+implemented foundations, while the 2026-12-07 directive governs this cleanup.
+It authorizes no repeat investigation or next implementation phase.
 
 Following owner approval of this reconciled documentation **as a baseline for research planning**, the first Codex task is strictly **PE0-D**. It should:
 
@@ -324,4 +341,4 @@ The long-term asset is the combination of **correct mathematical models + indepe
 
 - **v0.1:** original full PRD draft created in conversation and copied into `docs/PRD/poker-engine-prd.md` by the product owner.
 - **v0.2:** reconciled replacement drafted against the v0.2 architecture, mathematics, roadmap and the 2026-12-03 review; implements documented review findings without implying that PE0-D ADRs are already accepted.
-- **Current status:** **DRAFT — review pending**. Owner acceptance of this documentation baseline is not permission to implement PE1+ or to approve strategy references.
+- **Historical v0.2 status:** **DRAFT — review pending**. The current product direction is aligned by the 2026-12-07 owner directive; acceptance of documentation does not authorize another implementation phase or approve strategy references.

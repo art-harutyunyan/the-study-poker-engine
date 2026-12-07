@@ -1,4 +1,8 @@
-//! Windows-only, purpose-built supervisor; never linked into the library.
+//! Retired Windows supervisor; never linked into the library.
+//!
+//! Frozen historical coupling: result parsers and conservation regressions share
+//! this module with native process handling. All launch paths reject execution.
+//! Portable bounded public-range verification requires a separate extraction task.
 use std::ffi::c_void;
 use std::io::{Read, Write};
 use std::os::windows::{io::AsRawHandle, process::CommandExt};
@@ -955,6 +959,7 @@ fn run_selected(
 }
 
 fn run_workload(fixture: &str, source: Option<&str>, workload: Workload) -> Report {
+    super::reject_retired_execution();
     let full = fixture == "full";
     let (cooperative_ms, hard_ms, mut memory_limit, log_limit) = if full {
         (115000_u64, 120000_u64, 512 * 1024 * 1024, 1024 * 1024)
@@ -1248,6 +1253,7 @@ fn run_workload(fixture: &str, source: Option<&str>, workload: Workload) -> Repo
 }
 
 pub fn smoke() {
+    super::reject_retired_execution();
     smoke_fixtures(&[
         "success",
         "cancel",
@@ -1263,10 +1269,10 @@ pub fn smoke() {
 }
 
 #[test]
-#[ignore = "bounded synthetic Windows READY safety suite; no real child entries or authorization"]
+#[ignore = "retired Windows harness: synthetic execution is disabled"]
 fn ready_protocol_synthetic_smoke() {
-    // Preserve the original suite, including its denied real-entry guards, but
-    // select only the existing synthetic child for this task's smoke execution.
+    super::reject_retired_execution();
+    // Historical synthetic suite retained because it shares the retired adapter.
     smoke_fixtures(&[
         "success",
         "cancel",
@@ -1280,6 +1286,7 @@ fn ready_protocol_synthetic_smoke() {
 }
 
 fn smoke_fixtures(fixtures: &[&str]) {
+    super::reject_retired_execution();
     let _single = SingleRun::acquire();
     assert!(
         super::setting("PE3_AUTHORIZATION").is_empty(),
@@ -1401,6 +1408,7 @@ fn read_git_stream(mut reader: impl Read, limit: usize) -> std::io::Result<(Vec<
 }
 
 fn git_metadata(repo: &str, args: &[&str]) -> Result<String, String> {
+    super::reject_retired_execution();
     let mut child = Command::new("git")
         .arg("-c")
         .arg(git_safe_directory(repo))
@@ -1576,7 +1584,9 @@ fn git_capture_drains_but_retains_only_its_fixed_byte_budget() {
 }
 
 #[test]
+#[ignore = "retired Windows harness: Git process fixture is execution-disabled"]
 fn corrected_git_metadata_reads_checkout_without_claiming_it_is_clean() {
+    super::reject_retired_execution();
     let repo = env!("CARGO_MANIFEST_DIR");
     let head = git_metadata(repo, &["rev-parse", "HEAD"]).unwrap();
     assert_eq!(head.trim().len(), 40);
@@ -1603,14 +1613,17 @@ fn successful_nonempty_status_still_rejects_untracked_failure_evidence() {
 }
 
 pub fn full() {
+    super::reject_retired_execution();
     full_for(super::Candidate::A, true);
 }
 
 pub fn candidate_full(candidate: super::Candidate) {
+    super::reject_retired_execution();
     full_for(candidate, false);
 }
 
 fn full_for(candidate: super::Candidate, legacy: bool) {
+    super::reject_retired_execution();
     let _single = SingleRun::acquire();
     super::require_release();
     assert_eq!(
@@ -1644,6 +1657,7 @@ fn full_for(candidate: super::Candidate, legacy: bool) {
 }
 
 fn full_source(legacy: bool) -> String {
+    super::reject_retired_execution();
     let repo = env!("CARGO_MANIFEST_DIR");
     let git = |args: &[&str]| git_metadata(repo, args).unwrap_or_else(|error| panic!("{error}"));
     let sha = git(&["rev-parse", "HEAD"]);
@@ -1668,6 +1682,7 @@ fn full_source(legacy: bool) -> String {
 }
 
 pub fn public_range_full() {
+    super::reject_retired_execution();
     let _single = SingleRun::acquire();
     super::require_release();
     assert_eq!(
@@ -2136,7 +2151,9 @@ fn rejected_golden_or_corrupt_records_cannot_receive_the_verified_label() {
 }
 
 #[test]
+#[ignore = "retired Windows harness: native Job fixture is execution-disabled"]
 fn missing_job_denies_manual_execution() {
+    super::reject_retired_execution();
     assert!(!verify_membership("missing-pe3-supervisor-job"));
 }
 

@@ -2,16 +2,24 @@
 
 ## Product and ownership
 
-This repository is a separate offline Rust engine for poker mathematics and
-independently verified strategy research. PE0-B establishes infrastructure;
-poker functionality requires later phase authorization.
+This repository contains The Study's Rust poker analysis engine. Use the existing
+working Rust toolchain and standard development environment. Ubuntu is only a
+potential future production deployment target, not a current implementation or
+verification requirement. Do not investigate operating systems, alternative Rust
+installations or deployment infrastructure, change the development environment,
+or modify CI platform configuration. Implement only separately authorized milestones.
 
 `PokerCoachApp` is the existing The Study application. It owns GG hand-history
 parsing, observed hand reconstruction, A1 decision extraction, A2 strategy
 recommendation contracts, A3 applicability/source matching, future A4 grading,
 and A5 Replayer integration. Do not rebuild the application inside this engine.
-The intended boundary is offline output, separate review, then approved frozen
-strategy references consumed by the application.
+The application also owns authentication, persistence, analysis-job orchestration
+and presentation. The logical boundary is frontend -> application backend ->
+callable Rust analysis -> structured results -> application. Rust owns poker
+mathematics, counterfactual game/utility models, future solving, validated strategy
+lookup and supported EV analysis. Preserve approved precomputed references;
+not every uploaded hand requires a solver run. Do not select an HTTP framework,
+database, queue or deployment topology without separate authorization.
 
 ## Source of truth
 
@@ -42,11 +50,28 @@ repository rules, with the user's explicit instructions taking precedence.
   promote research artifacts to production strategy sources.
 - Use the root library, edition 2024 and pinned Rust 1.100.1. PE0-B/PE1 use only
   the standard library; keep `Cargo.lock` tracked and `/target/` ignored.
-- Run `cargo test --locked`, `cargo fmt --all -- --check`,
+- Run the explicitly selected bounded mathematical regression targets in README,
+  `cargo fmt --all -- --check`,
   `cargo clippy --all-targets --locked -- -D warnings`, and
   `cargo check --all-targets --locked` at the required verification gate.
   Report actual results, limitations, and remote CI status honestly.
 - Do not commit, push, merge, or deploy without authorization.
+
+## Current PE3 gate
+
+PE3 remains incomplete. Actual bounded public-range verification, qualified D01
+latency, D02 component measurements, D03 conditional uncached eligibility, D04
+durable evidence and independent review/owner acceptance remain applicable.
+Historical acceptance counts do not certify the current checkpoint.
+
+T01 executable binding, native artifact/directory leases, Microsoft investigation
+tasks and discontinued PowerShell-wrapper gates are superseded, not passed. Do
+not rebuild or execute equivalent workloads. Mixed legacy harnesses retain
+mathematical assertions and independent reference algorithms where extraction
+would require a larger rewrite; their retired launch adapters are not authorized
+execution paths. Preserve complete-only results, cancellation, deadlines and
+workload budgets. Portable public-range verification preparation needs separate
+authorization. Neither an early analysis interface nor PE4 is authorized.
 
 ## Cross-repository work
 

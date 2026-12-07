@@ -1,4 +1,8 @@
-//! Windows-only, purpose-built supervisor; never linked into the library.
+//! Retired Windows reference supervisor; never linked into the library.
+//!
+//! Frozen historical coupling: retain complete-sample validation and resource
+//! ceilings while rejecting every process launch. Native process and permit
+//! handling are discontinued; portable extraction is a separate authorized task.
 // Dedicated reference copy of reviewed Windows ownership/capture/Git patterns.
 // Production supervisor remains unchanged and is never imported by this module.
 use std::ffi::c_void;
@@ -257,6 +261,7 @@ fn sample_success_requires_exit_limits_complete_protocol_and_reaping() {
 }
 
 pub fn smoke() {
+    super::reject_retired_execution();
     let _single = SingleRun::acquire();
     assert!(!std::env::vars_os().any(|(key, _)| key.to_string_lossy().starts_with("PE3")));
     for fixture in super::SYNTHETIC_FIXTURES {
@@ -332,6 +337,7 @@ pub fn smoke() {
 }
 
 pub fn calibration() {
+    super::reject_retired_execution();
     let _single = SingleRun::acquire();
     super::require_no_production_authorization();
     let repo = env!("CARGO_MANIFEST_DIR");
@@ -407,6 +413,7 @@ pub fn calibration() {
 }
 
 pub fn child_attestation(source: &str, attempt: &str, nonce: &str) {
+    super::reject_retired_execution();
     snapshot();
     let permit =
         std::fs::canonicalize(super::setting("PE3_REF_PERMIT")).expect("parent permit required");
@@ -440,7 +447,9 @@ fn executable_snapshot_fails_on_missing_or_different_reference_sources() {
 }
 
 #[test]
+#[ignore = "retired Windows harness: permit consumption fixture is execution-disabled"]
 fn durable_consumption_is_atomic_create_new_and_rejects_reuse() {
+    super::reject_retired_execution();
     let path = std::env::temp_dir().join(format!(
         "pe3-ref-synthetic-consumption-{}-{}",
         std::process::id(),
@@ -860,6 +869,7 @@ fn read_git_stream(mut reader: impl Read, limit: usize) -> std::io::Result<(Vec<
 }
 
 fn git_metadata(repo: &str, args: &[&str]) -> Result<String, String> {
+    super::reject_retired_execution();
     let mut child = Command::new("git")
         .arg("-c")
         .arg(git_safe_directory(repo))
@@ -952,6 +962,7 @@ fn git_metadata_result(
 }
 
 fn run(mode: Mode<'_>) -> Report {
+    super::reject_retired_execution();
     let (fixture, context) = match mode {
         Mode::Calibration(c) => ("calibration", Some(c)),
         Mode::Synthetic(f) => (f, None),
