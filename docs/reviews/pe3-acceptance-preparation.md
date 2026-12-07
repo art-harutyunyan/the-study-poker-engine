@@ -2,6 +2,18 @@
 
 Original review: 2026-12-07, source `8030782a51364bfdf2fa4dc639ea794a23f7051e`.
 
+## PE3 final owner acceptance - 2026-12-07
+
+Arthur Harutyunyan explicitly accepted scoped PE3 after independent review;
+PR #5 was merged at `3ada06252ce32dd4be0e7f9766e2e20d3fecd8a4`.
+The [dated acceptance record](pe3-final-acceptance.md#pe3-cli-owner-acceptance-and-developer-utility---2026-12-07)
+closes row 58 separately, preserving the R5 and earlier snapshots below. Accepted
+mathematics, D01-D04 and the one-opponent range execution ceiling are unchanged.
+The separately authorized developer CLI follows PE3, requires its own review and
+owner acceptance, and does not start PE4. Its manual release-only one-matchup
+policy is recorded in that section; historical pending final-acceptance text below
+describes the earlier checkpoints.
+
 ## PE3-R5 final pending-acceptance status - 2026-12-07
 
 Reviewed committed baseline `6029c26fc43b913aaf45c345587068b0aa4c3881` on

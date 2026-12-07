@@ -5,6 +5,21 @@ Arthur subsequently approved D01-D03 and D04 in principle, as recorded in
 [the owner update](pe3-owner-decisions-and-security-update.md). The decisions below
 supersede the earlier proposal statuses; they do not supply missing measurements.
 
+## PE3 final acceptance and CLI exception - 2026-12-07
+
+Arthur Harutyunyan's PE3-CLI instruction records final scoped PE3 acceptance and
+PR #5 merger at `3ada06252ce32dd4be0e7f9766e2e20d3fecd8a4`. D01-D04 below retain
+their accepted scope. The [dated owner record](pe3-final-acceptance.md#pe3-cli-owner-acceptance-and-developer-utility---2026-12-07)
+closes only final requirement 58 and documents the separately authorized CLI
+policy: one release-mode exact matchup per manual invocation, existing 115-second
+cooperative deadline/cancellation, complete results only and no retry or external
+supervision requirement. No hard-kill/memory/output guarantee or interactive
+cancellation is claimed. Codex may perform only one Candidate B smoke run during
+implementation; the owner-controlled manual policy is not unlimited agent-run
+authorization. The CLI's direct API timing is distinct from D01. Prior pending
+phase-acceptance text below is historical; new CLI acceptance and PE4 authorization
+remain separate. No product architecture, mathematical or range-limit change.
+
 ## PE3-R5 final scoped operational dispositions - 2026-12-07
 
 Authority: Arthur Harutyunyan's **PE3-R5 — Final Equity Engine Acceptance**
