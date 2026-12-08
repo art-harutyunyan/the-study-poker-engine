@@ -35,8 +35,8 @@ establish verified larger execution capability.
 
 **PE3 was finally accepted by Arthur Harutyunyan; PR #5 was merged at
 `3ada06252ce32dd4be0e7f9766e2e20d3fecd8a4`.** The accepted mathematical baseline
-remains intact. The developer CLI is separately authorized following PE3 and
-preceding PE4; its implementation awaits independent review and owner acceptance. See the
+remains intact. The developer CLI was independently reviewed, accepted and merged
+in PR #6 at `102c5f06b7a0bfbf6a13d3693463c17a07382a0e`. See the
 [active PE3 checklist](docs/plans/pe3-equity-plan.md#active-product-completion-checklist).
 
 The engineering MVP remains an independently verified HU push/fold solver.
@@ -48,7 +48,11 @@ research does not establish complete tournament GTO advice or production strateg
 The approved progression is PE0 foundation → PE1 cards/combinations → PE2 evaluator
 → PE3 equity → PE4 game/utilities → PE5 vanilla CFR → PE6 independent solver
 verification → PE7 conditional multi-player research → PE8 validated strategies
-→ PE9 The Study integration. PE4 is pending authorization; PE5–PE9 are future
+→ PE9 The Study integration. PE4.1, ADR-0005 and the PE4.2 configuration/state
+foundation, PE4.3 betting/terminal accounting and PE4.4 showdown expectation are
+owner-accepted, as are PE4.5 chance/information boundaries. PE4.6 fixed-policy
+evaluation is implemented pending independent review and owner acceptance.
+Final PE4 acceptance remains required; PE5–PE9 are future
 phases under their applicable approval and feasibility gates. An optional early
 interface after PE3 acceptance needs separate approval and must not displace
 PE4–PE6 without a product decision.
@@ -64,7 +68,7 @@ platform configuration. Ubuntu is only a potential future deployment target.
 Run from the repository root:
 
 ```text
-cargo test --locked --lib --test cards --test combos --test evaluator --test evaluator_census --test evaluator_differential --test equity --test equity_differential --test range_equity --bin equity-calculator --test equity_cli
+cargo test --locked --lib --test cards --test combos --test evaluator --test evaluator_census --test evaluator_differential --test equity --test equity_differential --test range_equity --bin equity-calculator --test equity_cli --test game --test utility --test chance --test information --test fixed_policy
 cargo fmt --all -- --check
 cargo clippy --all-targets --locked -- -D warnings
 cargo check --all-targets --locked
@@ -79,6 +83,99 @@ the ignored benchmark remains ignored. Do not use ignored-test flags or run
 genuine full-equity/solver experiments without separate authorization.
 The [CI workflow](.github/workflows/ci.yml) retains its existing platforms, matrix,
 shell and compiler checks. Remote CI for this diff is not yet verified.
+
+## Heads-up game foundation
+
+The [accepted game contract](docs/decisions/ADR-0005-heads-up-push-fold-game.md)
+governs the new `game` module. `GameConfig::new(sb_seat, bb_seat, S, s, b)` assigns
+two distinct `SeatId` labels to SB/Button and BB with equal integer pre-hand stacks.
+It validates `S>b>s>0` and `S<=2^52`; neither `b=2s` nor stack divisibility is
+required. Extra players, unequal stacks, alternate positions, optional poker
+features and negative/fractional chips are not representable in this narrow API.
+
+`GameState::new(config)` constructs only the post-blind initial state, using
+checked arithmetic. For 1000/50/100 it exposes remaining stacks 950/900,
+contributions 50/100 and pot 150; SB acts with Fold/Shove and empty history.
+Private fields and read-only accessors preserve immutable config/start/blind data;
+the state contains no private cards. Validation checks chip conservation,
+phase-specific amounts and actor-tagged history. `GamePhase` describes SB decision,
+BB response, called-all-in pending and settled phases, with actor/legal actions
+derived from the phase. History validation alone never constructs a game state.
+
+`GameState::validate_action` checks a proposal without applying it.
+`apply_action(actor, action)` returns a new validated successor, leaving the
+original state unchanged. It implements SB Fold/Shove and then BB Fold/Call,
+with exact checked transfers and actor-tagged history. A call produces CalledAllIn:
+no actor, legal actions or settled payoff yet. `settle_showdown(ShowdownOutcome)`
+accepts only supplied SB win, BB win or tie from that phase, without evaluating
+cards or appending a strategic action. Terminal states cannot act or settle again.
+
+Settlements distinguish unmatched returns from matched awards and clear live
+funds. Immutable records retain outcome/gross contributions/returns/awards;
+`final_stacks()` and `terminal_utilities()` expose `[SB, BB]` balances and signed
+`i64` net chips relative to pre-hand S. They return `None` before settlement and
+typed errors for invalid states. Final balances are authoritative in the state,
+with utilities derived using checked signed conversion/subtraction. Financial
+validation rejects wrong allocations even when total chips are conserved.
+For 1000/50/100, the five terminal utility pairs are `(-50,+50)`, `(+100,-100)`,
+`(+1000,-1000)`, `(-1000,+1000)` and `(0,0)`. Odd chips and the full accepted
+stack domain remain supported. Public fields stay private; no raw-state or
+settlement constructor allows callers to bypass validation.
+
+The `utility` module converts a complete `EquityResult` using
+`expected_showdown_utility(&GameConfig, &EquityResult)`, oriented SB/Hero and
+BB/Villain. The result carries no hand provenance. `calculate_called_showdown_utility`
+validates CalledAllIn and compatible exact hands, then delegates once to the real
+`exact_equity` with the caller's unchanged control. It never settles or mutates
+state, retries, or publishes incomplete expectations. Typed equity causes survive.
+`ExpectedShowdownUtility` exposes net chips and BB units for both positions and
+an unreduced exact signed `i128` numerator S*(W-L) over N=1712304. BB is derived by
+negation. This is showdown expectation, not strategic action EV or realized payoff.
+Historical Candidate B counts give SB -143.29698464758593 chips, BB the opposite;
+new verification uses bounded count/composition fixtures and actual immediate
+kernel rejection, not a newly executed genuine full-equity calculation.
+The `chance` module exposes uniform exact-hand marginal/joint/conditional laws,
+lazy compatible-opponent enumeration and validated ordered `PrivateDeal` values.
+There are 1326 own hands, 1225 compatible opponents and 1624350 ordered deals.
+`ActionPolicy` validates all 1326 unique exact-combo probabilities in strict finite
+[0,1], with explicit SB-shove or BB-call role. Fold derives as 1-p; independent
+own-hand action probabilities do not sum to one across the policy.
+`calling_distribution` returns C(h) and the call-conditioned opponent posterior,
+or `NoCalls`; `conditional_shove_distribution` provides mathematical Z(v) and
+P(h|v,shove), or `UnreachableInformationSet`. Neither uses an actual hidden hand.
+Maximum scaling and compensated sums preserve tiny positive weights where
+representable; lost positive reach/posterior mass returns a typed dynamic-range
+error. No epsilon cutoff, clamping, uniform fallback or equity evaluation is used.
+The `information` module composes internal public state/private deals separately
+from immutable `Observation` snapshots. Observations contain public values and
+only the legitimate acting player's own hand. `InformationSetKey` uses restricted
+rule/config values, actor/position, canonical own combo and exact public history.
+Only initial SB and post-shove BB decisions admit observations; state-associated
+shove posteriors require the BB response. Hidden-hand variation leaves keys,
+actions, own-policy lookup and conditional distributions unchanged. These typed
+boundaries do not claim broader security isolation. Random dealing and solving
+remain unimplemented.
+
+`fixed_policy` independently evaluates supplied policies using `evaluate_sb`,
+`evaluate_bb` and a factored `evaluate_whole_game` direct form. Conditional APIs
+accept only legitimate `Observation` values and distinguish counterfactual actions
+from optional own-policy mixtures. Called quantities are `UndefinedNoCalls` when
+nobody calls; zero shove reach returns `UnreachableInformationSet` without EVs.
+Results expose net chips, BB units, signed action differences, numerical-resolution
+status and payoff request/reference counts; they do not recommend GTO actions.
+`BoundedPayoffs` requires explicit finite request capacity and a caller-supplied
+callback, with no retries, fallback values or implicit equity calculations.
+`MatchupPayoff::reference` labels synthetic/historical inputs. `from_showdown`
+binds a complete utility result's retained configuration to caller-supplied exact
+hands; it does not independently attest their provenance. Configuration/matchup
+mismatches, missing data, typed provider failures and numerical losses fail closed.
+Compensated reductions use private-card chance once; payoff values already include
+board chance. Whole-game fold branches are factored analytically and exactly
+zero-reach calls skipped. Verification uses bounded reference data: actual sparse
+whole-game profiles request one, zero or four payoffs. The constant mixed-profile
+-25-chip example is an analytic/conditional reference, not a dense full-game run.
+Dense real-poker policy feasibility and solver-scale accuracy remain unverified.
+PE3 mathematics and the CLI are unchanged.
 
 ## Developer equity calculator
 
@@ -131,8 +228,10 @@ calculation authorization. JSON is tested using bounded presentation fixtures.
 - [Mathematical specification](docs/specifications/mathematical-specification.md) and [accepted ADRs](docs/decisions/README.md): mathematical and implementation conventions.
 - [AGENTS.md](AGENTS.md): development instructions.
 
-The next implementation phase is **PE4: heads-up game and utilities**, only after
-its own separate explicit authorization. D01's representative
+PE4.1's [ADR-0005](docs/decisions/ADR-0005-heads-up-push-fold-game.md) is explicitly
+accepted; PE4.2–PE4.5 are owner-accepted after independent review.
+PE4.6 fixed-policy evaluation awaits external independent review and owner
+acceptance. Final PE4 phase acceptance remains required. **PE5 is unauthorized**. No new equity calculation is authorized. D01's representative
 20-second criterion and request-specific timing mapping, D02 targeted component
 measurements and D03 uncached operation are accepted within their bounded scope.
 D04 is supported under the owner-approved repository evidence policy and tracked
@@ -141,4 +240,4 @@ Cooperative controls do not guarantee forced termination or memory/output caps;
 documented execution exceptions remain workload-specific. Discontinued T01 and
 Windows-specific supplemental gates are superseded, not passed; their retained
 legacy launch paths remain disabled. Calculations outside the CLI policy, API
-work, PE4, staging, commits, pushes, merge and deployment require separate authorization.
+work, subsequent PE4 tasks, staging, commits, pushes, merge and deployment require separate authorization.
