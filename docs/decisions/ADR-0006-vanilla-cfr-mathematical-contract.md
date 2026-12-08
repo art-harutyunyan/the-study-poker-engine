@@ -3,7 +3,7 @@
 Status: ACCEPTED — explicit product-owner approval, 2026-12-09
 Date: 2026-12-09 (Asia/Yerevan)
 Decision owner: Arthur Harutyunyan
-Authorization: PE5.2 regret and policy mathematics only; PE5.3 remains unauthorized
+Authorization: PE5.3 bounded Kuhn solver only; PE5.4 remains unauthorized
 
 ## Owner acceptance and PE5.2 record — 2026-12-09
 
@@ -122,6 +122,272 @@ status contains six modified files (CI, AGENTS, README, this ADR, ADR index and
 library exports) plus new `src/cfr/mod.rs` and `tests/cfr.rs`; the index is empty.
 Existing nonfatal Git ignore-access and line-ending warnings required no
 configuration change. PR #8 and HEAD remain at the accepted PE5.1 checkpoint.
+
+## PE5.2 owner acceptance / PE5.3 preparation — 2026-12-09
+
+Arthur Harutyunyan explicitly accepts PE5.2 after external ChatGPT review
+(0 Critical, 0 Important, 0 Minor) and successful CI #65, run 48163254713.
+Preflight verified clean `feature/pe5-vanilla-cfr` at
+`1eb1d99ff8ac66e259f1051493c6da1ed67ef1ba`, matching open PR #8 and the CI head.
+Accepted PE4, PE3 and CLI ancestry remains intact. This records acceptance before
+implementation. PE5.3 only is authorized; PE5.4 remains unauthorized.
+This dated record supersedes historical PE5.2 pending-acceptance and PE5.3
+unauthorized statements above and in the preserved mathematical body below.
+
+The approved design uses the finite Kuhn model in section 10, separate complete
+profiles and direct terminal algebra, recursive frozen-profile traversal and
+all-12-candidate publication through accepted LocalCfrState. No generic game
+framework, new dependencies, or changes to the accepted CFR primitives.
+Implementation sequence / verification ledger:
+
+1. A: exact game/deal/accounting/observation fixtures RED, implement, GREEN.
+2. B: complete-profile/direct-evaluator/equilibrium-family fixtures RED/GREEN.
+3. C: full counterfactual aggregation and independently derived uniform table
+   RED/GREEN; verify own/opponent reach and zero branches.
+4. D: simultaneous global candidate publication, independent second iteration
+   and late-failure atomicity fixtures RED/GREEN.
+5. E: bounded cumulative checkpoints, numerical diagnostics, ordinary checks and
+   fresh-context review. An accepted-accumulator failure blocks completion and
+   requires a focused owner decision, not a representation change here.
+
+Predeclared PE5.3 toy criteria, before any iterative experiment: exact tree and
+accounting, independent first/second references, reach and atomicity fixtures;
+one deterministic trajectory capped at 10,000 with cumulative checkpoints
+1/2/10/100/1000/10000; finite normalized legal current/defined averages; identical
+results from identical bounded starts in the same runtime; fully defined final
+average and direct P1 value within 0.01 chips/hand of -1/18. One additional
+equivalent focused independent trajectory and ordinary regression runs are
+authorized. No unbounded loop, increased count or widened threshold. The 0.01
+criterion is neither exploitability nor equilibrium/production acceptance.
+
+### PE5.3 implementation / recurrence / atomicity
+
+Stages A-D observed sequential RED/GREEN: three game/accounting/privacy tests;
+complete-profile validation then direct evaluator; two traversal/reference/reach
+tests; first/second global iteration and two private publication/count tests.
+Stage E's incremental execution initially failed at the unimplemented advance
+operation, then passed after implementing bounded calls to step. Further coverage
+checks incomplete averages, typed underflow, and earlier-success/later-failure
+publication. Final coverage is ten public integration plus four private tests.
+
+`kuhn::{Rank,Player,Action,History,Deal,State,InformationSet,Observation,Profile}`
+implements exactly the one-chip ante, one-chip bet J<Q<K model. Six ordered
+distinct deals have conceptual chance 1/6. Legal decision histories are empty,
+k,b,kb; terminals kk,bf,bc,kbf,kbc. All 30 terminal cases use exact i8 contribution,
+pot, award and net-chip accounting. Observation/key contains actor, own rank and
+exact public history only; the type itself fixes the single Kuhn rules identity.
+Canonical key order is history empty/k/b/kb, then J/Q/K. Profile construction
+requires all twelve unique validated BinaryStrategy values; no missing-key defaults.
+
+`counterfactual_snapshot(&Profile)` returns all twelve aggregated Q/own/CF reaches
+and whole-profile values. For each fixed deal the recursive P1 return is
+`g(x)=sum_a sigma(a|I)*g(xa)`, with exact terminal chips converted to f64. At each
+decision it records `(1/6)*reach_opponent(x)*g_i(xa)` for both forced actions,
+negating P1 return for P2. Recursive returns contain continuation probabilities
+only, not prefix/chance reach. Both branches recurse even when current probability
+is zero. Exactly two hidden histories contribute to each information set. Their
+Q terms and CF reach are compensated before one local update; common own reach
+is checked equal and retained once, never summed over hidden ranks. Own reach is
+one except P1/kb, whose prefix is that rank's opening Check probability.
+
+`KuhnSolver::step` freezes all twelve current policies, traverses all deals, builds
+all immutable LocalCfrState candidates and checks local/global counts. Only after
+all succeed does it publish the state array and count under exclusive mutable
+access. No new policy influences another candidate's traversal. Late injected
+failure after eleven candidates, both at T=0 and after successful steps, preserves
+all published state. Traversal underflow and inconsistent-count rejection are
+also atomic. A private test-only seam verifies `advance_to(3)` publishes steps
+1/2 and preserves them when step 3 fails; no whole-batch atomicity is claimed.
+Failure diagnostics retain the original CfrError, information key and operation;
+pure probes of accepted primitives locate a local failure without retrying a step.
+`local`, `current_profile`, `average_profile`, `completed_iterations` and the
+IterationReport provide compact read-only diagnostics. Incomplete average profile
+is None; individual zero-denominator status remains UndefinedAverage.
+
+`evaluate_profile` is independent of recursion, transitions and regret machinery:
+five explicit terminal branch products per deal implement
+`(1-x)*[(1-y)*d+y*((1-z)*(-1)+z*2d)] + x*[(1-w)+w*2d]`.
+It reads both validated stored probability components, preserving internal tiny
+mass rather than recomputing their complements. Whole P1 value sums per-deal/6;
+P2 is its negative. All alpha=0,1/6,1/3 reference-family per-deal formulas and
+P1/P2=-1/18,+1/18 pass. Check-only and opening-bet/fold literal profiles also pass.
+This evaluator does not compute regrets or attest equilibrium of generated output.
+
+### Independently derived complete first iteration
+
+These rational entries were authored from the terminal tree before traversal
+implementation; tests contain the literal tables, not saved production output.
+Q,V,r below are in **units of 1/24 chip**. Each row's R equals r after this first
+update. All frozen policies are [1/2,1/2]. Next/A pairs use canonical Check/Bet or
+Fold/Call order. rho is total opponent-and-chance mass, not own reach.
+
+| Actor/rank/history | rho | own | Q * 24 | V * 24 | r=R * 24 | next | A | D |
+|---|---|---|---|---|---|---|---|---|
+| P1/J/empty | 1/3 | 1 | [-10,-4] | -7 | [-3,3] | [0,1] | [1/2,1/2] | 1 |
+| P1/Q/empty | 1/3 | 1 | [-2,4] | 1 | [-3,3] | [0,1] | [1/2,1/2] | 1 |
+| P1/K/empty | 1/3 | 1 | [6,12] | 9 | [-3,3] | [0,1] | [1/2,1/2] | 1 |
+| P2/J/k | 1/6 | 1 | [-4,-2] | -3 | [-1,1] | [0,1] | [1/2,1/2] | 1 |
+| P2/Q/k | 1/6 | 1 | [0,2] | 1 | [-1,1] | [0,1] | [1/2,1/2] | 1 |
+| P2/K/k | 1/6 | 1 | [4,6] | 5 | [-1,1] | [0,1] | [1/2,1/2] | 1 |
+| P2/J/b | 1/6 | 1 | [-4,-8] | -6 | [2,-2] | [1,0] | [1/2,1/2] | 1 |
+| P2/Q/b | 1/6 | 1 | [-4,0] | -2 | [-2,2] | [0,1] | [1/2,1/2] | 1 |
+| P2/K/b | 1/6 | 1 | [-4,8] | 2 | [-6,6] | [0,1] | [1/2,1/2] | 1 |
+| P1/J/kb | 1/6 | 1/2 | [-4,-8] | -6 | [2,-2] | [1,0] | [1/4,1/4] | 1/2 |
+| P1/Q/kb | 1/6 | 1/2 | [-4,0] | -2 | [-2,2] | [0,1] | [1/4,1/4] | 1/2 |
+| P1/K/kb | 1/6 | 1/2 | [-4,8] | 2 | [-6,6] | [0,1] | [1/4,1/4] | 1/2 |
+
+Whole frozen-profile value is P1=1/8, P2=-1/8. All first averages are uniform.
+The explicit anchors are P1/J/empty Q=[-5/12,-1/6], V=-7/24, r=[-1/8,1/8];
+P1/J/kb Q=[-1/6,-1/3], V=-1/4, r=[1/12,-1/12], A=[1/4,1/4], D=1/2.
+Their different own reaches do not reweight Q.
+
+### Independently derived complete second iteration
+
+Freeze first-iteration next policies from the table above. Q,r,R are again in
+units of 1/24. Own reach is one for the first nine keys, zero for all P1/kb keys.
+P2/k has zero CF reach; other rows have rho=1/3. V equals the Q entry chosen by
+the frozen pure policy: [-16,-4,12,0,0,0,-8,0,16,-8,0,16]/24 in canonical order.
+
+| Actor/rank/history | Q * 24 | r * 24 | cumulative R * 24 | next | cumulative A | D |
+|---|---|---|---|---|---|---|
+| P1/J/empty | [-8,-16] | [8,0] | [5,3] | [5/8,3/8] | [1/2,3/2] | 2 |
+| P1/Q/empty | [0,-4] | [4,0] | [1,3] | [1/4,3/4] | [1/2,3/2] | 2 |
+| P1/K/empty | [16,12] | [4,0] | [1,3] | [1/4,3/4] | [1/2,3/2] | 2 |
+| P2/J/k | [0,0] | [0,0] | [-1,1] | [0,1] | [1/2,3/2] | 2 |
+| P2/Q/k | [0,0] | [0,0] | [-1,1] | [0,1] | [1/2,3/2] | 2 |
+| P2/K/k | [0,0] | [0,0] | [-1,1] | [0,1] | [1/2,3/2] | 2 |
+| P2/J/b | [-8,-16] | [0,-8] | [2,-10] | [1,0] | [3/2,1/2] | 2 |
+| P2/Q/b | [-8,0] | [-8,0] | [-10,2] | [0,1] | [1/2,3/2] | 2 |
+| P2/K/b | [-8,16] | [-24,0] | [-30,6] | [0,1] | [1/2,3/2] | 2 |
+| P1/J/kb | [-8,-16] | [0,-8] | [2,-10] | [1,0] | [1/4,1/4] | 1/2 |
+| P1/Q/kb | [-8,0] | [-8,0] | [-10,2] | [0,1] | [1/4,1/4] | 1/2 |
+| P1/K/kb | [-8,16] | [-24,0] | [-30,6] | [0,1] | [1/4,1/4] | 1/2 |
+
+Every defined average is A/D, including still-uniform P1/kb; none is undefined
+after the positive first step. The second frozen whole-profile per-deal values
+are [-2,-2,1,-2,1,2], hence P1=-1/3 and P2=1/3. Tests verify this through both
+independent direct algebra and recursive traversal. Reading a newly updated P1
+or P2 policy instead would fail these literal Q/R/policy/average expectations.
+
+### Applied numerical budgets and authorized checkpoint results
+
+Terminal accounting and counters are exact integer assertions. For short fixtures
+write u=EPSILON/2, gamma_n=n*u/(1-n*u). A Q path has at most three behavioral
+factors, one 1/6 conversion and |utility|<=2; two hidden histories and continuation
+reductions fit a conservative 32-rounding-operation absolute bound. Tests use
+B_Q=2*gamma_32, B_V=B_Q+2*gamma_4, B_r=B_Q+B_V+4*u. Two-step cumulative R
+uses 2*B_r+u*sum(abs(reference r)); A/D in the first two steps are binary-exact.
+Direct five-terminal-branch evaluation uses 2*gamma_64 for products, input
+conversion and short summation; normalization remains tau_p=1e-12. These apply
+only to these short well-scaled fixtures, not arbitrary reaches, 10,000-step
+cumulative accuracy or equilibrium quality. No HU budget is blindly reused.
+Temporary short reductions compensate their few terms and reject detected lost
+residual increments/nonfinite results; long-lived R/A/D use unchanged PE5.2
+two-component accumulators. Tiny required weighted products are explicitly
+rejected when unrepresentable. Both direct and traversal failure paths are tested.
+
+The first authorized trajectory and ordinary regression trajectory both completed
+the same six cumulative checkpoints with no numerical/accumulator failures.
+All twelve current/average distributions were finite, legal and normalized at
+each checkpoint; all local/global counts agreed, all averages were defined.
+P2 values below are the exact floating-point negation of P1.
+
+| Completed T | Independent average-profile P1 chips/hand | P2 | Absolute P1 error from -1/18 |
+|---|---|---|---|
+| 1 | 0.12500000000000006 | -0.12500000000000006 | 0.1805555555555556 |
+| 2 | -0.03125 | 0.03125 | 0.024305555555555552 |
+| 10 | -0.03519276118701564 | 0.03519276118701564 | 0.02036279436853991 |
+| 100 | -0.05598721160991624 | 0.05598721160991624 | 0.0004316560543606851 |
+| 1000 | -0.05555721950490655 | 0.05555721950490655 | 0.0000016639493509995607 |
+| 10000 | -0.05554639582927179 | 0.05554639582927179 | 0.000009159726283763936 |
+
+Checkpoint policy table: each cell is **current / average action-1 probability**
+(Bet or Call); rounded display to ~9 decimals where needed. Complete pairs remain
+available in validated API snapshots and test diagnostics. T=0 current is uniform
+and average UndefinedAverage at all twelve keys. All checkpoint averages below
+are Defined; the final full pairs are retained in the following table.
+
+| Actor/rank/history | T=1 | T=2 | T=10 | T=100 | T=1000 | T=10000 |
+|---|---|---|---|---|---|---|
+| P1/J/empty | 1/.5 | .375/.75 | 0/.1875 | 0/.194222659 | 0/.201008671 | 0/.207754693 |
+| P1/Q/empty | 1/.5 | .75/.75 | .125/.333333333 | 0/.034583333 | 0/.003458333 | 0/.000345833 |
+| P1/K/empty | 1/.5 | .75/.75 | 1/.681541944 | 1/.550968831 | 1/.598472944 | 1/.612592836 |
+| P2/J/k | 1/.5 | 1/.75 | 0/.3 | 0/.306497739 | 0/.327688834 | 0/.334544728 |
+| P2/Q/k | 1/.5 | 1/.75 | 0/.377272727 | 0/.037727273 | 0/.003772727 | 0/.000377273 |
+| P2/K/k | 1/.5 | 1/.75 | 1/.95 | 1/.995 | 1/.9995 | 1/.99995 |
+| P2/J/b | 0/.5 | 0/.25 | 0/.05 | 0/.005 | 0/.0005 | 0/.00005 |
+| P2/Q/b | 1/.5 | 1/.75 | 0/.892002002 | .739646775/.436273680 | .580597131/.368790307 | 1/.339284630 |
+| P2/K/b | 1/.5 | 1/.75 | 1/.95 | 1/.995 | 1/.9995 | 1/.99995 |
+| P1/J/kb | 0/.5 | 0/.5 | 0/.030769231 | 0/.003102594 | 0/.000312895 | 0/.000031556 |
+| P1/Q/kb | 1/.5 | 1/.5 | .333333333/.9625 | 0/.626940499 | 0/.568028338 | .794001863/.550787175 |
+| P1/K/kb | 1/.5 | 1/.5 | 1/.921496726 | 1/.994432458 | 1/.999377377 | 1/.999935468 |
+
+### Final T=10000 current and average profiles
+
+Pairs use canonical action order; these are research diagnostics, not production
+strategy artifacts or observed-action recommendations.
+
+| Actor/rank/history | Current pair | Average pair |
+|---|---|---|
+| P1/J/empty | [1,0] | [0.7922453071465055,0.2077546928534945] |
+| P1/Q/empty | [1,0] | [0.9996541666666666,0.0003458333333333334] |
+| P1/K/empty | [0,1] | [0.3874071644185106,0.6125928355814894] |
+| P2/J/k | [1,0] | [0.6654552724682039,0.3345447275317961] |
+| P2/Q/k | [1,0] | [0.9996227272727272,0.0003772727272727273] |
+| P2/K/k | [0,1] | [0.00005,0.99995] |
+| P2/J/b | [1,0] | [0.99995,0.00005] |
+| P2/Q/b | [0,1] | [0.660715369632746,0.339284630367254] |
+| P2/K/b | [0,1] | [0.00005,0.99995] |
+| P1/J/kb | [1,0] | [0.9999684441172773,0.000031555882722795214] |
+| P1/Q/kb | [0.205998137039235,0.7940018629607651] | [0.44921282501350646,0.5507871749864937] |
+| P1/K/kb | [0,1] | [0.0000645315892325441,0.9999354684107674] |
+
+Descriptively, J response calls and Q opening/post-check bets are small, K calls
+are near one, P2/J post-check betting and P2/Q calling are near 1/3. P1 opening
+K/J betting is about 2.95, and Q calling is near alpha+1/3 for alpha about .208.
+No unique equilibrium-family member or monotonic checkpoint value error is
+required. No best response or exploitability was implemented or measured.
+
+All nine predeclared toy criteria passed: tree/accounts, independent first/second
+tables, reach, atomicity, 10,000-step completion, legal distributions, deterministic
+identical two-step starts and full independently reproduced checkpoints, defined
+final average and final value error <=0.01.
+The accepted two-component accumulator supported this trajectory unchanged;
+no lost-required-increment, unsupported-range or overflow failure occurred in it.
+Its finite-precision limitations remain; this is not a global accuracy proof.
+
+Ordinary verification: **229 passed / 0 failed / 3 intentionally ignored**, 18
+targets including evaluator census and all previous 215 passing tests. Formatting,
+strict Clippy and all-target check passed. Initial Clippy requested derived Default
+and iterator-based test comparisons; these style fixes passed the strict rerun.
+CI adds only `--test kuhn`; platforms, matrix, shell, permissions, toolchain and
+compiler checks are unchanged. README/AGENTS/CI selections remain identical.
+Baseline CI #65 succeeded; remote CI for uncommitted PE5.3 changes is unverified.
+
+Fresh-context implementation review inspected the actual source, tests, diff and
+evidence against all forty requested criteria: **0 Critical, 0 Important, 0 Minor
+implementation findings**. The reviewer independently rederived both complete
+iteration tables using exact rational arithmetic and explicit terminal equations,
+and separately ran all ten public Kuhn and four private tests. Its one additional
+authorized cumulative trajectory reproduced all **78 checkpoint/strategy records
+exactly** in the same build/runtime, including final value/error. The reviewer
+also inspected and summed the primary ordinary transcript (229/0/3), but did not
+independently rerun full regression/lint/build or refetch remote GitHub metadata.
+Two stale ADR-index status statements were corrected to reflect PE5.2 acceptance
+and PE5.3 authorization; no mathematical convention changed.
+
+PE5.3 awaits external ChatGPT review and explicit owner acceptance. PE5.4 remains
+unauthorized and unstarted. No accepted
+PE3/PE4/CFR primitive, CLI, dependency, product document or mathematical body was
+changed. No genuine equity, Hold'em solve, payoff matrix, ignored workload,
+staging, commit, push, merge or deployment occurred.
+Final checks confirm the accepted body from section 1 onward is unchanged after
+line-ending normalization, all three ordinary selections agree, and diff/new-file
+whitespace checks pass. Git status has six modified files (CI, AGENTS, README,
+ADR-0006, ADR index and library exports), five new `src/kuhn` source files and
+new `tests/kuhn.rs`; the index is empty. Existing nonfatal Git ignore-access and
+line-ending warnings required no configuration change. No unrelated source files
+or approved product documents changed.
 
 ## 1. Context, baseline and proposed decisions
 

@@ -67,7 +67,7 @@ Include newly implemented mathematical test targets in the ordinary workflow
 when introduced. Run the same applicable selection in CI and local verification:
 
 ```text
-cargo test --locked --lib --test cards --test combos --test evaluator --test evaluator_census --test evaluator_differential --test equity --test equity_differential --test range_equity --bin equity-calculator --test equity_cli --test game --test utility --test chance --test information --test fixed_policy --test cfr
+cargo test --locked --lib --test cards --test combos --test evaluator --test evaluator_census --test evaluator_differential --test equity --test equity_differential --test range_equity --bin equity-calculator --test equity_cli --test game --test utility --test chance --test information --test fixed_policy --test cfr --test kuhn
 cargo fmt --all -- --check
 cargo clippy --all-targets --locked -- -D warnings
 cargo check --all-targets --locked
@@ -98,8 +98,10 @@ PE4 are owner-accepted and merged in PR #7 at
 `df9708a2a034b99a3b4fd2815e0a9a8522543cbd`, successful CI 48150285526 / #62).
 Accepted PE4 ordinary evidence is 198 passed / 0 failed / 3 ignored. PE5.1 and
 ADR-0006 are explicitly owner-accepted after external review (0/0/0) and CI #64
-(48156362501). PE5.2 regret/policy mathematics is authorized and implemented,
-pending independent external review and owner acceptance. PE5.3 remains unauthorized;
+(48156362501). PE5.2 is explicitly owner-accepted after external review (0/0/0)
+and CI #65 (48163254713), with accepted ordinary baseline 215/0/3. PE5.3 Kuhn
+solver implementation is authorized, pending external review and owner acceptance.
+PE5.4 remains unauthorized;
 PE6–PE9 remain future
 phases under their approval and feasibility gates. Preserve this sequencing.
 
@@ -148,7 +150,7 @@ accuracy and real-poker profile feasibility are not established by bounded tests
 Carry forward the accepted extreme-subnormal BB conversion precision observation:
 keep solver arithmetic in chips; future export must detect/label or error on
 nonzero chip values rounded to zero in BB units. Do not change PE4 algorithms
-in PE5.2. Dense real-poker feasibility remains unverified.
+in PE5.3. Dense real-poker feasibility remains unverified.
 [Accepted ADR-0006](docs/decisions/ADR-0006-vanilla-cfr-mathematical-contract.md)
 governs Vanilla CFR: signed regrets, joint chance once, frozen simultaneous
 snapshots, own-reach averaging and separate unreachable/undefined semantics.
@@ -162,9 +164,24 @@ No probability/reach floor or negative-regret clipping. Lost required products,
 positive ratios, third expansion components and nonfinite results fail explicitly.
 Rounded readouts do not expose all retained residuals; bounded primitive tests do
 not establish solver-scale accuracy. Local completed count <=2^53-1 is not a global
-solver count; later orchestration must freeze/publish both players together.
-No traversal, Kuhn code or complete solver is implemented. PE5.3 requires separate
-approval. No new equity calculation is authorized. API/integration,
+solver count. `kuhn` now supplies the separate fixed J/Q/K one-ante/one-bet game,
+six deterministic distinct ordered deals, exact terminal accounting and twelve
+own-card/public-history keys. Preserve complete validated profiles and perfect
+recall. Frozen full traversal evaluates both branches even at zero current mass,
+counts chance/opponent reach once in Q, aggregates hidden histories before local
+updates, and uses common own reach once for each average update. KuhnSolver
+prevalidates all twelve LocalCfrState candidates before global publication; counts
+must agree. A failed step preserves all published state. Earlier successful steps
+remain published if advance_to fails later; there is no automatic retry. Preserve
+explicit undefined averages and the independent five-terminal-expression direct
+evaluator. Kuhn step/advance_to enforce the task-specific 10,000-iteration ceiling.
+The routine test runs one cumulative 1/2/10/100/1000/10000 trajectory; one additional
+focused independent trajectory and ordinary regression runs are authorized. No
+unbounded convergence loop, larger run or post-hoc criterion change. Its 0.01
+chip/hand value criterion is a toy regression, not exploitability/equilibrium or
+production acceptance; bounded success does not establish global numerical error
+bounds. PE5.4, Hold'em integration and new genuine equity remain unauthorized.
+API/integration,
 measurements and genuine calculations
 outside the explicit CLI policy still require separate authorization.
 
@@ -195,7 +212,7 @@ claimed. Cooperative controls and narrow execution exceptions are not universal
 hard-time/memory/output guarantees. See the [final assessment](docs/reviews/pe3-final-acceptance.md)
 and [operational decisions](docs/reviews/pe3-operational-acceptance-decisions.md).
 Historical counts remain historical; the dated owner record closes requirement
-58 without rewriting them. PE5.3 and subsequent tasks remain unauthorized.
+58 without rewriting them. PE5.4 and subsequent tasks remain unauthorized.
 
 T01, native artifact/namespace infrastructure, Microsoft investigations and retired
 wrapper-specific gates are superseded, not passed. Keep the 12 removed files
