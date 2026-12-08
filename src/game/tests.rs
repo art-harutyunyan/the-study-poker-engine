@@ -1,5 +1,26 @@
 use super::*;
 
+#[test]
+fn showdown_expectation_rejects_corrupted_state_before_equity() {
+    use crate::cards::Card;
+    use crate::combos::Combo;
+    use crate::equity::EquityControl;
+    use crate::utility::{UtilityError, calculate_called_showdown_utility};
+    use std::sync::atomic::AtomicBool;
+    use std::time::Instant;
+    let mut state = fixture(GamePhase::CalledAllIn);
+    state.pot = 0;
+    let before = state.clone();
+    let hand = |a, b| Combo::new(Card::parse(a).unwrap(), Card::parse(b).unwrap()).unwrap();
+    let flag = AtomicBool::new(true);
+    let control = EquityControl::new(&flag, Instant::now());
+    assert_eq!(
+        calculate_called_showdown_utility(&state, hand("As", "Kh"), hand("Qc", "Qd"), &control),
+        Err(UtilityError::InvalidState(StateError::PotMismatch))
+    );
+    assert_eq!(state, before);
+}
+
 // Retained PE4.2 synthetic fixtures for private corruption/invariant tests.
 // Integration tests separately execute every path through production transitions.
 fn fixture(phase: GamePhase) -> GameState {

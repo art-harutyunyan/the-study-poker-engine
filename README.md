@@ -49,8 +49,8 @@ The approved progression is PE0 foundation → PE1 cards/combinations → PE2 ev
 → PE3 equity → PE4 game/utilities → PE5 vanilla CFR → PE6 independent solver
 verification → PE7 conditional multi-player research → PE8 validated strategies
 → PE9 The Study integration. PE4.1, ADR-0005 and the PE4.2 configuration/state
-foundation are owner-accepted. PE4.3 betting and terminal accounting are implemented
-pending independent review and owner acceptance. PE5–PE9 are future
+foundation and PE4.3 betting/terminal accounting are owner-accepted. PE4.4 showdown
+expected utility is implemented pending independent review and owner acceptance. PE5–PE9 are future
 phases under their applicable approval and feasibility gates. An optional early
 interface after PE3 acceptance needs separate approval and must not displace
 PE4–PE6 without a product decision.
@@ -66,7 +66,7 @@ platform configuration. Ubuntu is only a potential future deployment target.
 Run from the repository root:
 
 ```text
-cargo test --locked --lib --test cards --test combos --test evaluator --test evaluator_census --test evaluator_differential --test equity --test equity_differential --test range_equity --bin equity-calculator --test equity_cli --test game
+cargo test --locked --lib --test cards --test combos --test evaluator --test evaluator_census --test evaluator_differential --test equity --test equity_differential --test range_equity --bin equity-calculator --test equity_cli --test game --test utility
 cargo fmt --all -- --check
 cargo clippy --all-targets --locked -- -D warnings
 cargo check --all-targets --locked
@@ -120,8 +120,20 @@ For 1000/50/100, the five terminal utility pairs are `(-50,+50)`, `(+100,-100)`,
 stack domain remain supported. Public fields stay private; no raw-state or
 settlement constructor allows callers to bypass validation.
 
-Expected utility, actual showdown evaluation, dealing, chance/observations and
-policy/solver values remain unimplemented. PE3 mathematics and the CLI are unchanged.
+The `utility` module converts a complete `EquityResult` using
+`expected_showdown_utility(&GameConfig, &EquityResult)`, oriented SB/Hero and
+BB/Villain. The result carries no hand provenance. `calculate_called_showdown_utility`
+validates CalledAllIn and compatible exact hands, then delegates once to the real
+`exact_equity` with the caller's unchanged control. It never settles or mutates
+state, retries, or publishes incomplete expectations. Typed equity causes survive.
+`ExpectedShowdownUtility` exposes net chips and BB units for both positions and
+an unreduced exact signed `i128` numerator S*(W-L) over N=1712304. BB is derived by
+negation. This is showdown expectation, not strategic action EV or realized payoff.
+Historical Candidate B counts give SB -143.29698464758593 chips, BB the opposite;
+new verification uses bounded count/composition fixtures and actual immediate
+kernel rejection, not a newly executed genuine full-equity calculation.
+Dealing, chance/observations and policy/solver values remain unimplemented.
+PE3 mathematics and the CLI are unchanged.
 
 ## Developer equity calculator
 
@@ -175,10 +187,9 @@ calculation authorization. JSON is tested using bounded presentation fixtures.
 - [AGENTS.md](AGENTS.md): development instructions.
 
 PE4.1's [ADR-0005](docs/decisions/ADR-0005-heads-up-push-fold-game.md) is explicitly
-accepted, and PE4.2 is owner-accepted after independent review. PE4.3 implements
-the deterministic transitions and terminal accounting described above. Stop for
-external independent review and owner acceptance of PE4.3.
-The next implementation task, **PE4.4: expected showdown utility**, requires
+accepted; PE4.2 and PE4.3 are owner-accepted after independent review.
+PE4.4 showdown expected utility awaits external independent review and owner
+acceptance. The next implementation task, **PE4.5**, requires
 separate authorization. No new equity calculation is authorized. D01's representative
 20-second criterion and request-specific timing mapping, D02 targeted component
 measurements and D03 uncached operation are accepted within their bounded scope.
@@ -188,4 +199,4 @@ Cooperative controls do not guarantee forced termination or memory/output caps;
 documented execution exceptions remain workload-specific. Discontinued T01 and
 Windows-specific supplemental gates are superseded, not passed; their retained
 legacy launch paths remain disabled. Calculations outside the CLI policy, API
-work, PE4, staging, commits, pushes, merge and deployment require separate authorization.
+work, subsequent PE4 tasks, staging, commits, pushes, merge and deployment require separate authorization.

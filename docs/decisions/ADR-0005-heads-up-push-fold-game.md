@@ -3,7 +3,95 @@
 Status: ACCEPTED — explicit product-owner approval in PE4.2, 2026-12-08
 Date: 2026-12-07 (Asia/Yerevan)
 Decision owner: Arthur Harutyunyan
-Authorization: PE4.1 contract accepted; PE4.2 accepted; PE4.3 betting/accounting authorized
+Authorization: PE4.1 contract accepted; PE4.2 accepted; PE4.3 accepted; PE4.4 showdown expectation authorized
+
+## PE4.4 showdown expected utility - 2026-12-08
+
+Arthur Harutyunyan accepts PE4.3 after external ChatGPT review (0 Critical,
+0 Important, 0 Minor) and owner-supplied successful CI run 48025831747 (#59),
+and authorizes only PE4.4. Preflight: clean `feature/pe4-heads-up-game` at
+`e315ce5b578d71f247187e380db840b9321d9fdb`. GitHub confirms PR #7 remains open,
+unmerged, with that head. Accepted PE3/CLI checkpoints remain ancestors. This
+record supersedes historical pending-acceptance restrictions below, without
+changing the accepted mathematical body.
+
+Public APIs in `utility`:
+
+```text
+expected_showdown_utility(&GameConfig, &EquityResult)
+    -> Result<ExpectedShowdownUtility, UtilityError>
+calculate_called_showdown_utility(&GameState, Combo, Combo, &EquityControl<'_>)
+    -> Result<ExpectedShowdownUtility, UtilityError>
+```
+
+The pure conversion assumes SB/Hero and BB/Villain orientation; EquityResult
+has no hand provenance. The direct path validates state, CalledAllIn and overlap
+before calling actual `exact_equity` exactly once with the same caller control.
+Original typed equity errors remain causes, including nested evaluator failures.
+There is no retry, implicit control, fallback, partial publication or state mutation.
+The unresolved state retains its pot/history/contributions, no settlement and
+`terminal_utilities() == None`. Expected payoff is separate from strategic action
+EV and from realized integer-chip accounting.
+
+The private validated result retains unreduced signed i128 numerator S*(W-L),
+u64 denominator N=1712304, the validated big blind and one SB f64 chip value.
+BB is derived by negation; BB units divide by b. Checked count conservation,
+complete count, signed arithmetic, finiteness and bounds fail explicitly.
+Conversion separates integer quotient and remainder at the f64 boundary so
+certain outcomes near S=2^52 do not round beyond S; no clamping is used.
+
+Historical Candidate B counts 730541/975909/5854 over 1712304 give exact numerator
+-245368000, reduced reference -15335500/107019 chips, approximately
+-143.29698464758593 chips / -1.4329698464758593 BB for SB at 1000/50/100.
+Reversing W/L reverses both signs without changing ties or magnitudes. These
+are retained independently verified counts, not a newly produced EquityResult.
+New bounded fixtures cover certain wins/losses, all ties, equal W/L with ties,
+1/2/1 over 4 (-250/+250 chips), fractional 101/3 chips, malformed/overflowing
+counts, incomplete results, minimum 3/1/2, odd 101/3/7, maximum 2^52 and near-stack
+blinds, plus the S=2^52-7 floating endpoint regression. Independent deterministic
+PE4.3 terminal utilities and probability weighting agree with signed count
+conversion; equity-based equivalence is also checked. Integer/state assertions
+are exact; comparisons retain tau_p=1e-12 and tau_U(S)=(4*tau_p+64*EPSILON)*S,
+with tau_U/b for BB units and 2*tau_U for zero-sum pairs.
+
+### PE4.4 executed verification
+
+```text
+cargo test --locked --lib --test cards --test combos --test evaluator --test evaluator_census --test evaluator_differential --test equity --test equity_differential --test range_equity --bin equity-calculator --test equity_cli --test game --test utility
+cargo fmt --all -- --check
+cargo clippy --all-targets --locked -- -D warnings
+cargo check --all-targets --locked
+```
+
+All exited 0. Ordinary suite: **160 passed, 0 failed, 3 ignored**. All 149
+accepted regressions remain covered, including the exhaustive evaluator census.
+Eleven additions: seven private utility tests, one private corrupted-game-state
+test and three public utility integration tests. All eleven were observed RED
+against stubs before implementation and passed in the complete ordinary run.
+Public actual-kernel integration used only immediate cancellation/deadline or
+preflight rejection (zero completed boards). Successful composition used private
+count fixtures; no successful genuine end-to-end board enumeration is claimed.
+No genuine equity, ignored workload or CLI smoke calculation occurred.
+The only CI edit adds `--test utility` to the unchanged ordinary selection,
+matching README/AGENTS. Remote CI for this uncommitted diff is unverified.
+PE3 algorithms, EquityResult privacy, CLI and game production source are unchanged;
+no dependency or accepted mathematical body changed.
+
+Fresh independent implementation review examined the actual tracked diff and all
+three new utility files against all 32 task criteria: **0 Critical, 0 Important,
+0 Minor findings**. The reviewer independently derived Candidate B's fraction
+(GCD 16), checked numerical conversion and reran all 11 new bounded tests, all
+passing. The reviewer did not repeat the full ordinary suite, lint/check gates
+or remote CI; those local full-suite observations above are implementer evidence.
+Final scope checks confirm the accepted mathematical body is unchanged after
+line-ending normalization, protected production/product/toolchain files are
+unchanged, `git diff --check` passes and the index is empty. Final working tree
+contains only the six intended modified files (CI, AGENTS, README, ADR-0005,
+lib export and game unit tests) plus the three new utility files. No changes
+are staged. Git emits existing nonfatal global-ignore access and line-ending
+warnings; no environment/configuration changes were made.
+PE4.4 awaits external ChatGPT review and explicit owner acceptance;
+PE4.5 remains unauthorized and unstarted. No stage/commit/push/merge/deploy.
 
 ## PE4.3 betting and terminal accounting - 2026-12-08
 

@@ -4,6 +4,7 @@ pub mod equity;
 pub mod evaluator;
 pub mod game;
 pub mod ranges;
+pub mod utility;
 
 #[cfg(test)]
 mod tests {
