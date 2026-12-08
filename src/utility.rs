@@ -11,10 +11,14 @@ const COMPLETE_BOARDS: u64 = 1_712_304;
 pub struct ExpectedShowdownUtility {
     numerator: i128,
     denominator: u64,
-    big_blind: u64,
+    config: GameConfig,
     sb_chips: f64,
 }
 impl ExpectedShowdownUtility {
+    /// Exact configuration used for this expectation; does not attest hand provenance.
+    pub fn config(&self) -> GameConfig {
+        self.config
+    }
     /// Exact signed SB chip numerator S*(W-L); the fraction may be unreduced.
     pub fn numerator(&self) -> i128 {
         self.numerator
@@ -33,7 +37,7 @@ impl ExpectedShowdownUtility {
     }
     /// SB/Button expectation in units of the configured big blind.
     pub fn sb_big_blinds(&self) -> f64 {
-        self.sb_chips / self.big_blind as f64
+        self.sb_chips / self.config.posted_blind(Position::BigBlind) as f64
     }
     /// BB expectation in units of the configured big blind.
     pub fn bb_big_blinds(&self) -> f64 {
@@ -163,7 +167,7 @@ fn from_counts(
     let result = ExpectedShowdownUtility {
         numerator,
         denominator: total,
-        big_blind: config.posted_blind(Position::BigBlind),
+        config: *config,
         sb_chips,
     };
     if !result.sb_chips().is_finite() || !result.sb_big_blinds().is_finite() {
@@ -171,7 +175,7 @@ fn from_counts(
     }
     let stack = config.starting_stack() as f64;
     if result.sb_chips().abs() > stack
-        || result.sb_big_blinds().abs() > stack / result.big_blind as f64
+        || result.sb_big_blinds().abs() > stack / config.posted_blind(Position::BigBlind) as f64
     {
         return Err(UtilityError::UtilityBounds);
     }

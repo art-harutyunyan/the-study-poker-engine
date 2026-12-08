@@ -67,7 +67,7 @@ Include newly implemented mathematical test targets in the ordinary workflow
 when introduced. Run the same applicable selection in CI and local verification:
 
 ```text
-cargo test --locked --lib --test cards --test combos --test evaluator --test evaluator_census --test evaluator_differential --test equity --test equity_differential --test range_equity --bin equity-calculator --test equity_cli --test game --test utility --test chance --test information
+cargo test --locked --lib --test cards --test combos --test evaluator --test evaluator_census --test evaluator_differential --test equity --test equity_differential --test range_equity --bin equity-calculator --test equity_cli --test game --test utility --test chance --test information --test fixed_policy
 cargo fmt --all -- --check
 cargo clippy --all-targets --locked -- -D warnings
 cargo check --all-targets --locked
@@ -92,11 +92,12 @@ Public range-equity execution permits at most one compatible positive-
 weight opponent combination. PE4.1 and ADR-0005 are explicitly owner-accepted.
 PE4.2 configuration/state is independently reviewed and owner-accepted.
 PE4.3 betting/terminal accounting and PE4.4 showdown expected utility are
-owner-accepted. PE4.5 chance/information boundaries are implemented pending
-independent review and owner acceptance; PE5–PE9 remain future
+owner-accepted, as are PE4.5 chance/information boundaries. PE4.6 fixed-policy
+evaluation is implemented pending independent review and owner acceptance.
+Final PE4 acceptance remains required; PE5–PE9 remain future
 phases under their approval and feasibility gates. Preserve this sequencing.
 
-PE4.2–PE4.4 are accepted and PE4.5 authorized under [accepted ADR-0005](docs/decisions/ADR-0005-heads-up-push-fold-game.md).
+PE4.2–PE4.5 are accepted and PE4.6 authorized under [accepted ADR-0005](docs/decisions/ADR-0005-heads-up-push-fold-game.md).
 The `game` module contains validated two-seat equal-stack config, `u64` chips,
 SB/Button and BB assignments, public phases/actions/history, derived actor/legal
 actions, invariant validation and checked initial blind posting. Preserve
@@ -127,10 +128,19 @@ mass below tau_p remains positive where representable; no floors or clamping.
 `information` keeps internal deals separate from own-hand-only observations and
 restricted-game config/actor/own-combo/public-history value keys. Observations
 exist only at legitimate SB initial or BB post-shove decisions. Preserve hidden
-opponent noninterference and public GameState privacy. No random dealing, action
-EV, whole-game fixed-policy evaluation or solver is implemented.
-PE4.5 awaits external independent review and explicit owner acceptance.
-The next implementation task is **PE4.6**, requiring separate authorization. No new equity calculation is authorized. API/integration,
+opponent noninterference and public GameState privacy. No random dealing or solver.
+`fixed_policy` independently evaluates supplied SB/BB actions, optional mixtures
+and the whole-game direct form, using legitimate observations and explicitly
+budgeted supplied payoffs only. Preserve SB-oriented matchup/configuration binding,
+reference/complete-result distinction, original typed provider errors, missing-data
+failure, exact zero-branch skipping, no retries and no implicit equity calculation.
+ExpectedShowdownUtility retains read-only configuration identity; caller-supplied
+hand binding does not attest provenance. Retain compensated reductions, explicit
+weighted-product/chance underflow errors, strict bounds, approved tolerances and
+uncertain differences within 2*tau_U. Dense payoff workloads, solver-scale numerical
+accuracy and real-poker profile feasibility are not established by bounded tests.
+PE4.6 awaits external independent review and explicit owner acceptance; final
+PE4 phase acceptance is outstanding. PE5 remains unauthorized. No new equity calculation is authorized. API/integration,
 measurements and genuine calculations
 outside the explicit CLI policy still require separate authorization.
 
@@ -161,7 +171,7 @@ claimed. Cooperative controls and narrow execution exceptions are not universal
 hard-time/memory/output guarantees. See the [final assessment](docs/reviews/pe3-final-acceptance.md)
 and [operational decisions](docs/reviews/pe3-operational-acceptance-decisions.md).
 Historical counts remain historical; the dated owner record closes requirement
-58 without rewriting them. PE4.6 and later tasks remain unauthorized.
+58 without rewriting them. PE5 and later phases remain unauthorized.
 
 T01, native artifact/namespace infrastructure, Microsoft investigations and retired
 wrapper-specific gates are superseded, not passed. Keep the 12 removed files

@@ -3,7 +3,175 @@
 Status: ACCEPTED — explicit product-owner approval in PE4.2, 2026-12-08
 Date: 2026-12-07 (Asia/Yerevan)
 Decision owner: Arthur Harutyunyan
-Authorization: PE4.1 contract accepted; PE4.2 accepted; PE4.3 accepted; PE4.4 accepted; PE4.5 chance/information authorized
+Authorization: PE4.1 contract accepted; PE4.2 accepted; PE4.3 accepted; PE4.4 accepted; PE4.5 accepted; PE4.6 fixed-policy evaluation authorized
+
+## PE4.6 independent fixed-policy evaluation - 2026-12-08
+
+Arthur Harutyunyan accepts PE4.5 after independent ChatGPT review (0 Critical,
+0 Important, 0 Minor) and successful CI on both existing platforms, and authorizes
+only PE4.6. Preflight: clean `feature/pe4-heads-up-game` at
+`1bcda3089700245fa62046d999d2f5993e135544`. GitHub confirms PR #7 open/unmerged
+with that head; CI 48046747535 (#61) completed successfully. Accepted PE3/CLI
+commits remain ancestors. This dated implementation record supersedes historical
+pending-acceptance/next-task restrictions below. Accepted mathematical sections
+remain unchanged; final PE4 phase acceptance is not implied.
+
+### Implemented boundary and formulas
+
+`fixed_policy` is independent of any future solver traversal. `MatchupPayoff`
+retains validated config, ordered compatible PrivateDeal, finite SB net chips
+within [-S,S] and explicit origin. `reference` marks synthetic/historical reference
+input, never a genuine EquityResult. `from_showdown` accepts the existing validated
+ExpectedShowdownUtility and caller-supplied hands. The minimal metadata addition
+replaces that result's stored big blind with its validated GameConfig and exposes
+config(); numerical algorithms/accessors are unchanged. Result configuration is
+verified; supplied hand identity is a binding, not independent hand provenance.
+
+`BoundedPayoffs::new(config, limit, callback)` requires explicit finite capacity.
+The callback returns a matching payoff, typed provider error or explicit absence.
+Capacity is consumed before callback invocation, including failures. Exceeding
+capacity never invokes another callback. Matchup/config mismatches, missing
+positive-reach data and provider errors fail without retries or partial success.
+Callbacks must themselves supply bounded data; request capacity is not a runtime
+supervisor or permission to calculate equity. No persistent storage/cache.
+
+`evaluate_sb(observation, bb_policy, optional_sb_policy, payoffs)` validates
+initial SB context and roles before requests. Fold=-s; C=sum_compatible c/1225;
+called utility=sum P(v|h,call)*U_SB and implied called equity=(U_called/S+1)/2.
+Shove=(1-C)*b+C*U_called; optional mixture=(1-q)*fold+q*shove. No calls gives
+explicit UndefinedNoCalls for called quantities, shove=b and no payoff request.
+Explicit counterfactual action evaluation is not suppressed when own q=0.
+
+`evaluate_bb(observation, sb_policy, optional_bb_policy, payoffs)` requires BB
+response after public shove. Reuses the accepted q-conditioned posterior and
+reach Z. Fold=-b; call=sum posterior*(-U_SB), preserving provider SB/BB orientation.
+Optional mixture=(1-c)*fold+c*call. Structural zero yields explicit
+UnreachableInformationSet without conditional EVs or comparisons. Own c=0 does
+not suppress an explicitly requested counterfactual call value.
+
+`evaluate_whole_game(config, sb_policy, bb_policy, payoffs)` implements the direct
+form independently of conditional evaluation: SB fold mass=sum_h(1-q)/1326;
+BB fold mass=sum_h q*(1-sum_compatible c/1225)/1326; called contribution=
+sum_compatible q*c*U_SB/1624350. Analytic deterministic fold factoring avoids
+unneeded BB traversal; only positive compatible called pairs request payoffs.
+Three terminal branch masses normalize to one. Private chance is included once;
+supplied called payoff already includes board chance. V_BB is derived as -V_SB.
+No solver traversal, kernel call, board weighting or full matrix is introduced.
+
+Private validated result fields expose ChipExpectation chips/BB units, signed
+primary-minus-fold differences and optional mixtures. PayoffUsage records request
+and reference-input counts per successful result. Differences within 2*tau_U
+are explicitly unresolved, not graded or recommended actions. Compensated bounded
+reductions, strict finite/bounds checks and nonzero-product/chance underflow
+errors preserve exact structural zero versus numerical failure; no clamping,
+probability floor or epsilon reach cutoff. Reference-derived called equities
+remain implied reference quantities, not newly measured genuine poker equity.
+
+### Independent bounded fixtures and execution
+
+Primary 1000/50/100 fixtures:
+
+| Fixture | Independent expected value / observed agreement | Actual payoff requests |
+|---|---|---:|
+| SB always folds, whole-game | SB -50 chips, BB +50 | 0 |
+| SB always shoves / BB folds, whole-game | SB +100 chips, BB -100 | 0 |
+| Called equity 1/2 | Called utility 0, distinct from shove value | 1225 conditional |
+| E_called=.35, C=.4 | Fold -50, called -300, shove -60, difference -10 | 1225 conditional |
+| E_called=.47, C=1 | Fold -50, shove -60, difference -10 | 1225 conditional |
+| BB posterior equity .45 | Fold/call -100, difference 0 (unresolved) | 1 |
+| Nonuniform BB posterior 2/3:1/3 | Call 1000/3, call-minus-fold 1300/3 | 2 |
+| Sparse whole q(h)=1/2, c(v)=1/4, U=-200 | -50+(150-75/1225)/2652 = -49.94346200018469 chips | 1 |
+| Same sparse profile, only caller blocked | -50+150/2652 | 0 |
+| Two active SB / two BB hands, nonuniform | -50+112.5/1326-137.5/1624350 | 4 |
+| Retained historical Candidate B, c(Qc Qd)=1 | Called -15335500/107019; shove 13083790100/131098275; compare fold -50 | 1 |
+
+The q=1/3,c=1/4,U=-200 constant whole-profile example has terminal branch
+masses 2/3,1/4,1/12 and analytic V_SB=-25 chips (-1/4 BB), V_BB=+25.
+It was checked by explicit analytic terminal weighting and a bounded conditional
+mixture (1225 reference requests), not dense whole-game traversal. Actual whole-
+game execution used the sparse fixtures above. Independent direct rational,
+terminal-branch and conditional-own-hand comparisons agree; reference expectations
+do not reuse the production weighted-reduction helper.
+
+Additional fixtures cover minimum 3/1/2, odd 101/3/7, max S=2^52, near-stack
+blinds and S=2^52-7, both endpoints, fractional chips, ties/cancellation, tiny
+positive reach, required weighted/chance underflow, invalid payoffs, role/context/
+configuration/matchup mismatches, missing data, typed provider causes and exhausted
+capacity. Exact zero branches make no requests. Hidden-hand variation preserves
+observations, keys, conditionals, counterfactual/mixed EVs and ordered requests;
+public states remain unchanged. All supplied successful payoffs in this task
+were reference/private test fixtures, not newly executed genuine results.
+
+### PE4.6 executed verification
+
+```text
+cargo test --locked --lib --test cards --test combos --test evaluator --test evaluator_census --test evaluator_differential --test equity --test equity_differential --test range_equity --bin equity-calculator --test equity_cli --test game --test utility --test chance --test information --test fixed_policy
+cargo fmt --all -- --check
+cargo clippy --all-targets --locked -- -D warnings
+cargo check --all-targets --locked
+```
+
+All exited 0. Ordinary suite: **198 passed, 0 failed, 3 ignored**, retaining all
+180 accepted regressions and the exhaustive evaluator census. Eighteen additions:
+17 public fixed-policy tests and one private complete-utility configuration/binding
+test. Initial 15 integration tests and the private binding test were written first
+and observed RED (missing module/config API), then GREEN; endpoint coverage was
+added and passed. New comparison helpers were subsequently tightened to independent
+literal approved budgets rather than consulting production tolerance: tau_p=1e-12,
+tau_U=(4*tau_p+64*EPSILON)*S, BB tolerance tau_U/b, with paired/difference budget
+2*tau_U where needed. The 16-test target passed after that tightening.
+Fresh review then identified one
+Important numerical case: equal smallest-subnormal payoffs have a representable
+conditional mean despite individual weighted products underflowing. A new BB
+regression first failed on that case, then passed after a compensated maximum-
+scaled mean fallback. The ordinary reduction remains when its products are
+representable; scaling is used only to rescue loss/boundary rounding, avoiding
+unnecessary scale loss in mixed tails. A bounded temporary vector retains at most
+1225 conditional terms for this reduction; it is not a persistent payoff cache.
+The regression also preserves the typed failure for a genuinely unrepresentable
+half-minsubnormal mean. All 17 integration tests and the private binding passed
+again, and the full ordinary/format/lint/check gates were repeated after the fix.
+Numerical comparisons never replace exact chip-accounting checks.
+CI changes only append --test fixed_policy, consistently in README/AGENTS. Remote
+CI for this uncommitted diff is unverified; baseline CI above is checkpoint evidence.
+No genuine equity, ignored workload, CLI smoke, solver or payoff matrix was run.
+No new dependency, process framework, toolchain/environment or product-doc change.
+
+### Concise PE4 exit-criteria preparation
+
+| Approved exit criterion | Actual evidence and acceptance state |
+|---|---|
+| Mathematical game contract | Accepted ADR-0005, PE4.1; mathematical body preserved. |
+| Configuration/state and legal action tree | Accepted PE4.2/PE4.3; production transition regressions retained. |
+| Independent exact chip accounting and deterministic utilities | Accepted PE4.3 literals for all five paths, odd/min/max and invariant checks retained. |
+| Expected showdown utilities | Accepted PE4.4 rational/terminal composition; config metadata only added here. |
+| Chance law and blocker-conditioned distributions | Accepted PE4.5 combinatorics, normalization, C/Z, zero/numerical statuses retained. |
+| Information boundaries | Accepted PE4.5 isolation; PE4.6 EV/request noninterference tests also pass. |
+| Independent fixed-policy evaluator | Implemented with bounded reference verification; sparse actual direct-form tests, pending PE4.6 external review/owner acceptance. |
+| Independent analytic reference fixtures | ADR section 11 and new rational/terminal/conditional agreements above; no genuine matchup generation. |
+| Ordinary mathematical regressions | 198 passed / 0 failed / 3 ignored; format/Clippy/check pass. |
+| Computational feasibility | Dense real-poker policy costs and solver-scale precision remain unverified; no full matrix or dense workload executed. |
+| Scope exclusions | CFR/regrets/best response/solving, multiplayer and production strategy promotion intentionally outside PE4. |
+| Outstanding acceptance | External ChatGPT review, explicit PE4.6 owner acceptance and final PE4 phase owner acceptance remain required; PE5 unauthorized. |
+
+Fresh independent implementation review inspected the actual tracked diff and both
+new untracked files against all 40 requested criteria, independently derived the
+reference arithmetic and reran all 17 integration tests plus the private binding
+test. One Important subnormal-mean finding was identified and resolved with its
+observed RED/GREEN regression; final findings: **0 unresolved Critical, Important
+or Minor**. The reviewer inspected and verified the fix. Full ordinary/lint/build
+results above are implementer evidence, not a reviewer rerun. Remote CI remains
+unverified for these uncommitted changes.
+Final checks confirm the accepted mathematical body unchanged after line-ending
+normalization, protected production/product/dependency/toolchain files unchanged,
+and matching local/documented/CI target selections. Utility's reviewed metadata
+change is the sole accepted-source extension. Final transcript read-back totals
+198/0/3 over 16 test targets. `git diff --check` and new-file whitespace checks
+pass. Git status contains only the seven intended modified files (CI, AGENTS,
+README, ADR-0005, library exports, utility metadata and utility binding test) and
+two new fixed-policy source/test files. Index is empty. Existing nonfatal Git
+ignore-access/line-ending warnings required no configuration/environment change.
+No staging, commit, push, merge or deployment. PE5 is unauthorized and unstarted.
 
 ## PE4.5 chance and information boundaries - 2026-12-08
 

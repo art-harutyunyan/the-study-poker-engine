@@ -1,4 +1,20 @@
 use super::*;
+
+#[test]
+fn complete_utility_binding_retains_configuration_and_explicit_caller_matchup() {
+    use crate::chance::PrivateDeal;
+    use crate::fixed_policy::{MatchupPayoff, PayoffOrigin};
+    let cfg = config(1000, 50, 100);
+    let result = from_complete_counts(&cfg, counts(730541, 975909, 5854)).unwrap();
+    assert_eq!(result.config(), cfg);
+    let deal = PrivateDeal::new(hand("As", "Kh"), hand("Qc", "Qd")).unwrap();
+    let bound = MatchupPayoff::from_showdown(deal, &result);
+    assert_eq!(bound.config(), cfg);
+    assert_eq!(bound.deal(), deal);
+    assert_eq!(bound.origin(), PayoffOrigin::CompleteShowdown);
+    assert_eq!(bound.sb_chips(), result.sb_chips());
+    // This is a private count fixture, not newly executed genuine equity.
+}
 use crate::cards::Card;
 use crate::game::{Action, SeatId, ShowdownOutcome};
 use std::cell::Cell;

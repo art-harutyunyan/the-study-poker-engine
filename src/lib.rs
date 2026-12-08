@@ -3,6 +3,7 @@ pub mod chance;
 pub mod combos;
 pub mod equity;
 pub mod evaluator;
+pub mod fixed_policy;
 pub mod game;
 pub mod information;
 pub mod ranges;

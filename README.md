@@ -50,8 +50,9 @@ The approved progression is PE0 foundation → PE1 cards/combinations → PE2 ev
 verification → PE7 conditional multi-player research → PE8 validated strategies
 → PE9 The Study integration. PE4.1, ADR-0005 and the PE4.2 configuration/state
 foundation, PE4.3 betting/terminal accounting and PE4.4 showdown expectation are
-owner-accepted. PE4.5 chance/information boundaries are implemented pending
-independent review and owner acceptance. PE5–PE9 are future
+owner-accepted, as are PE4.5 chance/information boundaries. PE4.6 fixed-policy
+evaluation is implemented pending independent review and owner acceptance.
+Final PE4 acceptance remains required; PE5–PE9 are future
 phases under their applicable approval and feasibility gates. An optional early
 interface after PE3 acceptance needs separate approval and must not displace
 PE4–PE6 without a product decision.
@@ -67,7 +68,7 @@ platform configuration. Ubuntu is only a potential future deployment target.
 Run from the repository root:
 
 ```text
-cargo test --locked --lib --test cards --test combos --test evaluator --test evaluator_census --test evaluator_differential --test equity --test equity_differential --test range_equity --bin equity-calculator --test equity_cli --test game --test utility --test chance --test information
+cargo test --locked --lib --test cards --test combos --test evaluator --test evaluator_census --test evaluator_differential --test equity --test equity_differential --test range_equity --bin equity-calculator --test equity_cli --test game --test utility --test chance --test information --test fixed_policy
 cargo fmt --all -- --check
 cargo clippy --all-targets --locked -- -D warnings
 cargo check --all-targets --locked
@@ -152,8 +153,28 @@ rule/config values, actor/position, canonical own combo and exact public history
 Only initial SB and post-shove BB decisions admit observations; state-associated
 shove posteriors require the BB response. Hidden-hand variation leaves keys,
 actions, own-policy lookup and conditional distributions unchanged. These typed
-boundaries do not claim broader security isolation. Random dealing, action EV,
-whole-game policy evaluation and solving remain unimplemented.
+boundaries do not claim broader security isolation. Random dealing and solving
+remain unimplemented.
+
+`fixed_policy` independently evaluates supplied policies using `evaluate_sb`,
+`evaluate_bb` and a factored `evaluate_whole_game` direct form. Conditional APIs
+accept only legitimate `Observation` values and distinguish counterfactual actions
+from optional own-policy mixtures. Called quantities are `UndefinedNoCalls` when
+nobody calls; zero shove reach returns `UnreachableInformationSet` without EVs.
+Results expose net chips, BB units, signed action differences, numerical-resolution
+status and payoff request/reference counts; they do not recommend GTO actions.
+`BoundedPayoffs` requires explicit finite request capacity and a caller-supplied
+callback, with no retries, fallback values or implicit equity calculations.
+`MatchupPayoff::reference` labels synthetic/historical inputs. `from_showdown`
+binds a complete utility result's retained configuration to caller-supplied exact
+hands; it does not independently attest their provenance. Configuration/matchup
+mismatches, missing data, typed provider failures and numerical losses fail closed.
+Compensated reductions use private-card chance once; payoff values already include
+board chance. Whole-game fold branches are factored analytically and exactly
+zero-reach calls skipped. Verification uses bounded reference data: actual sparse
+whole-game profiles request one, zero or four payoffs. The constant mixed-profile
+-25-chip example is an analytic/conditional reference, not a dense full-game run.
+Dense real-poker policy feasibility and solver-scale accuracy remain unverified.
 PE3 mathematics and the CLI are unchanged.
 
 ## Developer equity calculator
@@ -208,10 +229,9 @@ calculation authorization. JSON is tested using bounded presentation fixtures.
 - [AGENTS.md](AGENTS.md): development instructions.
 
 PE4.1's [ADR-0005](docs/decisions/ADR-0005-heads-up-push-fold-game.md) is explicitly
-accepted; PE4.2–PE4.4 are owner-accepted after independent review.
-PE4.5 chance/information boundaries await external independent review and owner
-acceptance. The next implementation task, **PE4.6**, requires
-separate authorization. No new equity calculation is authorized. D01's representative
+accepted; PE4.2–PE4.5 are owner-accepted after independent review.
+PE4.6 fixed-policy evaluation awaits external independent review and owner
+acceptance. Final PE4 phase acceptance remains required. **PE5 is unauthorized**. No new equity calculation is authorized. D01's representative
 20-second criterion and request-specific timing mapping, D02 targeted component
 measurements and D03 uncached operation are accepted within their bounded scope.
 D04 is supported under the owner-approved repository evidence policy and tracked
