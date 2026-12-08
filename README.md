@@ -50,9 +50,10 @@ The approved progression is PE0 foundation → PE1 cards/combinations → PE2 ev
 verification → PE7 conditional multi-player research → PE8 validated strategies
 → PE9 The Study integration. PE4.1, ADR-0005 and the PE4.2 configuration/state
 foundation, PE4.3 betting/terminal accounting and PE4.4 showdown expectation are
-owner-accepted, as are PE4.5 chance/information boundaries. PE4.6 fixed-policy
-evaluation is implemented pending independent review and owner acceptance.
-Final PE4 acceptance remains required; PE5–PE9 are future
+owner-accepted, as are PE4.5 chance/information boundaries. PE4.6 and final scoped
+PE4 are owner-accepted and merged in PR #7. PE5.1 mathematical contract preparation
+is authorized; ADR-0006 remains PROPOSED. PE5.2 and later tasks are unauthorized.
+PE6–PE9 are future
 phases under their applicable approval and feasibility gates. An optional early
 interface after PE3 acceptance needs separate approval and must not displace
 PE4–PE6 without a product decision.
@@ -229,9 +230,18 @@ calculation authorization. JSON is tested using bounded presentation fixtures.
 - [AGENTS.md](AGENTS.md): development instructions.
 
 PE4.1's [ADR-0005](docs/decisions/ADR-0005-heads-up-push-fold-game.md) is explicitly
-accepted; PE4.2–PE4.5 are owner-accepted after independent review.
-PE4.6 fixed-policy evaluation awaits external independent review and owner
-acceptance. Final PE4 phase acceptance remains required. **PE5 is unauthorized**. No new equity calculation is authorized. D01's representative
+accepted; PE4.2–PE4.6 and final scoped PE4 are owner-accepted, merged in PR #7 at
+`3ef786a7ab49c22693c77d8664461686c64b1741`; accepted implementation
+`df9708a2a034b99a3b4fd2815e0a9a8522543cbd`, successful CI 48150285526 (#62).
+The accepted ordinary baseline is 198 passed / 0 failed / 3 intentionally ignored.
+Dense real-poker feasibility remains unverified. Extreme subnormal chip values
+may round to zero in BB conversion; solver arithmetic remains in chips and future
+exports must make any such loss explicit. PE4 code is unchanged here.
+Only PE5.1 documentation is authorized. [ADR-0006](docs/decisions/ADR-0006-vanilla-cfr-mathematical-contract.md)
+proposes signed Vanilla CFR regrets, joint-chance counterfactual values,
+simultaneous snapshots, own-reach averaging and a precise Kuhn verification game.
+It awaits independent ChatGPT review and explicit owner acceptance; **PE5.2 and
+subsequent tasks remain unauthorized**. No new equity calculation is authorized. D01's representative
 20-second criterion and request-specific timing mapping, D02 targeted component
 measurements and D03 uncached operation are accepted within their bounded scope.
 D04 is supported under the owner-approved repository evidence policy and tracked
@@ -240,4 +250,4 @@ Cooperative controls do not guarantee forced termination or memory/output caps;
 documented execution exceptions remain workload-specific. Discontinued T01 and
 Windows-specific supplemental gates are superseded, not passed; their retained
 legacy launch paths remain disabled. Calculations outside the CLI policy, API
-work, subsequent PE4 tasks, staging, commits, pushes, merge and deployment require separate authorization.
+work, implementation after PE5.1, staging, commits, pushes, merge and deployment require separate authorization.

@@ -92,12 +92,16 @@ Public range-equity execution permits at most one compatible positive-
 weight opponent combination. PE4.1 and ADR-0005 are explicitly owner-accepted.
 PE4.2 configuration/state is independently reviewed and owner-accepted.
 PE4.3 betting/terminal accounting and PE4.4 showdown expected utility are
-owner-accepted, as are PE4.5 chance/information boundaries. PE4.6 fixed-policy
-evaluation is implemented pending independent review and owner acceptance.
-Final PE4 acceptance remains required; PE5–PE9 remain future
+owner-accepted, as are PE4.5 chance/information boundaries. PE4.6 and final scoped
+PE4 are owner-accepted and merged in PR #7 at
+`3ef786a7ab49c22693c77d8664461686c64b1741` (accepted implementation
+`df9708a2a034b99a3b4fd2815e0a9a8522543cbd`, successful CI 48150285526 / #62).
+Accepted ordinary evidence is 198 passed / 0 failed / 3 ignored. PE5.1 only is
+authorized for mathematical documentation. PE5.2 and later remain unauthorized;
+PE6–PE9 remain future
 phases under their approval and feasibility gates. Preserve this sequencing.
 
-PE4.2–PE4.5 are accepted and PE4.6 authorized under [accepted ADR-0005](docs/decisions/ADR-0005-heads-up-push-fold-game.md).
+PE4.2–PE4.6 and scoped PE4 are accepted under [accepted ADR-0005](docs/decisions/ADR-0005-heads-up-push-fold-game.md).
 The `game` module contains validated two-seat equal-stack config, `u64` chips,
 SB/Button and BB assignments, public phases/actions/history, derived actor/legal
 actions, invariant validation and checked initial blind posting. Preserve
@@ -139,8 +143,16 @@ hand binding does not attest provenance. Retain compensated reductions, explicit
 weighted-product/chance underflow errors, strict bounds, approved tolerances and
 uncertain differences within 2*tau_U. Dense payoff workloads, solver-scale numerical
 accuracy and real-poker profile feasibility are not established by bounded tests.
-PE4.6 awaits external independent review and explicit owner acceptance; final
-PE4 phase acceptance is outstanding. PE5 remains unauthorized. No new equity calculation is authorized. API/integration,
+Carry forward the accepted extreme-subnormal BB conversion precision observation:
+keep solver arithmetic in chips; future export must detect/label or error on
+nonzero chip values rounded to zero in BB units. Do not change PE4 algorithms
+in this documentation-only task. Dense real-poker feasibility remains unverified.
+[ADR-0006](docs/decisions/ADR-0006-vanilla-cfr-mathematical-contract.md) proposes
+Vanilla CFR conventions and remains PROPOSED pending independent review and
+explicit owner acceptance. Preserve signed regrets, joint chance once, frozen
+simultaneous snapshots, own-reach averaging and separate unreachable/undefined
+semantics if subsequently approved. PE5.1 does not authorize Rust implementation,
+Kuhn code, solver execution or PE5.2. Each later task requires separate approval. No new equity calculation is authorized. API/integration,
 measurements and genuine calculations
 outside the explicit CLI policy still require separate authorization.
 
@@ -171,7 +183,7 @@ claimed. Cooperative controls and narrow execution exceptions are not universal
 hard-time/memory/output guarantees. See the [final assessment](docs/reviews/pe3-final-acceptance.md)
 and [operational decisions](docs/reviews/pe3-operational-acceptance-decisions.md).
 Historical counts remain historical; the dated owner record closes requirement
-58 without rewriting them. PE5 and later phases remain unauthorized.
+58 without rewriting them. PE5.2 and subsequent tasks remain unauthorized.
 
 T01, native artifact/namespace infrastructure, Microsoft investigations and retired
 wrapper-specific gates are superseded, not passed. Keep the 12 removed files
