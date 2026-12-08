@@ -1,4 +1,5 @@
 pub mod cards;
+pub mod cfr;
 pub mod chance;
 pub mod combos;
 pub mod equity;

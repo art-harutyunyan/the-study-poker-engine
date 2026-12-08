@@ -1,9 +1,127 @@
 # ADR-0006 — Vanilla CFR Mathematical Contract
 
-Status: PROPOSED — pending independent review and explicit product-owner acceptance
+Status: ACCEPTED — explicit product-owner approval, 2026-12-09
 Date: 2026-12-09 (Asia/Yerevan)
 Decision owner: Arthur Harutyunyan
-Authorization: PE5.1 documentation and bounded mathematical review only
+Authorization: PE5.2 regret and policy mathematics only; PE5.3 remains unauthorized
+
+## Owner acceptance and PE5.2 record — 2026-12-09
+
+Arthur Harutyunyan explicitly accepts ADR-0006 after independent ChatGPT review
+(0 Critical, 0 Important, 0 Minor) and successful GitHub CI #64, run 48156362501.
+The clean PE5.1 checkpoint is `a33ca26df03005c14365032425b1d34dc19757ac` on
+`feature/pe5-vanilla-cfr`; PR #8 is open at that head. Accepted PE4, PE3 and CLI
+ancestry is verified. This acceptance is recorded before PE5.2 implementation.
+It supersedes historical PROPOSED/pending-approval statements in the preserved
+mathematical body below. Only PE5.2 is authorized; PE5.3 requires separate approval.
+
+Implementation sequence: independent binary-strategy/value fixtures RED then
+GREEN; signed compensated regret/own-reach average and local candidate fixtures
+RED then GREEN; ordinary regression/lint/build verification and fresh-context
+implementation review. Use `src/cfr/mod.rs` and `tests/cfr.rs`, append only the
+new test target to CI, and update this record, README, AGENTS and ADR index.
+No dependencies, traversal, global iteration coordinator or workload execution.
+Public state remains private/validated with read-only snapshots. The local count
+is distinct from future global iteration count. Required increments must remain
+in a checked two-component expansion or fail explicitly; no accuracy guarantee
+for arbitrary solver workloads follows from bounded primitive fixtures.
+
+### PE5.2 implementation and bounded verification
+
+`cfr` exposes private validated `BinaryStrategy`, `CounterfactualEvaluation`,
+`CumulativeRegrets`, `AverageAccumulator`, `AverageStrategy`, `LocalCfrState` and
+`LocalUpdate`, plus `regret_match`, `CfrError` and `MAX_LOCAL_UPDATES`.
+Action indices are the caller game's canonical order; no poker actions are
+hard-coded. External pairs validate both strict finite [0,1] scalars and sum
+within tau_p, then retain action 0 and derive action 1 as complement. Computed
+ratios use independent validated components to retain tiny representable mass.
+
+`CounterfactualEvaluation::new(strategy,Q)` computes V=sum(p*Q), r=Q-V without
+any additional reach factor. Magnitude-ordered error-free TwoSum compensates
+the two weighted terms; max-|Q| scaling rescues representable subnormal means
+and exact cancellation when individual products underflow. Unsupported products,
+ratios, nonfinite intermediates and normalization fail explicitly. The runtime
+weighted-zero diagnostic scales by max-|Q|, allowing normalization error tau_p
+and 16*EPS for the few rounded products/sum/subtractions; it is not a regret
+accuracy or solver convergence budget. A RED near-equal-Q regression established
+that scaling this diagnostic by the cancelling regrets incorrectly rejects valid
+normal arithmetic. The value-scale correction passed GREEN without widening
+approved fixture tolerances.
+
+Signed R, raw A and D use private two-component expansions. Each addition is
+decomposed with magnitude-ordered TwoSum; any nonzero third component returns
+`LostRequiredIncrement`. Readouts round hi+lo and matching uses those readouts;
+they do not expose the complete retained residual. Tests inspect the actual
+residual: adding 1 to 2^100 retains lo=1, then cancelling 2^100 recovers 1.
+Adding 2^-100 to the expansion 2^100+1 is explicitly rejected. Intermediate
+overflow also fails conservatively rather than saturating. This representation
+can reject updates before the structural count ceiling; it is not arbitrary
+precision or a solver-wide accuracy guarantee. Negative regrets remain stored;
+only matching takes positive parts, maximum-scales them and uses uniform fallback
+when all positive parts are exactly zero. No floors or tolerance-based zeros.
+
+`AverageAccumulator::accumulated` builds raw A+=own_reach*p and D+=own_reach,
+validating the normalized candidate without replacing the raw numerator. D=0
+returns `UndefinedAverage`. Zero own reach contributes no A/D but does not
+suppress Q/regrets; zero Q retains signed R/current policy and still permits
+positive-own-reach averaging. `LocalCfrState::candidate_update` returns a fully
+validated immutable successor and used-policy/evaluation report. `try_update`
+publishes only that successor after next-policy validation. Failures preserve
+all R/A/D/current/count fields. Local count is checked at 2^53-1, not a global
+solver T. Global frozen two-player traversal/publication is not implemented.
+
+Observed TDD record: five primitive tests first failed at explicit unimplemented
+operations, then passed. Six state/average integration fixtures and three private
+representation/count tests first failed at their unimplemented operations, then
+passed. The near-equal-Q regression separately failed with a typed range error,
+then passed after the diagnosed scale correction. Additional boundary coverage
+brings the final new coverage to 13 integration plus four private tests.
+
+| Independent reference | Verified result |
+|---|---|
+| Fixed Q [-50,30], own reach 1 | t1: V=-10, r=R=[-40,40], next=[0,1], A=[.5,.5], D=1; t2: V=30, r=[-80,0], R=[-120,40], A=[.5,1.5], D=2, average=[.25,.75]. |
+| Asymmetric [.25,.75], Q=[-4,8] | V=5, r=[-9,3], weighted sum=0; unweighted sum=-6 is valid. |
+| Supplied section 8.2 HU snapshots | Both local steps' V/r/R/next/current average and exact counts agree with the literal k=1/1326 references; no deals/payoff matrix/traversal evaluated. |
+| Own reaches .25/.75, policies [.8,.2]/[.2,.8] | A=[.35,.65], D=1, average=[.35,.65], not [.5,.5]. |
+| Large/tiny matching | MAX:MAX/2 gives 2/3:1/3 in both orientations; equal MAX gives uniform. Normal/subnormal and below-tau positive regrets remain meaningful; [1,min-subnormal] retains both probabilities; [MAX,min-subnormal] fails explicitly. |
+| Numerical failures | Invalid scalar/sum/reach/Q/R, subtraction/cumulative overflow, product/ratio underflow, lost residual increment and count ceiling reject without local publication. Private overflow/count seams avoid giant loops or unchecked public constructors. |
+
+Probability/average comparisons retain tau_p=1e-12; exactly representable fixtures
+use exact assertions. HU tests independently calculate section 9's B_Q, B_V and
+B_r from rho=1/1326 (SB) or 1/(2*1326) (BB), S=1000 and gamma_n. Short cumulative
+checks use sum(B_r)+gamma_(T-1)*sum(abs(reference r)); raw A/D checks use at most
+eight-operation/conversion budgets, not a reused fixed chip tolerance.
+
+Ordinary verification, with `--test cfr` appended to the unchanged approved
+selection: **215 passed / 0 failed / 3 intentionally ignored, 17 targets**,
+including the mandatory exhaustive evaluator census and all prior 198 passing
+tests. `cargo fmt --all -- --check`, `cargo clippy --all-targets --locked -- -D
+warnings` and `cargo check --all-targets --locked` passed. Initial Clippy found
+two test-style issues (default-field reassignment and an indexed comparison
+loop); both were corrected and the strict checks rerun successfully. README,
+AGENTS and CI selections are identical; CI changes only append the new target.
+CI #64 success certifies the committed PE5.1 baseline, not these uncommitted
+PE5.2 changes. Remote CI for PE5.2 remains unverified.
+
+Fresh-context implementation review checked the actual diff/new source/tests
+against all 34 requested criteria and independently rederived the reference
+arithmetic: **0 Critical, 0 Important, 0 Minor findings**. The reviewer separately
+ran the 13 integration and four private tests, all passing. Full ordinary and
+lint/build results are primary-agent evidence, not a reviewer rerun. Historical
+RED execution is primary-agent evidence. Bounded primitives establish neither
+global atomic orchestration nor real-poker solver feasibility/accuracy.
+
+PE5.2 is ready for external independent ChatGPT review and explicit owner
+acceptance, not finally accepted. PE5.3 remains unauthorized and unstarted.
+Accepted PE3/PE4 algorithms, CLI, dependencies, toolchain, product documents and
+mathematical specification are unchanged. No genuine equity, Kuhn/HU solver,
+ignored workload or payoff matrix ran. No staging, commit, push, merge or deploy.
+Final diff/whitespace checks pass, including the new files; the accepted body
+from section 1 onward is unchanged after line-ending normalization. Final Git
+status contains six modified files (CI, AGENTS, README, this ADR, ADR index and
+library exports) plus new `src/cfr/mod.rs` and `tests/cfr.rs`; the index is empty.
+Existing nonfatal Git ignore-access and line-ending warnings required no
+configuration change. PR #8 and HEAD remain at the accepted PE5.1 checkpoint.
 
 ## 1. Context, baseline and proposed decisions
 

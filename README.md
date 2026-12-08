@@ -51,8 +51,9 @@ verification → PE7 conditional multi-player research → PE8 validated strateg
 → PE9 The Study integration. PE4.1, ADR-0005 and the PE4.2 configuration/state
 foundation, PE4.3 betting/terminal accounting and PE4.4 showdown expectation are
 owner-accepted, as are PE4.5 chance/information boundaries. PE4.6 and final scoped
-PE4 are owner-accepted and merged in PR #7. PE5.1 mathematical contract preparation
-is authorized; ADR-0006 remains PROPOSED. PE5.2 and later tasks are unauthorized.
+PE4 are owner-accepted and merged in PR #7. PE5.1 and ADR-0006 are owner-accepted
+after independent review and CI #64. PE5.2 regret/policy mathematics is implemented,
+pending external review and owner acceptance. PE5.3 remains unauthorized.
 PE6–PE9 are future
 phases under their applicable approval and feasibility gates. An optional early
 interface after PE3 acceptance needs separate approval and must not displace
@@ -69,7 +70,7 @@ platform configuration. Ubuntu is only a potential future deployment target.
 Run from the repository root:
 
 ```text
-cargo test --locked --lib --test cards --test combos --test evaluator --test evaluator_census --test evaluator_differential --test equity --test equity_differential --test range_equity --bin equity-calculator --test equity_cli --test game --test utility --test chance --test information --test fixed_policy
+cargo test --locked --lib --test cards --test combos --test evaluator --test evaluator_census --test evaluator_differential --test equity --test equity_differential --test range_equity --bin equity-calculator --test equity_cli --test game --test utility --test chance --test information --test fixed_policy --test cfr
 cargo fmt --all -- --check
 cargo clippy --all-targets --locked -- -D warnings
 cargo check --all-targets --locked
@@ -237,11 +238,32 @@ The accepted ordinary baseline is 198 passed / 0 failed / 3 intentionally ignore
 Dense real-poker feasibility remains unverified. Extreme subnormal chip values
 may round to zero in BB conversion; solver arithmetic remains in chips and future
 exports must make any such loss explicit. PE4 code is unchanged here.
-Only PE5.1 documentation is authorized. [ADR-0006](docs/decisions/ADR-0006-vanilla-cfr-mathematical-contract.md)
-proposes signed Vanilla CFR regrets, joint-chance counterfactual values,
-simultaneous snapshots, own-reach averaging and a precise Kuhn verification game.
-It awaits independent ChatGPT review and explicit owner acceptance; **PE5.2 and
-subsequent tasks remain unauthorized**. No new equity calculation is authorized. D01's representative
+[ADR-0006](docs/decisions/ADR-0006-vanilla-cfr-mathematical-contract.md) is explicitly
+owner-accepted after independent ChatGPT review (0 Critical/Important/Minor) and
+successful CI #64 (48156362501). PE5.2 implements a small binary `cfr` module:
+
+- `BinaryStrategy::new` validates both finite strict [0,1] inputs and normalization
+  (`tau_p=1e-12`), then derives action 1 as complement. Action order comes from
+  the game. Internal matched probabilities independently retain tiny positive mass.
+- `CounterfactualEvaluation::new` consumes already-counterfactual Q in chips:
+  `V=sum(p*Q)`, `r=Q-V`, with weighted-zero consistency and stable arithmetic.
+  It applies no additional own/opponent/chance factor.
+- `CumulativeRegrets` retains signed history in checked two-component expansions;
+  `regret_match` uses maximum-scaled positive parts and exactly-zero uniform fallback.
+- `AverageAccumulator` accumulates `A+=own_reach*p`, `D+=own_reach` from frozen
+  pre-update snapshots. `AverageStrategy::UndefinedAverage` distinguishes D=0
+  from uniform current policy. Zero own reach never suppresses regret updates.
+- `LocalCfrState::candidate_update` validates a complete immutable successor and
+  next strategy; `try_update` publishes only on success. The local count ceiling
+  is `2^53-1`, not a global solver iteration count or an accuracy/workload budget.
+
+Overflow, unsupported products/positive ratios and lost required expansion
+increments are typed errors. Rounded readouts may hide a retained residual;
+a nonzero third expansion component is rejected. Compensation does not establish
+arbitrary precision or solver-scale accuracy. These primitives do not implement
+global simultaneous orchestration, game traversal, Kuhn or the complete solver.
+PE5.2 awaits external independent review and explicit owner acceptance;
+**PE5.3 remains unauthorized**. No new equity calculation is authorized. D01's representative
 20-second criterion and request-specific timing mapping, D02 targeted component
 measurements and D03 uncached operation are accepted within their bounded scope.
 D04 is supported under the owner-approved repository evidence policy and tracked
@@ -250,4 +272,4 @@ Cooperative controls do not guarantee forced termination or memory/output caps;
 documented execution exceptions remain workload-specific. Discontinued T01 and
 Windows-specific supplemental gates are superseded, not passed; their retained
 legacy launch paths remain disabled. Calculations outside the CLI policy, API
-work, implementation after PE5.1, staging, commits, pushes, merge and deployment require separate authorization.
+work, implementation after PE5.2, staging, commits, pushes, merge and deployment require separate authorization.
