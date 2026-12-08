@@ -49,8 +49,9 @@ The approved progression is PE0 foundation → PE1 cards/combinations → PE2 ev
 → PE3 equity → PE4 game/utilities → PE5 vanilla CFR → PE6 independent solver
 verification → PE7 conditional multi-player research → PE8 validated strategies
 → PE9 The Study integration. PE4.1, ADR-0005 and the PE4.2 configuration/state
-foundation and PE4.3 betting/terminal accounting are owner-accepted. PE4.4 showdown
-expected utility is implemented pending independent review and owner acceptance. PE5–PE9 are future
+foundation, PE4.3 betting/terminal accounting and PE4.4 showdown expectation are
+owner-accepted. PE4.5 chance/information boundaries are implemented pending
+independent review and owner acceptance. PE5–PE9 are future
 phases under their applicable approval and feasibility gates. An optional early
 interface after PE3 acceptance needs separate approval and must not displace
 PE4–PE6 without a product decision.
@@ -66,7 +67,7 @@ platform configuration. Ubuntu is only a potential future deployment target.
 Run from the repository root:
 
 ```text
-cargo test --locked --lib --test cards --test combos --test evaluator --test evaluator_census --test evaluator_differential --test equity --test equity_differential --test range_equity --bin equity-calculator --test equity_cli --test game --test utility
+cargo test --locked --lib --test cards --test combos --test evaluator --test evaluator_census --test evaluator_differential --test equity --test equity_differential --test range_equity --bin equity-calculator --test equity_cli --test game --test utility --test chance --test information
 cargo fmt --all -- --check
 cargo clippy --all-targets --locked -- -D warnings
 cargo check --all-targets --locked
@@ -132,7 +133,27 @@ negation. This is showdown expectation, not strategic action EV or realized payo
 Historical Candidate B counts give SB -143.29698464758593 chips, BB the opposite;
 new verification uses bounded count/composition fixtures and actual immediate
 kernel rejection, not a newly executed genuine full-equity calculation.
-Dealing, chance/observations and policy/solver values remain unimplemented.
+The `chance` module exposes uniform exact-hand marginal/joint/conditional laws,
+lazy compatible-opponent enumeration and validated ordered `PrivateDeal` values.
+There are 1326 own hands, 1225 compatible opponents and 1624350 ordered deals.
+`ActionPolicy` validates all 1326 unique exact-combo probabilities in strict finite
+[0,1], with explicit SB-shove or BB-call role. Fold derives as 1-p; independent
+own-hand action probabilities do not sum to one across the policy.
+`calling_distribution` returns C(h) and the call-conditioned opponent posterior,
+or `NoCalls`; `conditional_shove_distribution` provides mathematical Z(v) and
+P(h|v,shove), or `UnreachableInformationSet`. Neither uses an actual hidden hand.
+Maximum scaling and compensated sums preserve tiny positive weights where
+representable; lost positive reach/posterior mass returns a typed dynamic-range
+error. No epsilon cutoff, clamping, uniform fallback or equity evaluation is used.
+The `information` module composes internal public state/private deals separately
+from immutable `Observation` snapshots. Observations contain public values and
+only the legitimate acting player's own hand. `InformationSetKey` uses restricted
+rule/config values, actor/position, canonical own combo and exact public history.
+Only initial SB and post-shove BB decisions admit observations; state-associated
+shove posteriors require the BB response. Hidden-hand variation leaves keys,
+actions, own-policy lookup and conditional distributions unchanged. These typed
+boundaries do not claim broader security isolation. Random dealing, action EV,
+whole-game policy evaluation and solving remain unimplemented.
 PE3 mathematics and the CLI are unchanged.
 
 ## Developer equity calculator
@@ -187,9 +208,9 @@ calculation authorization. JSON is tested using bounded presentation fixtures.
 - [AGENTS.md](AGENTS.md): development instructions.
 
 PE4.1's [ADR-0005](docs/decisions/ADR-0005-heads-up-push-fold-game.md) is explicitly
-accepted; PE4.2 and PE4.3 are owner-accepted after independent review.
-PE4.4 showdown expected utility awaits external independent review and owner
-acceptance. The next implementation task, **PE4.5**, requires
+accepted; PE4.2–PE4.4 are owner-accepted after independent review.
+PE4.5 chance/information boundaries await external independent review and owner
+acceptance. The next implementation task, **PE4.6**, requires
 separate authorization. No new equity calculation is authorized. D01's representative
 20-second criterion and request-specific timing mapping, D02 targeted component
 measurements and D03 uncached operation are accepted within their bounded scope.

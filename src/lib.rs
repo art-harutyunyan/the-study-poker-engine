@@ -1,8 +1,10 @@
 pub mod cards;
+pub mod chance;
 pub mod combos;
 pub mod equity;
 pub mod evaluator;
 pub mod game;
+pub mod information;
 pub mod ranges;
 pub mod utility;
 

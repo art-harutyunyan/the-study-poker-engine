@@ -3,7 +3,128 @@
 Status: ACCEPTED — explicit product-owner approval in PE4.2, 2026-12-08
 Date: 2026-12-07 (Asia/Yerevan)
 Decision owner: Arthur Harutyunyan
-Authorization: PE4.1 contract accepted; PE4.2 accepted; PE4.3 accepted; PE4.4 showdown expectation authorized
+Authorization: PE4.1 contract accepted; PE4.2 accepted; PE4.3 accepted; PE4.4 accepted; PE4.5 chance/information authorized
+
+## PE4.5 chance and information boundaries - 2026-12-08
+
+Arthur Harutyunyan explicitly accepts PE4.4 after external ChatGPT review
+(0 Critical, 0 Important, 0 Minor) and successful CI on both existing platforms,
+and authorizes only PE4.5. Preflight found a clean `feature/pe4-heads-up-game`
+at `b1f3ff2dbb4ffa1e4e0e30192cd7572c1820a448`. GitHub confirms PR #7 remains
+open/unmerged at that head and CI run 48035738577 (#60) completed successfully.
+Accepted PE3 and CLI commits remain ancestors. This dated implementation record
+supersedes historical pending-acceptance and next-task restrictions below; the
+accepted mathematical body remains unchanged.
+
+Implementation follows the approved task/sections 8-10/12 design: two cohesive
+modules, no duplicate Combo/Card functionality, random dealing, boards or payoff
+matrix. All state/result fields are private with validated construction.
+
+- `chance::PrivateDeal::new(sb, bb)` validates ordered compatible exact hands.
+  `marginal_probability`, `joint_probability`, `conditional_probability` expose
+  distinct probability laws. Integer denominators are retained as constants:
+  1326 own hands, 1225 compatible opponents, 1624350 ordered deals. Joint law
+  gives 1/1624350 to compatible pairs and zero to overlap; marginal 1/1326,
+  conditional prior 1/1225. `compatible_opponents` lazily filters all_combos in
+  canonical order; no joint matrix is materialized.
+- `ActionPolicy::new(role, entries)` validates every one of 1326 unique exact
+  identities and strict finite [0,1] action scalars before blockers. Private array
+  addressing follows existing canonical Combo order. Roles distinguish SB shove
+  from BB call after shove; Fold is derived as 1-p. Entries are independent
+  decisions, not a chance distribution summing to one across hands. No schema
+  or production strategy artifact is selected.
+- `calling_distribution(h, &policy)` returns `CallDistribution::Calls` with
+  C(h)=sum_compatible c/1225 and posterior c/sum(c), or explicit `NoCalls`.
+  `conditional_shove_distribution(v, &policy)` is the mathematical helper for
+  Z(v)=sum_compatible q/1225 and posterior q/sum(q), or explicit
+  `UnreachableInformationSet`. A mathematical helper does not claim a shove
+  occurred. `ConditionalDistribution` retains positive canonical entries and
+  reach; blocked/zero-weight lookup returns zero. No posterior exists at
+  structural zero, which means every compatible scalar is exactly zero.
+- Maximum scaling, Neumaier compensated reductions and scaled-sum-first reach
+  calculation avoid unnecessary underflow. Positive required reach/posterior
+  that rounds to zero returns `NumericalDynamicRangeUnsupported`; nonfinite,
+  out-of-bounds and non-normalized results fail explicitly. No tolerance cutoff,
+  floor, clamping, uniform fallback or partial result. tau_p=1e-12 applies to
+  normalization/complement consistency, never scalar bounds or structural zero.
+- `information::InternalGameContext::new(state, deal)` composes validated public
+  state with an internal private deal. `Observation::new(state, actor, own_hand)`
+  validates applicability/actor and snapshots public config, monetary values,
+  history, legal actions and only one's own Combo. The direct constructor cannot
+  attest supplied own-hand provenance; context.observation binds it to the deal.
+  No opponent hand, full deal, internal reference, future outcome or EV is stored
+  in an observation. Initial SB and post-shove BB are the only allowed decisions.
+- `Observation::information_set` returns a deterministic typed value identity
+  of config, actor/position, own canonical Combo and exact public history. The
+  dedicated key implicitly fixes supported rules and integer one-chip units.
+  No addresses, hidden identities, production encoding or hash algorithm.
+  `compatible_prior`, `action_probability` use legitimate own-hand inputs only.
+  Observation.calling_distribution requires SB; Observation.shove_posterior
+  requires BB after the observed public shove. Role misuse returns typed errors;
+  invalid public-state and chance causes are preserved through Error::source.
+
+Independent blocker fixtures for As Kh: AA=3, KK=3, QQ=6, AKs=2, AKo=7,
+AQs=3, AQo=9. Unconditional class counts remain 6/4/12, never uniform 1/169.
+Additional As Ks and As Ah blockers match independent remaining-rank/suit counts.
+AA-only calls give 3/1225 reach for As Kh and 6/1225 for Qc Qd, with 1/3 or
+1/6 called posterior. Never/always/mixed call and shove policies match zero,
+one or their constant action scalar; compatible weights 1 and 1/2 give
+3/(2*1225) reach and 2/3:1/3 posterior. Blocked positive weights contribute zero.
+
+Numerical fixtures preserve sub-tolerance positive reach, multiple tiny weights,
+smallest normal weights, uniform smallest-subnormal weights (reach exactly
+f64::from_bits(1)), representable mixed tails and compensated small increments.
+A lone smallest-subnormal weight underflows reach and fails numerically; a
+smallest-subnormal tail divided among three unit weights underflows posterior
+and fails numerically. These failures are not structural zero; no arbitrary
+minimum probability is selected. Tests do not certify solver-scale accuracy.
+
+Hidden-opponent variation at both decisions preserves observations, keys, legal
+actions, own-policy lookup, compatible priors and relevant conditionals. Canonical
+own-card reversal preserves identity; own-hand/stack/each blind/seat assignment
+changes distinguish keys. CalledAllIn and every fold/showdown terminal reject
+observation/key creation. Public fields/accessors contain only legitimate data;
+this establishes the typed Rust boundary, not broader security isolation.
+
+### PE4.5 executed verification
+
+```text
+cargo test --locked --lib --test cards --test combos --test evaluator --test evaluator_census --test evaluator_differential --test equity --test equity_differential --test range_equity --bin equity-calculator --test equity_cli --test game --test utility --test chance --test information
+cargo fmt --all -- --check
+cargo clippy --all-targets --locked -- -D warnings
+cargo check --all-targets --locked
+```
+
+All exited 0. Ordinary suite: **180 passed, 0 failed, 3 ignored**. All prior
+160 passing regressions and the exhaustive evaluator census remain covered.
+Twenty new tests: 13 chance integration, six information integration and one
+private corrupted-game-state regression. Before production code, both new test
+targets containing the initial 17 tests failed to compile specifically because
+chance/information modules were absent (RED). After implementation those 17
+passed (GREEN); the three additional review/coverage checks and all existing
+regressions passed in the full run. No test execution used ignored flags.
+The only CI change appends the two actual integration targets, matching
+README/AGENTS. Remote CI for this uncommitted diff is unverified; the accepted
+baseline run above is historical checkpoint evidence. No genuine equity, CLI
+smoke, solver or full matchup matrix was executed or generated. Game, PE3,
+CLI and expected-utility production code, dependencies and product documents
+are unchanged. No staging, commit, push, merge or deployment.
+
+Fresh independent source/diff/test/documentation review addressed all 36 task
+criteria: **0 Critical, 0 Important, 0 Minor findings**. The reviewer derived the
+chance denominators, blocker counts and posterior formulas independently and
+reran all 20 new bounded tests successfully. The full ordinary suite and
+format/lint/compilation evidence above is implementer execution; the reviewer
+did not independently repeat those broader gates or query remote CI.
+Final scope checks confirm the accepted mathematical body is unchanged after
+line-ending normalization, all protected game/card/combo/equity/utility/CLI,
+product/dependency/toolchain files are unchanged, target selections match and
+`git diff --check` passes. Final Git status has only six intended modified files
+(CI, AGENTS, README, ADR-0005, library exports and game unit tests) and four new
+chance/information source/test files. The index is empty. Existing nonfatal
+Git global-ignore access/line-ending warnings required no configuration change.
+PE4.5 awaits external ChatGPT review and explicit owner acceptance;
+PE4.6 remains unauthorized and unstarted.
 
 ## PE4.4 showdown expected utility - 2026-12-08
 

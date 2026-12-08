@@ -1,6 +1,34 @@
 use super::*;
 
 #[test]
+fn information_boundary_rejects_corrupted_public_state_with_typed_cause() {
+    use crate::cards::Card;
+    use crate::chance::PrivateDeal;
+    use crate::combos::Combo;
+    use crate::information::{InformationError, InternalGameContext, Observation};
+    use std::error::Error;
+    let mut state = fixture(GamePhase::SmallBlindDecision);
+    state.pot = 0;
+    let before = state.clone();
+    let hand = |a, b| Combo::new(Card::parse(a).unwrap(), Card::parse(b).unwrap()).unwrap();
+    let own = hand("As", "Kh");
+    let error = Observation::new(&state, SeatId::new(17), own).unwrap_err();
+    assert_eq!(
+        error,
+        InformationError::InvalidState(StateError::PotMismatch)
+    );
+    assert_eq!(
+        error.source().unwrap().downcast_ref::<StateError>(),
+        Some(&StateError::PotMismatch)
+    );
+    assert_eq!(state, before);
+    assert_eq!(
+        InternalGameContext::new(state, PrivateDeal::new(own, hand("Qc", "Qd")).unwrap()),
+        Err(InformationError::InvalidState(StateError::PotMismatch))
+    );
+}
+
+#[test]
 fn showdown_expectation_rejects_corrupted_state_before_equity() {
     use crate::cards::Card;
     use crate::combos::Combo;
