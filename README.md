@@ -48,8 +48,9 @@ research does not establish complete tournament GTO advice or production strateg
 The approved progression is PE0 foundation → PE1 cards/combinations → PE2 evaluator
 → PE3 equity → PE4 game/utilities → PE5 vanilla CFR → PE6 independent solver
 verification → PE7 conditional multi-player research → PE8 validated strategies
-→ PE9 The Study integration. PE4.1 contract preparation is authorized; PE4
-implementation is not. PE5–PE9 are future
+→ PE9 The Study integration. PE4.1 and ADR-0005 are owner-accepted. PE4.2's
+configuration/state foundation is implemented pending independent review and
+owner acceptance; betting and settlement are not implemented. PE5–PE9 are future
 phases under their applicable approval and feasibility gates. An optional early
 interface after PE3 acceptance needs separate approval and must not displace
 PE4–PE6 without a product decision.
@@ -65,7 +66,7 @@ platform configuration. Ubuntu is only a potential future deployment target.
 Run from the repository root:
 
 ```text
-cargo test --locked --lib --test cards --test combos --test evaluator --test evaluator_census --test evaluator_differential --test equity --test equity_differential --test range_equity --bin equity-calculator --test equity_cli
+cargo test --locked --lib --test cards --test combos --test evaluator --test evaluator_census --test evaluator_differential --test equity --test equity_differential --test range_equity --bin equity-calculator --test equity_cli --test game
 cargo fmt --all -- --check
 cargo clippy --all-targets --locked -- -D warnings
 cargo check --all-targets --locked
@@ -80,6 +81,31 @@ the ignored benchmark remains ignored. Do not use ignored-test flags or run
 genuine full-equity/solver experiments without separate authorization.
 The [CI workflow](.github/workflows/ci.yml) retains its existing platforms, matrix,
 shell and compiler checks. Remote CI for this diff is not yet verified.
+
+## Heads-up game foundation
+
+The [accepted game contract](docs/decisions/ADR-0005-heads-up-push-fold-game.md)
+governs the new `game` module. `GameConfig::new(sb_seat, bb_seat, S, s, b)` assigns
+two distinct `SeatId` labels to SB/Button and BB with equal integer pre-hand stacks.
+It validates `S>b>s>0` and `S<=2^52`; neither `b=2s` nor stack divisibility is
+required. Extra players, unequal stacks, alternate positions, optional poker
+features and negative/fractional chips are not representable in this narrow API.
+
+`GameState::new(config)` constructs only the post-blind initial state, using
+checked arithmetic. For 1000/50/100 it exposes remaining stacks 950/900,
+contributions 50/100 and pot 150; SB acts with Fold/Shove and empty history.
+Private fields and read-only accessors preserve immutable config/start/blind data;
+the state contains no private cards. Validation checks chip conservation,
+phase-specific amounts and actor-tagged history. `GamePhase` describes SB decision,
+BB response, called-all-in pending and settled phases, with actor/legal actions
+derived from the phase. History validation alone never constructs a game state.
+
+`GameState::validate_action` checks a proposal without applying it. There is no
+action-application or settlement API. Later-phase tests use explicit private
+synthetic states; a sealed read-only settlement record reserves required history
+for PE4.3 without enabling callers to fabricate a settled state. Betting transfers,
+returns/awards, final-stack/utility computation, chance/observation and policy values
+remain unimplemented. PE3 mathematics and the CLI are unchanged.
 
 ## Developer equity calculator
 
@@ -132,11 +158,11 @@ calculation authorization. JSON is tested using bounded presentation fixtures.
 - [Mathematical specification](docs/specifications/mathematical-specification.md) and [accepted ADRs](docs/decisions/README.md): mathematical and implementation conventions.
 - [AGENTS.md](AGENTS.md): development instructions.
 
-The next implementation task is **PE4.2: game configuration and state**, only
-after independent review and explicit owner acceptance of the
-[PROPOSED PE4.1 game contract](docs/decisions/ADR-0005-heads-up-push-fold-game.md)
-and separate implementation authorization. PE4.1 prepares documentation only;
-no production game code or new equity calculation is authorized. D01's representative
+PE4.1's [ADR-0005](docs/decisions/ADR-0005-heads-up-push-fold-game.md) is explicitly
+accepted, and PE4.2 implements only the configuration/state foundation described
+above. Stop for external independent review and owner acceptance of PE4.2.
+The next implementation task, **PE4.3: betting and terminal accounting**, requires
+separate authorization. No new equity calculation is authorized. D01's representative
 20-second criterion and request-specific timing mapping, D02 targeted component
 measurements and D03 uncached operation are accepted within their bounded scope.
 D04 is supported under the owner-approved repository evidence policy and tracked

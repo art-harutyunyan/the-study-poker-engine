@@ -1,9 +1,97 @@
 # ADR-0005 — Heads-Up Push/Fold Game and Utility Semantics
 
-Status: PROPOSED — independent review and explicit owner acceptance required
+Status: ACCEPTED — explicit product-owner approval in PE4.2, 2026-12-08
 Date: 2026-12-07 (Asia/Yerevan)
 Decision owner: Arthur Harutyunyan
-Authorization: PE4.1 contract preparation only; no PE4.2 implementation
+Authorization: PE4.1 contract reviewed; PE4.2 configuration/state implementation authorized
+
+## PE4.2 owner acceptance and implementation boundary - 2026-12-08
+
+Arthur Harutyunyan explicitly accepts ADR-0005 in full, including its accounting,
+information, chance and numerical conventions, following external ChatGPT review
+with 0 Critical, 0 Important and 0 Minor findings. This approval supersedes the
+historical PROPOSED/approval-pending statements preserved below; the reviewed
+mathematical content and numerical conventions are unchanged.
+
+PE4.2 starts at reviewed commit `aa3f2f416c0b0af746169fa1e0f22cb5471ecb7c`, clean
+on `feature/pe4-heads-up-game`. GitHub confirms PR #7 remains open with this head;
+the existing branch is retained. Accepted PE3/CLI merges remain ancestors.
+The owner reports PE4.1 CI run 47897546673 passed both existing platforms; this is
+not a CI claim about the new uncommitted PE4.2 changes.
+
+The foundation implements restricted validated `GameConfig`, seat/position/action
+types, phase/history descriptions, read-only action validation, structural state
+invariants and checked post-blind `GameState::new`. Exactly two seats/equal stacks
+and SB/Button assignment are enforced by the narrow constructor; negative/fractional
+chips and unsupported game-feature fields are not representable. Distinct labels
+and `S>b>s>0`, `S<=2^52` are validated. No abstract/general configuration parser,
+serialization, unequal-stack feature or silently discarded option is introduced.
+
+Starting stacks and historical posted blinds derive immutably from configuration.
+Acting player/legal actions derive from phase, with phase/history consistency
+validated. Public state contains only config, remaining chips, live contributions,
+inclusive pot, public history, phase and optional sealed settlement record; no
+private cards, board or solver state. No public raw-state or settlement constructor
+exists. Only initial posting is performed. Phase/history validation does not apply
+actions, transfer chips or settle results.
+
+The settled-phase representation reserves an immutable outcome/contributions/
+returns/awards record for PE4.3. PE4.2 validates its presence/history linkage, cleared
+live funds and total final-stack conservation using private synthetic fixtures.
+It does not compute or certify settlement-ledger amounts or utilities; PE4.3 must
+provide their financial validation before introducing any production settled-state
+construction. Pending showdown has no settlement record, actor or legal actions.
+
+The 1000/50/100 initial fixture has remaining `(950,900)`, contributions `(50,100)`,
+pot 150 and total 2000. The 101/3/7 fixture has `(98,94)`, `(3,7)`, pot 10, total
+202. Minimum 3/1/2 and maximum `S=2^52`, including blinds `S-2,S-1`, are covered
+with independently written integer expectations. Invalid config/history/actions,
+phase-specific balances, checked overflow/underflow and unchanged state after
+validation are covered by focused tests. No expected-value/rational, observation,
+chance-enumeration, betting, terminal-accounting or solver implementation is added.
+
+### PE4.2 verification and review
+
+Executed the same ordinary selection locally as recorded in README/AGENTS/CI:
+
+```text
+cargo test --locked --lib --test cards --test combos --test evaluator --test evaluator_census --test evaluator_differential --test equity --test equity_differential --test range_equity --bin equity-calculator --test equity_cli --test game
+cargo fmt --all -- --check
+cargo clippy --all-targets --locked -- -D warnings
+cargo check --all-targets --locked
+git diff --check
+git status --short
+```
+
+Ordinary results: **139 passed, 0 failed, 3 ignored**, exit 0. All prior 123 tests
+remain selected; additions are 9 `tests/game.rs` integration tests and 7 private
+game unit tests. Configuration, state/history and invariant groups were first
+observed failing against incomplete implementations, then passed after implementation.
+No genuine equity calculation, ignored benchmark, PE3-R3/R4 workload or solver
+experiment ran. Formatting, Clippy, all-target compilation and whitespace checks
+passed (exit 0). CI changes only append `--test game`; remote CI for this
+uncommitted diff has not run.
+
+Fresh-context read-only reviewer `pe4_2_final_review` inspected the actual tracked
+diff, all three new source/test files, task and accepted contract against all
+24 requested implementation criteria. Findings: **0 Critical, 0 Important,
+0 Minor**, no declined-to-judge items. The reviewer confirmed constructors,
+accounting, invariants, history/action tables, private synthetic test seams and
+the PE4.3 boundary; no builds/tests/calculations were rerun by that reviewer and
+the reported execution history is distinguished from static verification.
+
+All 37 checked local documentation paths/anchors resolved. Protected-file checks
+confirm the reviewed ADR mathematical body is unchanged, as are existing PE3/CLI
+source/tests, dependencies/toolchain, earlier accepted ADRs, approved product
+documents and mathematical specification. The only library-root change exports
+`game`. Nine changed/new files are confined to the module/tests, that export,
+CI selection and four requested documentation files. Nothing is staged; no
+commit, push, merge or deployment occurred.
+
+**PE4.2 — READY FOR INDEPENDENT REVIEW.** Stop for external ChatGPT review and
+explicit product-owner acceptance. This task does not accept its own implementation
+or authorize PE4.3. Settlement financial validation, production noninitial states,
+action application and all later functionality remain unimplemented.
 
 ## 1. Context, baseline and approval boundary
 

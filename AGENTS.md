@@ -67,7 +67,7 @@ Include newly implemented mathematical test targets in the ordinary workflow
 when introduced. Run the same applicable selection in CI and local verification:
 
 ```text
-cargo test --locked --lib --test cards --test combos --test evaluator --test evaluator_census --test evaluator_differential --test equity --test equity_differential --test range_equity --bin equity-calculator --test equity_cli
+cargo test --locked --lib --test cards --test combos --test evaluator --test evaluator_census --test evaluator_differential --test equity --test equity_differential --test range_equity --bin equity-calculator --test equity_cli --test game
 cargo fmt --all -- --check
 cargo clippy --all-targets --locked -- -D warnings
 cargo check --all-targets --locked
@@ -89,15 +89,23 @@ was merged at `3ada06252ce32dd4be0e7f9766e2e20d3fecd8a4`. Its accepted mathemati
 baseline remains intact. The PE3-CLI developer utility was independently reviewed,
 accepted and merged in PR #6 at `102c5f06b7a0bfbf6a13d3693463c17a07382a0e`.
 Public range-equity execution permits at most one compatible positive-
-weight opponent combination. PE4.1 contract preparation is authorized, but PE4
-implementation is not; PE5–PE9 remain future
+weight opponent combination. PE4.1 and ADR-0005 are explicitly owner-accepted.
+PE4.2 configuration/state is implemented pending independent review and owner
+acceptance; PE5–PE9 remain future
 phases under their approval and feasibility gates. Preserve this sequencing.
 
-The next implementation task is **PE4.2: game configuration and state**, after
-independent review and explicit owner acceptance of
-[PROPOSED ADR-0005](docs/decisions/ADR-0005-heads-up-push-fold-game.md), followed
-by separate task authorization. PE4.1 permits mathematical documentation only;
-do not implement game code or execute new equity calculations. API/integration,
+PE4.2 is authorized under [accepted ADR-0005](docs/decisions/ADR-0005-heads-up-push-fold-game.md).
+The `game` module contains validated two-seat equal-stack config, `u64` chips,
+SB/Button and BB assignments, public phases/actions/history, derived actor/legal
+actions, invariant validation and checked initial blind posting only. Preserve
+`S>b>s>0`, `S<=2^52`, private fields and typed errors. No hidden cards/board/solver
+data belong in public state. Validation never applies an action. Later-phase
+fixtures are synthetic; no public noninitial/settled constructor exists. A sealed
+settlement record reserves historical data, but its financial validation and
+production construction are PE4.3 work. Do not implement them to exercise tests.
+The next implementation task is **PE4.3: betting and terminal accounting**, after
+external independent review and explicit owner acceptance of PE4.2 and separate
+task authorization. No new equity calculation is authorized. API/integration,
 measurements and genuine calculations
 outside the explicit CLI policy still require separate authorization.
 
@@ -128,7 +136,7 @@ claimed. Cooperative controls and narrow execution exceptions are not universal
 hard-time/memory/output guarantees. See the [final assessment](docs/reviews/pe3-final-acceptance.md)
 and [operational decisions](docs/reviews/pe3-operational-acceptance-decisions.md).
 Historical counts remain historical; the dated owner record closes requirement
-58 without rewriting them. PE4.2 and later implementation remain unauthorized.
+58 without rewriting them. PE4.3 and later tasks remain unauthorized.
 
 T01, native artifact/namespace infrastructure, Microsoft investigations and retired
 wrapper-specific gates are superseded, not passed. Keep the 12 removed files

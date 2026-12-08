@@ -1,6 +1,6 @@
 # Architecture Decision Records (ADR) — Index
 
-**Status:** ADR-0001, ADR-0002 and ADR-0003 Accepted; ADR-0004 Accepted only for exact equity semantics and exact-first architecture. Its original API/resource proposals retain their historical approval boundary; subsequent PE3/CLI acceptance is recorded separately. ADR-0005 is PROPOSED for PE4.1 review. Remaining entries are a proposed decision inventory. This index is not a substitute for individual approved ADRs.
+**Status:** ADR-0001, ADR-0002 and ADR-0003 Accepted; ADR-0004 Accepted only for exact equity semantics and exact-first architecture. Its original API/resource proposals retain their historical approval boundary; subsequent PE3/CLI acceptance is recorded separately. ADR-0005 is Accepted by explicit PE4.2 owner approval, 2026-12-08. Remaining entries are a proposed decision inventory. This index is not a substitute for individual approved ADRs.
 
 The team should record each consequential architectural, numerical or licensing decision using one short Markdown ADR. Approval belongs to the product owner after review, not to Codex or a passing test suite.
 
@@ -42,7 +42,7 @@ PRD / mathematical spec / tests / review evidence.
 | [ADR-0002](ADR-0002-card-representation.md) | Card IDs, strict text, masks and future combination/169-class order | Accepted — explicit PE1 Task 1 authorization, 2026-12-03; only card implementation authorized now |
 | [ADR-0003](ADR-0003-hand-evaluator.md) | Exact standard-library-only hand evaluator | Accepted — explicit PE2 Task 1 owner authorization, 2026-12-04 |
 | [ADR-0004](ADR-0004-equity-semantics.md) | Exact heads-up showdown equity and exact-first streaming architecture | Accepted within scope — PE3 Task 1; Task 2 blocked on API/control and initial resource-envelope approval; caching/sampling and later choices unapproved |
-| [ADR-0005](ADR-0005-heads-up-push-fold-game.md) | Restricted HU push/fold game, integer-chip settlement, chance/information and fixed-policy utility semantics | PROPOSED — PE4.1 contract preparation, 2026-12-07; explicit owner approval and separate PE4.2 authorization required |
+| [ADR-0005](ADR-0005-heads-up-push-fold-game.md) | Restricted HU push/fold game, integer-chip settlement, chance/information and fixed-policy utility semantics | ACCEPTED — explicit owner approval, 2026-12-08; PE4.2 configuration/state authorized, PE4.3 and later tasks require separate authorization |
 | ADR-0006 | CFR traversal, regret timing, chance/own-reach weighting, average policy | PE5 |
 | ADR-0007 | Independent best response, exploitability convention and exit threshold | PE6 |
 | ADR-0008 | Multi-player verification and supported-model claims | PE7 |
