@@ -3,7 +3,107 @@
 Status: ACCEPTED — explicit product-owner approval in PE4.2, 2026-12-08
 Date: 2026-12-07 (Asia/Yerevan)
 Decision owner: Arthur Harutyunyan
-Authorization: PE4.1 contract reviewed; PE4.2 configuration/state implementation authorized
+Authorization: PE4.1 contract accepted; PE4.2 accepted; PE4.3 betting/accounting authorized
+
+## PE4.3 betting and terminal accounting - 2026-12-08
+
+Arthur Harutyunyan explicitly accepts PE4.2 after external ChatGPT review
+(0 Critical, 0 Important, 0 Minor) and CI on both existing platforms, and
+authorizes PE4.3. Reviewed checkpoint: `5abcd72e2c5cb6fd9a0099c2f5f02356c152b9e5`;
+owner-supplied successful CI: run 48011575106 (#58). Preflight found a clean tree
+on `feature/pe4-heads-up-game` at that exact checkpoint. GitHub confirms PR #7 is
+open with the matching head; accepted PE3/CLI commits remain ancestors. This record
+supersedes the historical PE4.2 pending-acceptance and PE4.3 restriction text below,
+without changing the accepted mathematical body or numerical conventions.
+
+Public successor APIs:
+
+```text
+GameState::apply_action(&self, actor: SeatId, action: Action)
+    -> Result<GameState, TransitionError>
+GameState::settle_showdown(&self, outcome: ShowdownOutcome)
+    -> Result<GameState, TransitionError>
+GameState::final_stacks(&self) -> Result<Option<[u64; 2]>, StateError>
+GameState::terminal_utilities(&self) -> Result<Option<[i64; 2]>, StateError>
+```
+
+Transitions preserve the original state on success or failure, validating the
+source, actor/action, checked candidate transfers and complete successor before
+publication. Each successful strategic action adds exactly one actor-tagged record.
+Showdown settlement adds none. `validate_action` remains read-only. Supplied
+`ShowdownOutcome` has only SB win, BB win and tie, and is accepted only from a
+valid CalledAllIn state; it is not an assertion that cards/boards were evaluated.
+No repeated settlement, actions during chance or terminal reopening is possible.
+
+Live pot includes unmatched contributions while a response is unresolved. On SB
+fold, BB receives return `b-s` and award `2s`; on BB fold, SB receives return `S-b`
+and award `2b`. Called winners receive `2S`; a tie receives `S` each. Settlement
+clears live pot/contributions and retains immutable outcome, gross contributions,
+returns and matched awards. Every positional array is `[SB, BB]`. Final stacks
+are authoritative only in `GameState.remaining`; terminal utilities are checked
+signed derivations `final-S`, not independently stored values. Before settlement
+both terminal accessors return `None`; invalid states return typed errors.
+
+Financial validation independently checks the accepted outcome table against
+history, gross contributions, exact returns/recipients, awards/recipients,
+historical pot exhaustion, reconstructed final stacks, signed utility bounds and
+zero-sum conservation. Conserving total chips alone is insufficient. Original
+live-state/structural checks are retained. No public unchecked constructor or
+mutator exposes partial states or fabricated settlements.
+
+All five paths are tested through production APIs with literal primary and
+101/3/7 expectations, not solely synthetic fixtures. The primary terminal final
+stacks/utilities are 950/1050 (-50/+50), 1100/900 (+100/-100), 2000/0 (+1000/-1000),
+0/2000 (-1000/+1000), and 1000/1000 (0/0). Odd-chip finals are 98/104, 108/94,
+202/0, 0/202 and 101/101; their utilities are -3/+3, +7/-7, +101/-101,
+-101/+101 and 0/0. Minimum 3/1/2, maximum `S=2^52` with small and near-stack
+blinds, and a bounded 35-configuration small-stack sweep cover every terminal.
+Maximal called pot is exactly `2^53`. No smaller stack cap, floating-point
+accounting, odd-chip rule or blind-ratio restriction is introduced.
+
+### PE4.3 executed verification
+
+```text
+cargo test --locked --lib --test cards --test combos --test evaluator --test evaluator_census --test evaluator_differential --test equity --test equity_differential --test range_equity --bin equity-calculator --test equity_cli --test game
+cargo fmt --all -- --check
+cargo clippy --all-targets --locked -- -D warnings
+cargo check --all-targets --locked
+git diff --check
+git status --short
+```
+
+Ordinary suite: **149 passed, 0 failed, 3 ignored**, exit 0. All accepted 139
+tests remain covered. Ten additions comprise five public integration tests and
+five private unit tests. Both new groups were observed RED: all five public
+tests failed against transition stubs; all five private tests exposed missing
+financial checks or accessors. After implementation both groups passed, followed
+by the full ordinary selection. Existing test assertions/fixtures remain intact;
+only the old private-fixture introductory comment was updated for current scope.
+No ignored workload, genuine equity calculation or CLI smoke run occurred.
+Formatting, Clippy and all-target check passed, exit 0. CI and the existing target
+selection are unchanged. Remote CI for these uncommitted changes is unverified.
+
+Fresh-context reviewer `pe4_3_final_review` independently inspected the actual
+six-file diff, original contracts, public/private tests and all 30 requested
+criteria. Findings: **0 Critical, 0 Important, 0 Minor**, no declined-to-judge
+items. Their independent chip-transfer derivations confirm both fold returns/
+awards, all called outcomes, pre-hand utility baseline and maximum-domain math.
+They verified the immutable ownership convention, financial rejection of wrong
+allocations and absence of PE4.4 work. Their review was static; they ran no
+build/tests/calculation and did not independently verify remote CI.
+
+Final scope checks: all 31 checked documentation paths/anchors resolve. Every
+pre-existing game test/helper body is preserved; accepted ADR mathematical text
+is unchanged. Protected PE3/CLI source/tests, dependencies, toolchain, approved
+product documents, mathematical specification and CI remain untouched. Only
+`src/game.rs`, `src/game/tests.rs`, `tests/game.rs`, README, AGENTS and this ADR
+implementation record are modified. `git diff --check` passes and nothing is
+staged; no commit/push/merge/deploy occurred.
+
+**PE4.3 — READY FOR INDEPENDENT REVIEW.** Stop for external ChatGPT review and
+explicit owner acceptance. PE4.4 remains unauthorized. No board evaluation,
+equity/expected utility, private-card deal, chance probability, strategy, CFR or
+solver functionality is implemented; PE3 and the developer CLI are unchanged.
 
 ## PE4.2 owner acceptance and implementation boundary - 2026-12-08
 

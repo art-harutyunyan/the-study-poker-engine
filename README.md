@@ -48,9 +48,9 @@ research does not establish complete tournament GTO advice or production strateg
 The approved progression is PE0 foundation → PE1 cards/combinations → PE2 evaluator
 → PE3 equity → PE4 game/utilities → PE5 vanilla CFR → PE6 independent solver
 verification → PE7 conditional multi-player research → PE8 validated strategies
-→ PE9 The Study integration. PE4.1 and ADR-0005 are owner-accepted. PE4.2's
-configuration/state foundation is implemented pending independent review and
-owner acceptance; betting and settlement are not implemented. PE5–PE9 are future
+→ PE9 The Study integration. PE4.1, ADR-0005 and the PE4.2 configuration/state
+foundation are owner-accepted. PE4.3 betting and terminal accounting are implemented
+pending independent review and owner acceptance. PE5–PE9 are future
 phases under their applicable approval and feasibility gates. An optional early
 interface after PE3 acceptance needs separate approval and must not displace
 PE4–PE6 without a product decision.
@@ -100,12 +100,28 @@ phase-specific amounts and actor-tagged history. `GamePhase` describes SB decisi
 BB response, called-all-in pending and settled phases, with actor/legal actions
 derived from the phase. History validation alone never constructs a game state.
 
-`GameState::validate_action` checks a proposal without applying it. There is no
-action-application or settlement API. Later-phase tests use explicit private
-synthetic states; a sealed read-only settlement record reserves required history
-for PE4.3 without enabling callers to fabricate a settled state. Betting transfers,
-returns/awards, final-stack/utility computation, chance/observation and policy values
-remain unimplemented. PE3 mathematics and the CLI are unchanged.
+`GameState::validate_action` checks a proposal without applying it.
+`apply_action(actor, action)` returns a new validated successor, leaving the
+original state unchanged. It implements SB Fold/Shove and then BB Fold/Call,
+with exact checked transfers and actor-tagged history. A call produces CalledAllIn:
+no actor, legal actions or settled payoff yet. `settle_showdown(ShowdownOutcome)`
+accepts only supplied SB win, BB win or tie from that phase, without evaluating
+cards or appending a strategic action. Terminal states cannot act or settle again.
+
+Settlements distinguish unmatched returns from matched awards and clear live
+funds. Immutable records retain outcome/gross contributions/returns/awards;
+`final_stacks()` and `terminal_utilities()` expose `[SB, BB]` balances and signed
+`i64` net chips relative to pre-hand S. They return `None` before settlement and
+typed errors for invalid states. Final balances are authoritative in the state,
+with utilities derived using checked signed conversion/subtraction. Financial
+validation rejects wrong allocations even when total chips are conserved.
+For 1000/50/100, the five terminal utility pairs are `(-50,+50)`, `(+100,-100)`,
+`(+1000,-1000)`, `(-1000,+1000)` and `(0,0)`. Odd chips and the full accepted
+stack domain remain supported. Public fields stay private; no raw-state or
+settlement constructor allows callers to bypass validation.
+
+Expected utility, actual showdown evaluation, dealing, chance/observations and
+policy/solver values remain unimplemented. PE3 mathematics and the CLI are unchanged.
 
 ## Developer equity calculator
 
@@ -159,9 +175,10 @@ calculation authorization. JSON is tested using bounded presentation fixtures.
 - [AGENTS.md](AGENTS.md): development instructions.
 
 PE4.1's [ADR-0005](docs/decisions/ADR-0005-heads-up-push-fold-game.md) is explicitly
-accepted, and PE4.2 implements only the configuration/state foundation described
-above. Stop for external independent review and owner acceptance of PE4.2.
-The next implementation task, **PE4.3: betting and terminal accounting**, requires
+accepted, and PE4.2 is owner-accepted after independent review. PE4.3 implements
+the deterministic transitions and terminal accounting described above. Stop for
+external independent review and owner acceptance of PE4.3.
+The next implementation task, **PE4.4: expected showdown utility**, requires
 separate authorization. No new equity calculation is authorized. D01's representative
 20-second criterion and request-specific timing mapping, D02 targeted component
 measurements and D03 uncached operation are accepted within their bounded scope.

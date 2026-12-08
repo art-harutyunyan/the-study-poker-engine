@@ -90,21 +90,30 @@ baseline remains intact. The PE3-CLI developer utility was independently reviewe
 accepted and merged in PR #6 at `102c5f06b7a0bfbf6a13d3693463c17a07382a0e`.
 Public range-equity execution permits at most one compatible positive-
 weight opponent combination. PE4.1 and ADR-0005 are explicitly owner-accepted.
-PE4.2 configuration/state is implemented pending independent review and owner
-acceptance; PE5–PE9 remain future
+PE4.2 configuration/state is independently reviewed and owner-accepted.
+PE4.3 betting/terminal accounting is implemented pending independent review and
+owner acceptance; PE5–PE9 remain future
 phases under their approval and feasibility gates. Preserve this sequencing.
 
-PE4.2 is authorized under [accepted ADR-0005](docs/decisions/ADR-0005-heads-up-push-fold-game.md).
+PE4.2 is accepted and PE4.3 authorized under [accepted ADR-0005](docs/decisions/ADR-0005-heads-up-push-fold-game.md).
 The `game` module contains validated two-seat equal-stack config, `u64` chips,
 SB/Button and BB assignments, public phases/actions/history, derived actor/legal
-actions, invariant validation and checked initial blind posting only. Preserve
+actions, invariant validation and checked initial blind posting. Preserve
 `S>b>s>0`, `S<=2^52`, private fields and typed errors. No hidden cards/board/solver
-data belong in public state. Validation never applies an action. Later-phase
-fixtures are synthetic; no public noninitial/settled constructor exists. A sealed
-settlement record reserves historical data, but its financial validation and
-production construction are PE4.3 work. Do not implement them to exercise tests.
-The next implementation task is **PE4.3: betting and terminal accounting**, after
-external independent review and explicit owner acceptance of PE4.2 and separate
+data belong in public state. Validation never applies an action. PE4.3's immutable
+`apply_action` publishes validated strategic successors; `settle_showdown` consumes
+a supplied SB-win/BB-win/tie label only from CalledAllIn, without evaluating cards
+or adding a betting action. It leaves the original unresolved state unchanged;
+each returned settled successor rejects further actions/settlement. Every legal
+path is tested through production APIs. Sealed records retain `[SB, BB]` gross
+contributions, returns and matched awards; state balances are authoritative and
+checked `i64` terminal utilities derive from final minus pre-hand stack. No terminal
+payoff exists before settlement. Retain complete financial validation, checked
+arithmetic, private fields and atomic successor publication. No unchecked public
+state/record constructors. Do not confuse deterministic outcome accounting with
+actual board evaluation, showdown expectation or strategy value.
+The next implementation task is **PE4.4: expected showdown utility**, after
+external independent review and explicit owner acceptance of PE4.3 and separate
 task authorization. No new equity calculation is authorized. API/integration,
 measurements and genuine calculations
 outside the explicit CLI policy still require separate authorization.
@@ -136,7 +145,7 @@ claimed. Cooperative controls and narrow execution exceptions are not universal
 hard-time/memory/output guarantees. See the [final assessment](docs/reviews/pe3-final-acceptance.md)
 and [operational decisions](docs/reviews/pe3-operational-acceptance-decisions.md).
 Historical counts remain historical; the dated owner record closes requirement
-58 without rewriting them. PE4.3 and later tasks remain unauthorized.
+58 without rewriting them. PE4.4 and later tasks remain unauthorized.
 
 T01, native artifact/namespace infrastructure, Microsoft investigations and retired
 wrapper-specific gates are superseded, not passed. Keep the 12 removed files

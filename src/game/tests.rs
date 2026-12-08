@@ -1,7 +1,7 @@
 use super::*;
 
-// Explicit synthetic states for phases PE4.3 cannot yet produce in production.
-// These are literal accounting fixtures, not applied betting transitions.
+// Retained PE4.2 synthetic fixtures for private corruption/invariant tests.
+// Integration tests separately execute every path through production transitions.
 fn fixture(phase: GamePhase) -> GameState {
     let sb = SeatId::new(17);
     let bb = SeatId::new(42);
@@ -192,4 +192,113 @@ fn action_validation_exposes_invalid_state_as_original_error_and_stays_read_only
     assert_eq!(state, before);
     let error: &dyn std::error::Error = &error;
     assert!(error.source().unwrap().to_string().contains("PotMismatch"));
+}
+
+#[test]
+fn financial_validation_rejects_wrong_allocation_even_when_total_chips_are_conserved() {
+    let mut state = fixture(GamePhase::Settled);
+    state.history = vec![ActionRecord::new(SeatId::new(17), Action::Fold)];
+    state.remaining = [950, 1050];
+    state.settlement = Some(SettlementRecord {
+        outcome: TerminalOutcome::SmallBlindFold,
+        gross_contributions: [50, 100],
+        returned: [0, 50],
+        awards: [0, 100],
+    });
+    assert_eq!(state.validate(), Ok(()));
+    state.remaining = [1000, 1000];
+    assert!(
+        state.validate().is_err(),
+        "total-chip conservation alone cannot certify a fold payoff"
+    );
+    let mut tie = fixture(GamePhase::Settled);
+    tie.remaining = [999, 1001];
+    assert!(tie.validate().is_err());
+}
+
+#[test]
+fn financial_record_fields_and_recipients_must_match_the_actual_terminal_path() {
+    let base = fixture(GamePhase::Settled);
+    let mut gross = base.clone();
+    gross.settlement.as_mut().unwrap().gross_contributions = [999, 1001];
+    assert!(gross.validate().is_err());
+    let mut returns = base.clone();
+    let r = returns.settlement.as_mut().unwrap();
+    r.returned = [1, 0];
+    r.awards = [999, 1000];
+    assert!(returns.validate().is_err());
+    let mut awards = base.clone();
+    awards.settlement.as_mut().unwrap().awards = [1001, 999];
+    assert!(awards.validate().is_err());
+    let mut fold = base;
+    fold.history = vec![ActionRecord::new(SeatId::new(17), Action::Fold)];
+    fold.remaining = [950, 1050];
+    fold.settlement = Some(SettlementRecord {
+        outcome: TerminalOutcome::SmallBlindFold,
+        gross_contributions: [50, 100],
+        returned: [0, 50],
+        awards: [0, 100],
+    });
+    assert!(fold.validate().is_ok());
+    let mut refund = fold.clone();
+    refund.settlement.as_mut().unwrap().returned = [50, 0];
+    assert!(refund.validate().is_err());
+    fold.settlement.as_mut().unwrap().awards = [100, 0];
+    assert!(fold.validate().is_err());
+}
+
+#[test]
+fn historical_pot_exhaustion_and_ledger_arithmetic_are_checked() {
+    for award in [999, 1001] {
+        let mut state = fixture(GamePhase::Settled);
+        state.settlement.as_mut().unwrap().awards[1] = award;
+        assert!(state.validate().is_err());
+    }
+    let mut state = fixture(GamePhase::Settled);
+    state.settlement.as_mut().unwrap().returned = [u64::MAX, 1];
+    assert!(matches!(
+        state.validate(),
+        Err(StateError::ArithmeticOverflow(_))
+    ));
+}
+
+#[test]
+fn invalid_internal_states_cannot_transition_or_publish_terminal_accessors() {
+    let mut state = fixture(GamePhase::SmallBlindDecision);
+    state.pot = 0;
+    let before = state.clone();
+    assert_eq!(
+        state.apply_action(SeatId::new(17), Action::Shove),
+        Err(TransitionError::InvalidAction(ActionError::InvalidState(
+            StateError::PotMismatch
+        )))
+    );
+    assert_eq!(state, before);
+    let mut pending = fixture(GamePhase::CalledAllIn);
+    pending.pot = 0;
+    let before = pending.clone();
+    assert_eq!(
+        pending.settle_showdown(ShowdownOutcome::Tie),
+        Err(TransitionError::InvalidState(StateError::PotMismatch))
+    );
+    assert_eq!(pending, before);
+    let mut settled = fixture(GamePhase::Settled);
+    settled.remaining = [999, 1001];
+    assert!(settled.terminal_utilities().is_err());
+    assert!(settled.final_stacks().is_err());
+}
+
+#[test]
+fn terminal_utilities_are_absent_before_settlement_and_signed_only_after_it() {
+    for phase in [
+        GamePhase::SmallBlindDecision,
+        GamePhase::BigBlindResponse,
+        GamePhase::CalledAllIn,
+    ] {
+        assert_eq!(fixture(phase).terminal_utilities(), Ok(None));
+    }
+    assert_eq!(
+        fixture(GamePhase::Settled).terminal_utilities(),
+        Ok(Some([0, 0]))
+    );
 }
