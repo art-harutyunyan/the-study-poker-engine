@@ -6,6 +6,7 @@ pub mod equity;
 pub mod evaluator;
 pub mod fixed_policy;
 pub mod game;
+pub mod hu_cfr;
 pub mod information;
 pub mod kuhn;
 pub mod ranges;

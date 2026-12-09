@@ -3,7 +3,7 @@
 Status: ACCEPTED — explicit product-owner approval, 2026-12-09
 Date: 2026-12-09 (Asia/Yerevan)
 Decision owner: Arthur Harutyunyan
-Authorization: PE5.3 bounded Kuhn solver only; PE5.4 remains unauthorized
+Authorization: PE5.4 bounded HU integration only; PE5.5 remains unauthorized
 
 ## Owner acceptance and PE5.2 record — 2026-12-09
 
@@ -388,6 +388,242 @@ ADR-0006, ADR index and library exports), five new `src/kuhn` source files and
 new `tests/kuhn.rs`; the index is empty. Existing nonfatal Git ignore-access and
 line-ending warnings required no configuration change. No unrelated source files
 or approved product documents changed.
+
+## PE5.3 owner acceptance / PE5.4 implementation ledger — 2026-12-09
+
+Arthur Harutyunyan accepts PE5.3 following external review (0/0/0), successful
+CI #66 (48175928634) and the approved 10,000-step Kuhn trajectory. Preflight
+verified clean feature/pe5-vanilla-cfr at
+49be1983a1d2b8f80f27215121f657c94c774f2e, matching open PR #8 and CI; accepted
+PE3/CLI/PE4/PE5.1/PE5.2 ancestry is intact. Acceptance is recorded before code.
+Only PE5.4 is authorized; PE5.5 remains unauthorized. This supersedes historical
+pending-acceptance/unauthorized statements, preserving the mathematical body.
+
+Implementation plan: A validated canonical 2652-key layout, complete profiles
+and cumulative budgets; B general supplied-payoff traversal with q-or-c request
+requirements and bounded selected-hand comparisons; C explicit constant/card-group
+reference models with exact blocker multiplicities and no dense scans; D all-local
+candidate publication with the complete two/three-step fixtures; E one analytic
+100-step trajectory, ordinary regressions and fresh-context review. Each stage
+uses independent fixtures RED then GREEN before proceeding.
+
+Design boundaries: reuse PE4 MatchupPayoff/BoundedPayoffs through crate-only access
+to existing validated request/config/usage operations (no changed behavior).
+Keep independently computed BinaryStrategy components internally; ActionPolicy
+conversion must reject nonfaithful complement reconstruction. Reference factoring
+is explicit and only accepts group-uniform profiles: constant U has one group;
+card-membership U has groups of 1275/51 hands, with compatible counts [1176,49]
+or [1225,0]. Arbitrary callbacks always use exact-combo general traversal.
+No cache, matrix, new dependency, genuine equity or production strategy output.
+
+Predeclared workload: at most four full compatible-pair equivalents per ordinary
+suite (6497400 pairs), cumulative caller budgets for pairs/requests/reference
+terms and <=100 HU completions. Planned dense verification uses constant and
+nonconstant complete callbacks plus a zero-coefficient scan (3 equivalents),
+leaving the fourth for bounded selected-hand/failure fixtures. Analytic repeated
+iterations must record group terms and zero actual pair/provider/equity counts.
+All twenty task acceptance criteria remain required; passing tests are not owner
+acceptance or real-poker solver feasibility.
+
+### PE5.4 implementation and executed evidence
+
+The implemented public `hu_cfr` boundary comprises `InformationSets`, `Profile`,
+`Limits`, `Budget`, `Workload`, `HuSolver`, `ReferenceModel`, `Snapshot`,
+`HandValues`, `InputOrigin`, `InputError` and `HuError`, plus `evaluate_general`,
+`evaluate_selected` and `evaluate_reference`. Solver operations expose current
+and optional average profiles, keyed local readouts, completion count and
+`step_general`/`step_reference`. No unchecked public state constructor exists.
+The exact canonical combo ordinal is `a*(103-a)/2+b-a-1`, for card IDs `a<b`;
+position selects the SB/BB block of 1326 accepted logical keys. Every external
+profile supplies each of the 2652 configuration/history/actor/own-hand keys once.
+Missing, duplicate and foreign keys fail; no opponent hand enters the identity.
+
+Existing PE4 `MatchupPayoff` and `BoundedPayoffs` validate configuration, ordered
+deal, origin, complete showdown counts and finite bounded utility. Their three
+existing `usage`, `check_config` and `request` methods become `pub(crate)` only;
+no accepted algorithm or method body changes. Provider errors retain their typed
+source. Missing data is not a zero payoff. Callback side effects and consumed
+request/pair/reference budgets survive failure. The engine initiates no equity
+calculation; arbitrary external callback behavior is not attested or contained
+by this mathematical interface and must be independently bounded by its caller.
+
+Let `D=1326*1225=1624350`, `q_h` be SB shove probability, `c_v` BB call
+probability and `U_hv` supplied SB called utility. Sums include only disjoint
+hands. The general evaluator independently accumulates:
+
+```text
+Q_SB(Fold|h)  = -s/1326
+Q_SB(Shove|h) = sum_v [(1-c_v)*b + c_v*U_hv] / D
+Q_BB(Fold|v)  = sum_h [-q_h*b] / D
+Q_BB(Call|v)  = sum_h [-q_h*U_hv] / D
+whole_SB     = sum_hv [-(1-q_h)*s
+                       + q_h*((1-c_v)*b+c_v*U_hv)] / D
+```
+
+Each pair is visited once per complete general evaluation. A called payoff is
+required when `q_h>0 OR c_v>0`, even when reached showdown probability `q_h*c_v`
+is zero. Only the structurally irrelevant `q_h=c_v=0` pair omits the callback.
+Selected-hand evaluation requests only its own forced-action coefficient.
+Snapshots retain frozen policies, Q and distinct diagnostics: conditional action
+mass `C_h=sum(c_v)/1225` or `Z_v=sum(q_h)/1225`, and actual counterfactual reach
+`rho_SB=1/1326`, `rho_BB=Z_v/1326`. Checked rho is computed before publication.
+Neither C nor Z alone is the unnormalized counterfactual reach.
+
+Both players evaluate the same frozen profile. Each of 2652 locals produces one
+accepted `candidate_update(Q,1)` successor; all successors and the global count
+publish together only after complete validation. Local/global counts must agree.
+Own reach is one at both decisions, including BB with zero opponent shove reach.
+Zero BB Q therefore leaves signed regrets/current matching unchanged while
+continuing average accumulation. Average profiles are undefined before step one
+and average the policies used, not newly matched policies. Failure after many
+candidates, accepted-accumulator lost increments, invalid next matching and count
+inconsistency leave all solver state unchanged; consumed work is not rolled back.
+
+The explicit reference capability is restricted to constant or one-card-membership
+synthetic models with group-uniform role profiles. Unsupported profiles fail before
+work. No callback is inspected or inferred constant; no dense fallback occurs.
+Constant evaluation uses 2652 group terms; card-group evaluation uses 5202.
+The nonconstant fixture uses SB shove [.25,.75], BB call [.5,.125] and SB utility
+matrix `[[50,-200],[300,0]]` (groups without/with As). Independent conditional
+counts [1176,49] or [1225,0], group weights 1275/1326 and 51/1326, and terminal
+algebra determine all forced values and whole value. Actual complete general
+traversal and analytic factoring agree with these independent expectations for
+every set. Hidden opponent changes cannot change identity or policy lookup.
+
+Independent PE4 `evaluate_sb`/`evaluate_bb` calls also ran on two selected own
+hands (4900 supplied synthetic callbacks): `Q_SB=conditional_EV/1326` and
+`Q_BB=Z*conditional_EV/1326`. Whole SB agrees with summed SB values; separately,
+`whole_BB=sum_v V_BB(v)+sum_h (1-q_h)*s/1326` and `whole_SB=-whole_BB`.
+These are actual PE4
+path comparisons, distinct from reference-factor equivalence.
+
+Historical Candidate B is supplied as retained utility `-15335500/107019` for
+SB AsKh versus BB QcQd, not recomputed equity. With selected shove .25 and call
+.75, selected SB shove value is `(1224*100+.25*100+.75*U)/D`; selected BB call
+value is `-.25*U/D`. Two callbacks and 2450 compatible visits verify composition,
+orientation and chance scaling without constructing a matrix.
+
+### Literal global fixtures and bounded trajectory
+
+Configuration is S=1000, s=50, b=100 and `k=1/1326`. The zero-utility model
+starts with SB Q=[-50,50]k and BB Q=[-50,0]k: next SB shove/BB call, first
+average uniform. Complete zero-model checks run through actual global publication.
+For constant U=-200, all 1326 hands per player share the following independent
+literal state; every set is checked, including Q, V, r, R, next and average:
+
+| Step | Player | Q/k | V/k | r/k | R/k | Next | Average |
+|---|---|---|---|---|---|---|---|
+| 1 | SB | [-50,-50] | -50 | [0,0] | [0,0] | [.5,.5] | [.5,.5] |
+| 1 | BB | [-50,100] | 25 | [-75,75] | [-75,75] | [0,1] | [.5,.5] |
+| 2 | SB | [-50,-200] | -125 | [75,-75] | [75,-75] | [1,0] | [.5,.5] |
+| 2 | BB | [-50,100] | 100 | [-150,0] | [-225,75] | [0,1] | [.25,.75] |
+| 3 | SB | [-50,-200] | -50 | [0,-150] | [75,-225] | [1,0] | [2/3,1/3] |
+| 3 | BB | [0,0] | 0 | [0,0] | [-225,75] | [0,1] | [1/6,5/6] |
+
+Step-three BB rho is zero, but its own-reach denominator becomes three. SB's
+currently unused shove counterfactual remains evaluated. The authorized analytic
+trajectory completes exactly 100 updates, without pair scans or callbacks:
+
+| Completed T | Frozen whole SB chips | Average-profile whole SB chips |
+|---|---|---|
+| 1 | -50.00000000000001 | -50.00000000000001 |
+| 2 | -125.00000000000001 | -87.5 |
+| 3 | -50.00000000000001 | -83.33333333333333 |
+| 10 | -50.00000000000001 | -63.50000000000001 |
+| 100 | -50.00000000000001 | -51.48500000000001 |
+
+Independent average-value formula for T>=2 is `-50-150/T+150/T^2`.
+At 100, current SB folds and BB calls; averages are SB [.99,.01], BB [.005,.995],
+raw A are [99,1] and [.5,99.5], both D=100. R are [75,-14775]k and [-225,75]k.
+The trajectory plus five average checkpoints uses 278460 reference terms,
+zero compatible-pair visits, zero callbacks and zero engine equity calculations.
+These are synthetic mathematical fixtures, not real-poker equilibrium evidence.
+
+### Workload, numerical and feasibility evidence
+
+Per ordinary new suite: three complete pair scans plus bounded selected/error
+prefixes total **4876741 pair visits**, below the declared **6497400** cap.
+Actual HU callback attempts total **3249941**, including failed attempts;
+the separate PE4 consistency paths add 4900 supplied callbacks. The third full
+scan has q=c=0 and therefore no callbacks. No repeated dense 100-step traversal
+is hidden in the reference trajectory. Counters are asserted in tests.
+
+Finite checks, required-product underflow rejection, compensated short reductions
+and unchanged accepted long-lived expansions fail conservatively on unsupported
+range/lost increments. Model endpoints include +/-S and S=2^52; tiny positive
+probabilities are retained internally. PE4 ActionPolicy conversion rejects any
+nonfaithful complement reconstruction, possibly including a one-ULP discrepancy.
+Numerical comparison uses tau_p=1e-12 and section 9's independently derived
+B_Q/B_V/B_r with the actual rho. Cumulative bounds sum per-step B_r and add
+gamma_(T-1)*sum(abs(reference increments)). General well-scaled fixtures use
+`(chip_budget+S*tau_p+gamma_16384*S)/1326`, where
+`chip_budget=(4e-12+64*EPS)*1000`; 16384 conservatively covers the 1225-term
+short reduction and conversions. This is a fixture error budget, not a proof
+of accuracy across arbitrary dynamic range. No tolerance-based pruning is used.
+
+Measured LocalCfrState size is 104 bytes, or 275808 bytes for 2652 local states;
+this excludes keys, profiles, snapshots, allocation overhead and provider memory.
+The final debug HU integration target took 6.94 seconds including assertions;
+the final mandatory evaluator census took 5.25 seconds. These are test observations,
+not kernel benchmarks or latency guarantees. General work remains O(1326*1225)
+per iteration with up to 1624350 required supplied utilities; a real utility
+source and longer-run feasibility remain unverified. No process-RSS claim,
+real matrix, production strategy, best response or exploitability result follows.
+
+### TDD, acceptance checklist and review
+
+Stages A-D were observed RED at missing/unimplemented boundaries and GREEN after
+their focused implementation; complete global fixtures preceded the stage-E
+trajectory. Additional RED/GREEN regressions caught an unnecessary selected-path
+own-probability product (required Q was representable but unrelated product
+underflowed) and the missing actual-rho diagnostic. Selected evaluation now
+computes only relevant forced values; no numerical safeguard was relaxed.
+
+All twenty predeclared engineering criteria are satisfied by scoped evidence:
+
+| Criteria | Evidence |
+|---|---|
+| 1: accepted functionality intact | All previous 229 tests pass; accepted CFR/Kuhn and PE3 algorithms unchanged; PE4 visibility-only adapter. |
+| 2-3: indexing/chance | 2652-key bijection, 1225 compatible opponents, ordered joint mass 1/1624350. |
+| 4-5: input/general Q | Typed identity/origin/completeness/provider/capacity failures; independent complete nonconstant formulas. |
+| 6-7: constant/nonconstant reference | Independent all-set expectations and actual general traversal comparisons. |
+| 8: both forced actions | q0/c1 and q1/c0 require inputs; q0/c0 omits only irrelevant utility. |
+| 9-10: frozen/once | All-local candidate publication and local/global count assertions. |
+| 11: zero opponent reach | Third-step BB rho/Q zero, signed R retained, A/D still updated. |
+| 12: atomicity | Late candidate, provider, numerical and count failures preserve full solver state. |
+| 13-14: literal fixtures | All2652 sets checked through actual first/second/third global steps. |
+| 15-16: trajectory/budgets | 100 analytic updates; checkpoint values and exact counters above. |
+| 17-18: missing/numerical safeguards | Explicit missing errors, overflow/underflow/lost-increment/normalization cases; accepted primitives unchanged. |
+| 19-20: scope/claims | No genuine equity or real matrix; no real-poker quality/convergence assertion. |
+
+New automated coverage is 14 public integration tests plus three private global
+failure/count tests. Final ordinary selection covers 19 targets: **246 passed,
+0 failed, 3 existing intentionally ignored**, including the mandatory census.
+The exact documented selection passed before the rho diagnostic correction;
+the final post-correction invocation redundantly repeated several target flags,
+which Cargo deduplicated to the same 19 targets and totals. README, AGENTS and
+CI use the identical canonical selection, with only `--test hu_cfr` appended.
+Formatting, strict all-target Clippy and locked all-target check passed after
+the source correction. CI #66 certifies the accepted committed baseline only;
+remote CI has not run for these uncommitted changes.
+
+Fresh-context review checked all 40 requested criteria against actual source,
+tests, diff and independent derivations, and separately ran 14 public plus
+three private tests. It found **one Important** missing diagnostic distinction
+between conditional action mass and actual counterfactual reach. The added
+checked rho readout and all-set regression resolved it; static re-review confirms
+the correction. **Zero unresolved Critical, Important or Minor findings** remain.
+Historical RED/full-suite/lint evidence is primary-agent evidence, not a reviewer
+rerun. External independent ChatGPT review and explicit owner acceptance remain
+required. PE5.4 is ready for that review, not finally accepted; PE5.5 is unstarted.
+No staging, commit, push, merge, deploy, genuine equity or real matrix generation.
+Final Git status: seven modified tracked files (CI, AGENTS, README, this ADR,
+ADR index, fixed-policy crate visibility and library export) plus six new files
+(five `src/hu_cfr` modules and `tests/hu_cfr.rs`); nothing is staged. HEAD and
+branch remain the preflight checkpoint. Diff checks, new-file whitespace and
+canonical selection equality pass; the accepted mathematical body is unchanged
+after newline normalization. Existing Git ignore-access/CRLF warnings required
+no environment or configuration changes.
 
 ## 1. Context, baseline and proposed decisions
 
