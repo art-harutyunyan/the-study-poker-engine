@@ -111,20 +111,20 @@ impl<F> BoundedPayoffs<F> {
     pub fn requests(&self) -> usize {
         self.requests
     }
-    fn usage(&self) -> PayoffUsage {
+    pub(crate) fn usage(&self) -> PayoffUsage {
         PayoffUsage {
             requests: self.requests,
             reference_requests: self.reference_requests,
         }
     }
-    fn check_config<E>(&self, config: GameConfig) -> Result<(), EvaluationError<E>> {
+    pub(crate) fn check_config<E>(&self, config: GameConfig) -> Result<(), EvaluationError<E>> {
         if self.config == config {
             Ok(())
         } else {
             Err(EvaluationError::Input(PayoffError::ConfigurationMismatch))
         }
     }
-    fn request<E>(&mut self, deal: PrivateDeal) -> Result<f64, EvaluationError<E>>
+    pub(crate) fn request<E>(&mut self, deal: PrivateDeal) -> Result<f64, EvaluationError<E>>
     where
         F: FnMut(PrivateDeal) -> Result<Option<MatchupPayoff>, E>,
     {

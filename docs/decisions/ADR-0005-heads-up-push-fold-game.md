@@ -3,7 +3,31 @@
 Status: ACCEPTED — explicit product-owner approval in PE4.2, 2026-12-08
 Date: 2026-12-07 (Asia/Yerevan)
 Decision owner: Arthur Harutyunyan
-Authorization: PE4.1 contract accepted; PE4.2 accepted; PE4.3 accepted; PE4.4 accepted; PE4.5 accepted; PE4.6 fixed-policy evaluation authorized
+Authorization: PE4.1 contract accepted; PE4.2 accepted; PE4.3 accepted; PE4.4 accepted; PE4.5 accepted; PE4.6 and final scoped PE4 accepted; PE5.1 separately authorized for documentation
+
+## Final scoped PE4 owner acceptance - 2026-12-09
+
+Arthur Harutyunyan explicitly accepts PE4.6 and final scoped PE4 completion in
+the PE5.1 task instruction, after independent ChatGPT review with 0 Critical and
+0 Important findings. One minor precision observation remains: extreme nonzero
+subnormal chip expectations can round to zero on conversion to BB units. It does
+not change the accepted chip-domain mathematics. Future solver/export work must
+retain chip arithmetic and detect/report such conversion loss or return a typed
+error; no PE4 code is changed in this documentation-only task.
+
+Accepted PE4.6 checkpoint: `df9708a2a034b99a3b4fd2815e0a9a8522543cbd`.
+GitHub confirms CI 48150285526 (#62) completed successfully and PR #7 merged at
+`3ef786a7ab49c22693c77d8664461686c64b1741`. Existing ordinary verification is
+198 passed / 0 failed / 3 intentionally ignored workloads; it was not rerun here.
+Accepted evidence remains bounded supplied-payoff verification. Dense real-poker
+profile feasibility, solver-scale numerical accuracy and production strategy
+quality are not established. No genuine equity or solver execution is authorized.
+
+This dated owner record closes the historical PE4.6/final PE4 acceptance gates
+below without rewriting those observations or the accepted mathematical body.
+Only PE5.1 mathematical documentation is newly authorized. Proposed
+[ADR-0006](ADR-0006-vanilla-cfr-mathematical-contract.md) requires independent
+review and explicit owner acceptance; PE5.2 and subsequent tasks remain unauthorized.
 
 ## PE4.6 independent fixed-policy evaluation - 2026-12-08
 
