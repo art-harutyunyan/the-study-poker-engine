@@ -154,6 +154,23 @@ pub struct InformationSetKey {
     own_hand: Combo,
     history: Vec<ActionRecord>,
 }
+impl InformationSetKey {
+    pub fn config(&self) -> GameConfig {
+        self.config
+    }
+    pub fn actor(&self) -> SeatId {
+        self.actor
+    }
+    pub fn position(&self) -> Position {
+        self.position
+    }
+    pub fn own_hand(&self) -> Combo {
+        self.own_hand
+    }
+    pub fn history(&self) -> &[ActionRecord] {
+        &self.history
+    }
+}
 
 fn decision_position(state: &GameState, actor: SeatId) -> Result<Position, InformationError> {
     state.validate().map_err(InformationError::InvalidState)?;

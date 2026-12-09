@@ -8,6 +8,7 @@ pub struct HuSolver {
     index: InformationSets,
     states: Vec<LocalCfrState>,
     completed: u64,
+    last_used: Option<Profile>,
     #[cfg(test)]
     fail_after: Option<usize>,
 }
@@ -17,6 +18,7 @@ impl HuSolver {
             index: InformationSets::new(config),
             states: vec![LocalCfrState::default(); SETS],
             completed: 0,
+            last_used: None,
             #[cfg(test)]
             fail_after: None,
         }
@@ -35,6 +37,10 @@ impl HuSolver {
     }
     pub fn completed_iterations(&self) -> u64 {
         self.completed
+    }
+    /// Complete profile used in the latest successfully published iteration.
+    pub fn last_used_profile(&self) -> Option<&Profile> {
+        self.last_used.as_ref()
     }
     pub fn average_profile(&self) -> Result<Option<Profile>, HuError> {
         let mut strategies = Vec::with_capacity(SETS);
@@ -96,6 +102,7 @@ impl HuSolver {
         }
         self.states = states;
         self.completed = completed;
+        self.last_used = Some(snapshot.used_profile().clone());
         budget.used.iterations += 1;
         Ok(())
     }
@@ -141,6 +148,64 @@ mod tests {
             reference_terms: 530400,
         })
         .unwrap()
+    }
+    #[test]
+    fn equal_current_average_associations_preserve_distinct_timing() {
+        use super::super::results::*;
+        let mut solver = HuSolver::new(config());
+        let mut budget = Budget::new(Limits {
+            iterations: 0,
+            pairs: 0,
+            requests: 0,
+            reference_terms: 2652,
+        })
+        .unwrap();
+        let snapshot = evaluate_reference(
+            &solver.current_profile(),
+            &ReferenceModel::constant(config(), 0.0).unwrap(),
+            &mut budget,
+        )
+        .unwrap();
+        // Private association fixture, NOT a HU iteration or its counterfactual Q.
+        // Accepted local zero-Q updates give an exactly equal current and average.
+        let (local, _) = LocalCfrState::default()
+            .candidate_update([0.0, 0.0], 1.0)
+            .unwrap();
+        solver.states.fill(local);
+        solver.completed = 1;
+        solver.last_used = Some(snapshot.used_profile().clone());
+        let before = solver.clone();
+        let result = ResearchResult::extract(
+            &solver,
+            &[
+                EvaluationInput::new(ProfileTarget::Current, &snapshot),
+                EvaluationInput::new(ProfileTarget::Average, &snapshot),
+            ],
+            DeclaredSource::Unspecified,
+            Some(&budget),
+        )
+        .unwrap();
+        let current = result.evaluation(ProfileTarget::Current).unwrap();
+        let average = result.evaluation(ProfileTarget::Average).unwrap();
+        assert_eq!(current.profile(), average.profile());
+        assert_eq!(
+            current.relationship(),
+            ProfileRelationship::CurrentAfterCompleted(1)
+        );
+        assert_eq!(
+            average.relationship(),
+            ProfileRelationship::AverageThroughCompleted(1)
+        );
+        assert_eq!(solver, before);
+        assert_eq!(budget.used().reference_terms, 2652);
+        assert_eq!(budget.used().iterations, 0);
+        solver.completed += 1;
+        let before = solver.clone();
+        assert!(matches!(
+            ResearchResult::extract(&solver, &[], DeclaredSource::Unspecified, None),
+            Err(ResultError::StateConsistency)
+        ));
+        assert_eq!(solver, before);
     }
     #[test]
     fn late_candidate_and_count_failures_preserve_entire_solver() {

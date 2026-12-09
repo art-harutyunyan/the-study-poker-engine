@@ -3,7 +3,7 @@
 Status: ACCEPTED — explicit product-owner approval, 2026-12-09
 Date: 2026-12-09 (Asia/Yerevan)
 Decision owner: Arthur Harutyunyan
-Authorization: PE5.4 bounded HU integration only; PE5.5 remains unauthorized
+Authorization: PE5.5 research results only; PE6 remains unauthorized
 
 ## Owner acceptance and PE5.2 record — 2026-12-09
 
@@ -624,6 +624,318 @@ branch remain the preflight checkpoint. Diff checks, new-file whitespace and
 canonical selection equality pass; the accepted mathematical body is unchanged
 after newline normalization. Existing Git ignore-access/CRLF warnings required
 no environment or configuration changes.
+
+## PE5.4 owner acceptance / PE5.5 design preparation — 2026-12-09
+
+Arthur Harutyunyan explicitly accepts PE5.4 after external ChatGPT review
+(0 Critical, 0 Important, 0 Minor), successful CI #67 (48290679507), accepted
+ordinary evidence 246/0/3 and the bounded synthetic 100-step verification.
+Only PE5.5 is now authorized; PE6 remains unauthorized. This supersedes historical
+pending-acceptance and PE5.5-unauthorized statements above, preserving their dates
+and the mathematical body below. No genuine equity generation is inferred.
+
+Preflight verified clean `feature/pe5-vanilla-cfr` at
+`43b1f6b7c7b6ed99e024b9a415f013fb2ed92f16`. PR #8 remains open, unmerged,
+with that head; GitHub confirms CI #67 completed successfully. Local ancestry
+checks for accepted PE3, CLI, PE4 and PE5.1 through PE5.4 all exit zero.
+The existing feature checkout is retained as explicitly requested. No branch,
+index, environment, dependency, compiler or security configuration changes.
+
+### Implementation design — owner-approved before implementation
+
+The owner explicitly approved this design and PE5.5 implementation in the chat
+on 2026-12-09. A fresh builder check found no material unanswered questions.
+Execution uses the staged plan below inline with TDD and a fresh final reviewer;
+the existing requested feature checkout and this ADR serve as plan and ledger.
+
+Purpose: expose a truthful, immutable internal Rust research representation of
+the accepted HU solver, including all exact-hand policies and only the values
+that were actually evaluated for the identified complete profile. No production
+promotion, export protocol, API, CLI, strategy database or PE6 quality metric.
+At approval, the types and tests described here did not yet exist.
+
+Approaches considered:
+
+1. **Recommended: read-only extraction with explicit unverified history.** Reuse
+   solver/profile/snapshot types; retain only the latest successfully used profile
+   to establish timing. Expose snapshot input origin and a declared source label
+   separately from unverified lifetime payoff history. Report a supplied budget
+   readout as that budget's counters only, with complete-run counters unavailable.
+   This satisfies the task's expressly permitted unverified-history option and
+   avoids adding a new execution coordinator.
+2. A stable-reference run wrapper could certify one synthetic model and own one
+   lifetime budget, but would add an execution API and duplicate solver workflow.
+3. Full provider/history tracking would expand accepted iteration bookkeeping and
+   still could not attest arbitrary callback internals. It is unnecessary here.
+
+Implementation calls left to the builder: exact Rust field/type names and small
+helper organization. The following behavioral boundaries are part of the design:
+
+- Add `src/hu_cfr/results.rs`, export its public read-only types, and add
+  `tests/hu_cfr_results.rs`. No new dependencies. Accepted evaluation, CFR, utility
+  and Kuhn mathematics remain unchanged.
+- Add a private optional last-used complete Profile to HuSolver. Set it only
+  alongside successful all-local publication; failed steps retain it unchanged.
+  This is timing metadata, not an assertion about payoff consistency. No old
+  profile history, snapshots or payoff matrix need be retained.
+- Result extraction borrows the solver and optional existing snapshots/budget,
+  validates all local counts and denominators against completed T, and copies
+  immutable readouts. It cannot advance, traverse, call a provider or consume
+  budget. Current after T is the next matched policy; average is explicitly
+  undefined at T=0 and contains the T used policies thereafter.
+- Evaluation associations name last-used, current or average. Compare complete
+  Profile value equality, including configuration and both independent action
+  components, with the exact target. Reject mismatches and undefined targets.
+  Last-used is the recorded profile of completed iteration T, not an arbitrary
+  older profile. Equal complete policies may share an evaluation; retain each
+  target's timing and avoid claiming the snapshot was computed at a known time.
+  Equality establishes the evaluated mathematical profile, not model provenance.
+- Preserve all 2652 canonical InformationSetKey rows, accepted legal action order,
+  current/optional average probabilities, signed rounded R, A and D. Evaluations
+  carry their own complete used profile and per-row Q, checked rho, C/Z, and V
+  computed with accepted CounterfactualEvaluation. No missing number becomes zero.
+- Stable typed model and algorithm identifiers specify restricted two-seat equal-
+  stack chip-EV push/fold, ordered compatible exact-deal chance and accepted signed
+  Vanilla CFR conventions. Config carries seats, stack and blinds. Every result
+  has a research-only classification and structured applicability/quality limits.
+- Conditional values have distinct Available, Unreachable, EvaluationUnavailable
+  and UnsupportedNumericalConversion states. SB divides Q by 1/1326, never C.
+  BB divides by Z/1326 only when strictly positive. Zero BB reach preserves Q=0,
+  policies and averages but gives no conditional comparison. No low-reach cutoff.
+- Checked conversion validates finite inputs, positive reach, nonzero-to-zero
+  division loss, finite output and chip-domain bounds without clipping. Chip to
+  BB conversion uses actual validated b and preserves chips when precision is
+  lost. Boundaries are tested directly with independently specified numeric input;
+  no fabricated EquityResult or unchecked snapshot is exposed publicly.
+- Available action differences are primary-minus-fold using the same evaluation.
+  Input uncertainty and its division by reach are not certified for arbitrary
+  snapshots; mark ranking unresolved without a reliable bound, even if a finite
+  difference exists. Record the accepted PE4 2*tau_U convention and additional
+  reach-conversion uncertainty as limitations, not a new global error guarantee.
+- Whole-profile values come from Snapshot.whole_chips with exact opposite signs;
+  never sum BB decision values alone. Missing evaluations leave them unavailable.
+- Declared payoff model/provider identity is caller-supplied metadata only, with
+  no attestation. Actual snapshot InputOrigin remains distinct. Complete solver
+  payoff history is explicitly unverified, including after changing models or a
+  no-showdown-input evaluation. Synthetic consumed inputs remain typed reference.
+- Workload reports an optional explicitly scoped budget readout. It cannot claim
+  operation deltas or solver lifetime counts without established association.
+  Lifetime totals remain unavailable; engine-originated equity count zero is
+  separate from unknown internal callback activity. Rounded accumulator readouts,
+  floating-point, synthetic, production-quality and dense-feasibility limits are
+  structured independently. No promotion function or resolved strategy ranking.
+
+### Approved staged TDD and verification plan
+
+Each stage observes a focused RED test before its minimal implementation and
+GREEN before proceeding. Follow the five user-specified stages:
+
+1. A: initial extraction, all2652 exact keys/actions, typed research/model/solver
+   identity, uniform current, undefined average, zero counters, no state mutation.
+2. B: actual-profile association, zero/negative reference results, Q versus
+   conditional EV and whole values; reject config/earlier/current/average mismatch.
+3. C: third-step BB zero reach versus meaningful SB values; tiny positive reach,
+   finite/domain failures, odd blinds, maximum stack and subnormal BB precision
+   loss. Available numeric differences do not imply a certified action ranking.
+4. D: changed synthetic model history stays unverified; snapshot origin does not
+   certify the run; budget counters explicitly remain per-budget; extraction
+   leaves both solver and supplied budget unchanged, including failure cases.
+5. E: complete ordinary regression, docs/CI selection synchronization, independent
+   source/tests/diff review against all40 criteria and the PE5 exit mapping.
+
+Predeclare **no more than 30 constant-model evaluations at 2652 terms each**
+(79560 new reference terms per ordinary suite); each trajectory completes at
+most ten steps. Share snapshots within tests, prefer combined fixture trajectories
+and assert exact counter totals. New tests have zero dense pair visits, zero
+callbacks and zero genuine equity generation. Existing PE5.4 tests keep their
+separate existing limits. Stop rather than expand this budget without approval.
+
+Append only the actual new test target to the existing ordinary CI/local command,
+preserving all246 prior passing tests and mandatory census. Run fmt, strict locked
+Clippy, locked all-target check, diff and status checks. Do not execute the three
+ignored workloads or CLI genuine smoke matchups. Record actual terms, tests,
+review findings, unknowns and remote CI state; passing tests do not approve PE5.
+
+Documentation after implementation is limited to README, AGENTS, this dated ADR
+record and the ADR index where needed. Preserve all approved product documents
+and accepted mathematical body. PE5 exit mapping will distinguish implemented
+conventions, analytic/toy and bounded HU correctness, exact normalized/private
+policies, numerical limitations, pending independent review/owner acceptance,
+unresolved genuine-payoff feasibility and future PE6 quality verification.
+No staging, commit, push, merge, deployment or subsequent phase is authorized.
+
+### PE5.5 implementation ledger and bounded evidence
+
+Stages A-D are implemented. Actual focused RED/GREEN evidence: A failed to compile
+because the result module did not exist, then its complete initial extraction
+fixture passed; B failed on missing evaluation/conditional types and operations,
+then both complete zero/negative snapshot fixtures passed; C failed on missing
+checked unit/uncertainty interfaces, then conversion boundaries passed; D failed
+on missing external-activity/engine-call metadata methods, then changed-model and
+separate-budget fixtures passed. Additional identity/origin/private-state fixtures
+were added as coverage; no RED claim is made for already-correct behavior.
+An ordinary Rust API integration error (the accepted key had no public accessors)
+was corrected during A; it is not claimed as a mathematical regression.
+
+Ruling: add five immutable InformationSetKey accessors (config, actor, position,
+own_hand, history) because exact result identity must be inspectable without
+duplicating key construction. No private data is exposed beyond the accepted
+acting-player information boundary; no validation or game mathematics changes.
+Ruling: test exact current=average profile sharing with a private typed local
+zero-Q fixture, because the real constant-reference fixtures do not produce that
+equality. This tests association semantics, not a HU iteration or its Q values.
+No public unchecked state constructor or new traversal is introduced.
+
+`hu_cfr::results` exposes `ResearchResult::extract`, `StrategyRow`, `EvaluationInput`,
+`ProfileTarget`, `ProfileRelationship`, `ProfileEvaluation`, `EvaluatedRow`,
+`ConditionalValues`, `ConditionalActionValues`, `ChipValue`, `BbConversion`,
+`ConversionError`, `ConditionalUncertainty`, `DifferenceResolution`, typed model/
+algorithm/chance/utility/classification identities, `DeclaredSource`, `RunHistory`,
+`CompleteRunCounters`, `ExternalCallbackActivity`, `Limitation` and `ResultError`.
+All result fields are private with read-only accessors. Constructors accept existing
+validated profiles/snapshots/state; numeric conversion helpers do not attest
+payoff provenance. A declared source label is explicitly caller supplied.
+
+HuSolver retains only the last successfully used complete Profile, exposed
+immutably. It changes after all local candidates validate; existing late-failure
+equality tests cover it alongside the rest of solver state. No evaluation/CFR/
+payoff algorithm or accepted PE3/PE4/Kuhn convention changes. Exact identity is
+configuration, position, actor, canonical own Combo and legitimate public history.
+All2652 initial rows match accepted canonical keys: 1326 SB and 1326 BB, each
+with correct seat, hand, history and legal action order. There is no hidden
+opponent key or 169-class projection. Current and average keep independent
+BinaryStrategy components. Counts and D must equal global completed T.
+
+Evaluation matching compares full Profile values, not addresses or iteration
+numbers. Target timing is explicit; it does not attest when a snapshot was
+calculated or a consistent historical model. Current/average/last-used values
+remain unavailable unless explicitly matched. Whole values are the accepted
+snapshot values with exact opposite signs. Local V reuses CounterfactualEvaluation
+with that evaluated strategy. Conditional Q/rho, action1-minus-fold differences,
+R, whole-profile value and quality metrics remain distinct.
+
+Actual fixture outcomes (S=1000,s=50,b=100):
+
+| Fixture | Verified result |
+|---|---|
+| Initial, no evaluation | T=0, all current uniform, all averages undefined, R/A/D zero; no Q, reach, conditional or whole values fabricated. Extraction and counters unchanged. |
+| U=0, step1 | Current SB shove/BB call; average and used uniform. Used conditional SB [-50,50], BB [-100,0], both differences +100; whole [0,0] within derived fixture precision. Post-update current cannot claim that snapshot. |
+| U=-200, step1 | Used SB [-50,-50], difference0; BB [-100,200], difference300; Z=.5, rho_BB=.5/1326; whole [-50,+50]. |
+| U=-200, step2 | Current SB fold/BB call; averages SB [.5,.5], BB [.25,.75]. Second used whole SB -125; separately evaluated average -87.5. Misassociation is rejected. |
+| U=-200, step3 | All BB Z/rho/Q zero, conditional unreachable, current [0,1], average [1/6,5/6], R=[-225,75]/1326. SB remains reachable with conditional [-50,-200] despite zero current shove probability. |
+| Snapshot mismatch | Foreign config/seat identity (even same probabilities), unrelated post-update current, last-used mislabeled average, older differing profile and duplicate targets reject. Missing evaluation is unavailable, undefined average/last-used targets reject. |
+| Equal profiles | Matching used/average, matching used/current and private exactly equal current/average can share values, preserving distinct timing relationships. |
+| Changed model/budget | Two actual reference steps use U=-200 then U=0 with separate budgets. Completed T=2, supplied budget has1 iteration; lifetime counters remain unavailable and payoff history unverified. |
+
+The private origin fixture clones one evaluated uniform snapshot and tags each
+InputOrigin solely to test propagation: Reference, CompleteShowdown, Mixed and
+NoShowdownInput. It neither executes those provider scenarios nor fabricates a
+production EquityResult; actual new evaluations all use synthetic constant models.
+NoShowdownInput does not certify or erase solver history. Existing complete-result
+input validation remains covered by accepted PE4/PE5.4 tests, not reimplemented.
+
+Numeric boundary evidence includes positive/negative/zero chip values with b=100,
+odd b=7 (-14chips=-2BB), maximum S=2^52 and b=2^51, and +/-minimum subnormal
+chips retained with explicit BbConversion::PrecisionLoss. Nonfinite chips reject.
+Conditional conversion rejects nonfinite/invalid reach, nonzero Q with zero reach,
+overflow and values outside [-S,S], without clipping. Minimum-positive rho and Q
+can yield finite [0,1] conditional values; zero Q at positive rho remains valid.
+No low-reach cutoff. Available numeric differences are always explicitly unresolved
+because a certified bound for Q and rho is absent. Metadata reuses PE4's 2*tau_U
+only as reference resolution, documenting error amplification approximately
+delta_Q/rho + |Q|*delta_rho/rho^2 plus division rounding. It is not an asserted
+error bound or production action ranking. Public accumulator readouts remain rounded.
+
+Fixture assertions use independently specified expected values and gamma64 times
+the appropriate chip/Q/reach/probability scale for the short well-scaled operations,
+with exact assertions for representable zeros and deterministic policy identities.
+No accepted tolerance, probability component or numerical safeguard was relaxed.
+
+New tests consume exactly **31824 analytic reference terms** per ordinary suite:
+10 public constant evaluations (26520), one private origin evaluation (2652) and
+one private current=average association evaluation (2652). This is below both the
+approved 79560 plan ceiling and the task100000 ceiling. Maximum new actual
+trajectory is3 completed iterations, below10. **Zero new compatible-pair visits,
+callback attempts, reference callbacks or genuine equity generation.** Extraction
+itself consumes zero work. Existing PE5.4 dense coverage retains its own limits.
+Result budget metadata is a supplied budget readout, not an operation delta or
+certified lifetime counter. External callback internal work remains unobserved;
+the HU engine/extractor initiates no equity calculation.
+
+### PE5 exit preparation (not final acceptance)
+
+| Approved roadmap exit criterion | Scoped disposition |
+|---|---|
+| Approved CFR conventions implemented | Satisfied within approved scope by accepted PE5.1-PE5.4; signed Vanilla CFR, frozen simultaneous updates and own-reach average retained. |
+| Analytic and toy-game tests pass | Accepted earlier bounded evidence; ordinary regression must continue to pass. No new Kuhn experiment or quality criterion. |
+| HU integration correct within scope | Accepted supplied-payoff integration; result metadata does not certify genuine dense-payoff feasibility. |
+| Strategies normalized and legal | Complete accepted exact-combo BinaryStrategy profiles and action identities preserved, current/average timing explicit. |
+| No hidden-information leakage | Keys remain config/actor/own-hand/public-history only; result rows never use actual opponent deals as policy keys. |
+| Numerical limitations understood | Checked conversions and explicit unsupported/uncertain statuses implemented; global solver accuracy and conditional-input error bounds remain unverified. |
+| Independent review and owner acceptance | PE5.5 fresh implementation review, external independent ChatGPT review and explicit owner acceptance remain gates; no final PE5 acceptance implied. |
+
+PE6 remains responsible, after separate approval, for independent policy values,
+best response, exploitability/NashConv conventions and quality thresholds. None
+is implemented here. All results are research-only; genuine complete-payoff
+sourcing/feasibility remains unresolved (1624350 ordered compatible deals and
+1712304 boards per fixed-pair request). No production tables, cache, symmetry,
+approximation, parallel generation or production-promotion function is introduced.
+
+### PE5.5 final verification and review disposition
+
+All five implementation stages are complete within the approved research scope.
+Predeclared acceptance criteria have the following evidence:
+
+| Task criteria | Result / evidence |
+|---|---|
+| 1: accepted functionality preserved | All246 prior passing tests remain green; metadata/accessors only in accepted solver/information code. |
+| 2-4: exact strategies/current/average/undefined | Complete2652-key extraction, independent components, counts/D=T and explicit T0 undefined average. |
+| 5-6: values/profile identity | Complete Profile equality, mismatch/duplicate rejection and explicit target relationships; equal-policy associations tested. |
+| 7-10: Q/conditional/mass/reach/unreachable | Independent zero/negative/third-step fixtures; SB rho=k regardless current shove, BB rho=Z*k with explicit unreachable zero. |
+| 11-14: whole/research/source/history | Accepted zero-sum snapshot value; typed research-only identity; snapshot origin separate from declared label and unverified run history. |
+| 15-16: precision/numerical limits | Positive/negative minimum subnormal BB loss, checked conversion boundaries, no clipping/cutoff or certified ranking. |
+| 17-19: workload/read-only/bounds | Per-budget readout and unavailable lifetime counters; solver/budget preservation;31824terms,0newpairs/callbacks,3maxsteps. |
+| 20: no certification | No best response, exploitability, NashConv, production promotion or PE6 implementation. |
+
+Ordinary canonical selection with only `--test hu_cfr_results` appended completed
+successfully: **255 passed / 0 failed / 3 existing intentionally ignored,20targets**.
+This includes all246 prior tests, seven new public tests, two new private tests
+and the mandatory exhaustive five-card evaluator census (8.28seconds in this run).
+No ignored workload executed. The new public target took5.53seconds in the final
+ordinary run, including assertions; this is not a kernel/production latency claim.
+The existing Kuhn and bounded HU regressions retain their original execution limits.
+
+`cargo fmt --all -- --check`, `cargo clippy --all-targets --locked -- -D warnings`
+and `cargo check --all-targets --locked` all passed after final source changes.
+`git diff --check`, new-file trailing-whitespace checks, equality of README/AGENTS/
+CI canonical commands and accepted mathematical-body preservation after newline
+normalization passed. CI changes append one test target only; platforms/matrix/
+toolchain/shell/compiler checks/permissions remain unchanged. CI #67 certifies
+the accepted committed baseline, not these uncommitted changes; remote CI for
+PE5.5 has not run. No additional CI success is claimed.
+
+Fresh-context independent implementation review checked all40 requested criteria
+against actual source/tests/diff, independently derived fixture arithmetic and
+the PE5 exit mapping: **0 Critical,0 Important,0 Minor findings**. It independently
+ran the final seven public tests, the private origin fixture and exact private
+current=average fixture, all passing. Its cumulative focused executions used58344
+terms because it reran the public suite after assertions were strengthened;
+each individual ordinary selection remains31824terms. It ran no existing dense
+HU target or full ordinary suite. Full ordinary/lint/build and historical RED
+evidence are primary-agent evidence. Baseline GitHub/ancestry facts were not
+independently refetched by that reviewer. External independent ChatGPT review
+and explicit owner acceptance remain required; PE5 is not finally accepted.
+
+Final Git status: eight modified tracked files (CI, AGENTS, README, this ADR,
+ADR index, HU module export, solver metadata/private fixture, information-key
+readouts), plus new `src/hu_cfr/results.rs` and `tests/hu_cfr_results.rs`.
+Nothing is staged; branch and HEAD remain at the accepted preflight checkpoint.
+No genuine equity/matrix, CLI smoke calculation, subsequent phase, staging,
+commit, push, merge or deployment. Existing Git ignore-access/CRLF warnings
+required no configuration or environment change.
+
+**PE5.5 — READY FOR INDEPENDENT REVIEW AND PE5 EXIT ASSESSMENT.**
+PE6 remains unauthorized and unstarted.
 
 ## 1. Context, baseline and proposed decisions
 

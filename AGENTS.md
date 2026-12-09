@@ -67,7 +67,7 @@ Include newly implemented mathematical test targets in the ordinary workflow
 when introduced. Run the same applicable selection in CI and local verification:
 
 ```text
-cargo test --locked --lib --test cards --test combos --test evaluator --test evaluator_census --test evaluator_differential --test equity --test equity_differential --test range_equity --bin equity-calculator --test equity_cli --test game --test utility --test chance --test information --test fixed_policy --test cfr --test kuhn --test hu_cfr
+cargo test --locked --lib --test cards --test combos --test evaluator --test evaluator_census --test evaluator_differential --test equity --test equity_differential --test range_equity --bin equity-calculator --test equity_cli --test game --test utility --test chance --test information --test fixed_policy --test cfr --test kuhn --test hu_cfr --test hu_cfr_results
 cargo fmt --all -- --check
 cargo clippy --all-targets --locked -- -D warnings
 cargo check --all-targets --locked
@@ -102,8 +102,10 @@ ADR-0006 are explicitly owner-accepted after external review (0/0/0) and CI #64
 and CI #65 (48163254713), with accepted ordinary baseline 215/0/3. PE5.3 Kuhn
 is owner-accepted after external review (0/0/0), CI #66 (48175928634), the approved
 10,000-step trajectory and ordinary baseline 229/0/3. PE5.4 bounded HU integration
-is authorized and implemented, pending external review and owner acceptance.
-PE5.5 remains unauthorized;
+is owner-accepted after external review (0/0/0), CI #67 (48290679507), ordinary
+baseline 246/0/3 and bounded synthetic verification. PE5.5 research results are
+authorized and implemented, pending external review and owner acceptance.
+PE6 remains unauthorized;
 PE6–PE9 remain future
 phases under their approval and feasibility gates. Preserve this sequencing.
 
@@ -200,8 +202,24 @@ Routine complete general tests use three traversals plus bounded selected/failur
 prefixes; analytic 100-step trajectories visit no pairs or callbacks. Do not exceed
 these through reference labels. Callback capacity is not a runtime guarantee or
 proof of supplied payoff provenance. No matrix, cache, abstraction, parallelism,
-production strategy output or genuine solve is implemented. PE5.5 and new genuine
-equity calculations remain unauthorized.
+production strategy output or genuine solve is implemented. PE5.5 adds immutable
+`hu_cfr::results` extraction only. Preserve complete current/average/last-used
+profiles, typed research/model/solver identity and explicit undefined averages.
+Last-used metadata changes only after successful publication. Existing snapshots
+must match the complete claimed profile; target timing does not attest snapshot
+evaluation time or historical payoff consistency. Expose Q/V, C/Z and rho only
+when evaluated, and distinguish conditional available/unreachable/unavailable/
+unsupported states. Divide by rho, never SB's future call mass. Keep chips;
+detect nonzero-to-zero BB conversion loss and reject unsupported conditional
+division/bounds without clipping. Conditional differences remain unresolved when
+input accuracy is uncertified. Caller labels and snapshot origins cannot certify
+run history; optional counters are explicitly per supplied budget, with complete-
+run counters unavailable and callback internals unobserved. Extraction cannot
+advance/evaluate/call providers. New PE5.5 tests use at most ten steps per
+trajectory and 79560 analytic terms per ordinary suite, with no new dense visits,
+callbacks or genuine equity. Preserve private typed association/origin fixtures
+as metadata tests, not genuine showdown or real HU trajectory evidence.
+PE6 and new genuine equity calculations remain unauthorized.
 API/integration,
 measurements and genuine calculations
 outside the explicit CLI policy still require separate authorization.
@@ -233,7 +251,7 @@ claimed. Cooperative controls and narrow execution exceptions are not universal
 hard-time/memory/output guarantees. See the [final assessment](docs/reviews/pe3-final-acceptance.md)
 and [operational decisions](docs/reviews/pe3-operational-acceptance-decisions.md).
 Historical counts remain historical; the dated owner record closes requirement
-58 without rewriting them. PE5.5 and subsequent tasks remain unauthorized.
+58 without rewriting them. PE6 and subsequent tasks remain unauthorized.
 
 T01, native artifact/namespace infrastructure, Microsoft investigations and retired
 wrapper-specific gates are superseded, not passed. Keep the 12 removed files

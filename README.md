@@ -55,7 +55,9 @@ PE4 are owner-accepted and merged in PR #7. PE5.1 and ADR-0006 are owner-accepte
 after independent review and CI #64. PE5.2 is owner-accepted after external review
 (0/0/0) and CI #65 (48163254713). PE5.3 Kuhn is owner-accepted after external
 review (0/0/0) and CI #66 (48175928634). PE5.4 bounded supplied-payoff HU integration
-is implemented, pending external review and owner acceptance. PE5.5 is unauthorized.
+is owner-accepted after external review (0/0/0), CI #67 (48290679507) and ordinary
+baseline 246/0/3. PE5.5 research results are implemented, pending external review
+and owner acceptance. PE6 remains unauthorized.
 PE6–PE9 are future
 phases under their applicable approval and feasibility gates. An optional early
 interface after PE3 acceptance needs separate approval and must not displace
@@ -72,7 +74,7 @@ platform configuration. Ubuntu is only a potential future deployment target.
 Run from the repository root:
 
 ```text
-cargo test --locked --lib --test cards --test combos --test evaluator --test evaluator_census --test evaluator_differential --test equity --test equity_differential --test range_equity --bin equity-calculator --test equity_cli --test game --test utility --test chance --test information --test fixed_policy --test cfr --test kuhn --test hu_cfr
+cargo test --locked --lib --test cards --test combos --test evaluator --test evaluator_census --test evaluator_differential --test equity --test equity_differential --test range_equity --bin equity-calculator --test equity_cli --test game --test utility --test chance --test information --test fixed_policy --test cfr --test kuhn --test hu_cfr --test hu_cfr_results
 cargo fmt --all -- --check
 cargo clippy --all-targets --locked -- -D warnings
 cargo check --all-targets --locked
@@ -306,8 +308,25 @@ were [.99,.01] and [.005,.995]; their synthetic SB game value was approximately
 -51.485 chips, not a real-poker equilibrium or strategy-quality result. A successful
 general supplied-payoff iteration and nonconstant/blocker comparisons are verified
 separately. See the ADR-0006 PE5.4 record for budgets, derivations and limitations.
-PE5.4 awaits external independent review and owner acceptance;
-**PE5.5 remains unauthorized**. No new equity calculation is authorized. D01's representative
+PE5.4 is owner-accepted. `hu_cfr::results::ResearchResult::extract` now provides
+read-only research results with all 2652 exact-hand policies, current/undefined-or-
+defined average and last-used profiles, rounded R/A/D diagnostics and explicit
+restricted model/Vanilla CFR identity. Optional existing snapshots must match the
+complete claimed profile, including configuration and both probability components.
+Last-used iteration, post-update current and accumulated average retain distinct
+timing; extraction performs no evaluation, provider call or solver update.
+Conditional EV is Q/rho (SB rho=1/1326, BB rho=Z/1326), with separate C/Z action
+mass, unreachable, unavailable and unsupported-conversion states. Primary-minus-
+fold differences are numerical research quantities with unresolved input-error
+uncertainty, never recommendations. Chip-to-BB conversion preserves original chips
+and explicitly reports nonzero-to-zero precision loss using the actual blind.
+Snapshot input origin, caller-declared source labels and unverified complete-run
+history are separate. Optional workload counters describe the supplied budget,
+not certified lifetime totals or unobserved external callback activity. Synthetic
+fixtures and restricted chip-EV results do not establish genuine poker strategy
+quality or dense-payoff feasibility. See ADR-0006's PE5.5 evidence/exit mapping.
+PE5.5 awaits external independent review and owner acceptance;
+**PE6 remains unauthorized**. No new equity calculation is authorized. D01's representative
 20-second criterion and request-specific timing mapping, D02 targeted component
 measurements and D03 uncached operation are accepted within their bounded scope.
 D04 is supported under the owner-approved repository evidence policy and tracked
@@ -316,4 +335,4 @@ Cooperative controls do not guarantee forced termination or memory/output caps;
 documented execution exceptions remain workload-specific. Discontinued T01 and
 Windows-specific supplemental gates are superseded, not passed; their retained
 legacy launch paths remain disabled. Calculations outside the CLI policy, API
-work, implementation after PE5.4, staging, commits, pushes, merge and deployment require separate authorization.
+work, implementation after PE5.5, staging, commits, pushes, merge and deployment require separate authorization.

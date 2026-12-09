@@ -9,6 +9,7 @@ use std::{convert::Infallible, fmt, sync::Arc};
 mod arithmetic;
 mod evaluation;
 mod reference;
+pub mod results;
 mod solver;
 pub use evaluation::{HandValues, InputOrigin, Snapshot, evaluate_general, evaluate_selected};
 pub use reference::{ReferenceModel, evaluate_reference};
