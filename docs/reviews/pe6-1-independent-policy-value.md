@@ -398,3 +398,15 @@ implementations are unchanged. Existing Git ignore-access/CRLF warnings required
 no configuration change. No stage, commit, push, merge or deploy.
 
 **PE6.1 — READY FOR INDEPENDENT REVIEW.**
+
+## Owner acceptance — 2026-12-10
+
+The product owner's PE6.2 request explicitly accepts PE6.1 at
+`9d8be55148d3c38da1cf484ab6818b6ce159da49`, after external ChatGPT
+review with 0 Critical / 0 Important / 0 Minor findings and successful CI #70
+(run `48401123278`) on both existing platforms. Accepted ordinary evidence is
+264 passed / 0 failed / 3 ignored. Read-only baseline checks for PE6.2 confirmed
+this HEAD, accepted PE3–PE5 ancestry and successful CI jobs. PR #9 remains open;
+continue on `feature/pe6-independent-verification`. Historical implementation
+evidence above is preserved. PE6.2 alone is now authorized, subject to its design
+approval and bounded verification gates; PE6.3 remains unauthorized.

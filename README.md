@@ -59,8 +59,10 @@ is owner-accepted after external review (0/0/0), CI #67 (48290679507) and ordina
 baseline 246/0/3. PE5.5 and final scoped PE5 are owner-accepted after external
 review (0/0/0), CI #68 (48299861873) and ordinary baseline 255/0/3. PR #8 merged
 at `9396f6c24b6d585e67ab9621df281e592a85d0a5`. PE6.1 independent policy-value
-verification is implemented, pending external review and owner acceptance.
-PE6.2–PE9 are future
+verification is owner-accepted after external review (0/0/0), successful CI #70
+(48401123278) and ordinary baseline264/0/3. PE6.2 independent legal-information
+best response is implemented, pending independent review and owner acceptance.
+PE6.3–PE9 are future
 phases under their applicable approval and feasibility gates. An optional early
 interface after PE3 acceptance needs separate approval and must not displace
 PE4–PE6 without a product decision.
@@ -76,7 +78,7 @@ platform configuration. Ubuntu is only a potential future deployment target.
 Run from the repository root:
 
 ```text
-cargo test --locked --lib --test cards --test combos --test evaluator --test evaluator_census --test evaluator_differential --test equity --test equity_differential --test range_equity --bin equity-calculator --test equity_cli --test game --test utility --test chance --test information --test fixed_policy --test cfr --test kuhn --test hu_cfr --test hu_cfr_results --test policy_value
+cargo test --locked --lib --test cards --test combos --test evaluator --test evaluator_census --test evaluator_differential --test equity --test equity_differential --test range_equity --bin equity-calculator --test equity_cli --test game --test utility --test chance --test information --test fixed_policy --test cfr --test kuhn --test hu_cfr --test hu_cfr_results --test policy_value --test best_response
 cargo fmt --all -- --check
 cargo clippy --all-targets --locked -- -D warnings
 cargo check --all-targets --locked
@@ -340,8 +342,19 @@ provenance remains unverified. Results expose research-only branch masses, chip/
 checked-BB values and independent-minus-CFR discrepancies, not strategy quality.
 See [PE6.1 evidence](docs/reviews/pe6-1-independent-policy-value.md) for workload
 limits, independent expectations and genuine-payoff feasibility limitations.
-PE6.1 awaits external independent review and owner acceptance;
-**PE6.2 remains unauthorized**. No new equity calculation is authorized. D01's representative
+PE6.1 is owner-accepted. `verification::best_response` adds complete SB/BB
+unilateral research candidates, aggregating hidden opponent hands before choosing
+one action per legitimate exact-hand key. General conditional rows reuse PE4;
+explicit synthetic models use separate conditional-count algebra. BB whole-game
+value includes SB-fold terminals. Computed ties choose Fold; unreachable BB rows
+use labeled Fold fallback with no conditional EV. Numerical uncertainty remains
+separate from computed action ordering. PE6.1 terminal expectations independently
+check complete response profiles; individual signed gains require matching original
+profiles and actual model identity. Arbitrary callback consistency stays unverified.
+See [PE6.2 design and evidence](docs/reviews/pe6-2-best-response.md) for APIs,
+bounded workloads and the unexecuted complete nonzero general-path limitation.
+PE6.2 awaits independent review and owner acceptance; **PE6.3 is unauthorized**.
+No new equity calculation is authorized. D01's representative
 20-second criterion and request-specific timing mapping, D02 targeted component
 measurements and D03 uncached operation are accepted within their bounded scope.
 D04 is supported under the owner-approved repository evidence policy and tracked
@@ -350,4 +363,4 @@ Cooperative controls do not guarantee forced termination or memory/output caps;
 documented execution exceptions remain workload-specific. Discontinued T01 and
 Windows-specific supplemental gates are superseded, not passed; their retained
 legacy launch paths remain disabled. Calculations outside the CLI policy, API
-work, implementation after PE6.1, staging, commits, pushes, merge and deployment require separate authorization.
+work, implementation after PE6.2, staging, commits, pushes, merge and deployment require separate authorization.
