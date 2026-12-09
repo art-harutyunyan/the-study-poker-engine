@@ -11,6 +11,7 @@ pub mod information;
 pub mod kuhn;
 pub mod ranges;
 pub mod utility;
+pub mod verification;
 
 #[cfg(test)]
 mod tests {

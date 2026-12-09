@@ -310,8 +310,15 @@ impl BbValues {
 pub struct WholeGameEvaluation {
     sb: ChipExpectation,
     usage: PayoffUsage,
+    branches: Option<[f64; 3]>,
 }
 impl WholeGameEvaluation {
+    /// [SB fold, BB fold after shove, called]; net utilities remain separate.
+    /// None if extra metadata loses representability; legacy value/error behavior
+    /// is retained rather than introducing a new diagnostic failure.
+    pub fn branch_masses(&self) -> Option<[f64; 3]> {
+        self.branches
+    }
     pub fn sb(&self) -> ChipExpectation {
         self.sb
     }
@@ -328,6 +335,9 @@ impl WholeGameEvaluation {
 
 #[derive(Debug, PartialEq)]
 pub enum EvaluationError<E> {
+    TraversalLimitExceeded {
+        limit: u64,
+    },
     Input(PayoffError),
     Chance(ChanceError),
     WrongDecision {
@@ -347,6 +357,9 @@ pub enum EvaluationError<E> {
 impl<E: fmt::Display> fmt::Display for EvaluationError<E> {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
+            Self::TraversalLimitExceeded { limit } => {
+                write!(f, "compatible-pair traversal capacity {limit} exhausted")
+            }
             Self::Input(e) => write!(f, "{e}"),
             Self::Chance(e) => write!(f, "{e}"),
             Self::WrongDecision { expected, actual } => {
@@ -619,6 +632,51 @@ pub fn evaluate_whole_game<E, F>(
 where
     F: FnMut(PrivateDeal) -> Result<Option<MatchupPayoff>, E>,
 {
+    evaluate_whole_game_inner(config, sb_policy, bb_policy, source, None)
+}
+/// Opt-in cumulative counting; no change to the uncounted entry point's formula.
+#[derive(Debug)]
+pub struct TraversalBudget {
+    limit: u64,
+    used: u64,
+}
+impl TraversalBudget {
+    pub fn new(limit: u64) -> Self {
+        Self { limit, used: 0 }
+    }
+    pub fn used(&self) -> u64 {
+        self.used
+    }
+    fn visit<E>(&mut self) -> Result<(), EvaluationError<E>> {
+        if self.used == self.limit {
+            return Err(EvaluationError::TraversalLimitExceeded { limit: self.limit });
+        }
+        self.used += 1;
+        Ok(())
+    }
+}
+pub fn evaluate_whole_game_counted<E, F>(
+    config: &GameConfig,
+    sb_policy: &ActionPolicy,
+    bb_policy: &ActionPolicy,
+    source: &mut BoundedPayoffs<F>,
+    budget: &mut TraversalBudget,
+) -> Result<WholeGameEvaluation, EvaluationError<E>>
+where
+    F: FnMut(PrivateDeal) -> Result<Option<MatchupPayoff>, E>,
+{
+    evaluate_whole_game_inner(config, sb_policy, bb_policy, source, Some(budget))
+}
+fn evaluate_whole_game_inner<E, F>(
+    config: &GameConfig,
+    sb_policy: &ActionPolicy,
+    bb_policy: &ActionPolicy,
+    source: &mut BoundedPayoffs<F>,
+    mut budget: Option<&mut TraversalBudget>,
+) -> Result<WholeGameEvaluation, EvaluationError<E>>
+where
+    F: FnMut(PrivateDeal) -> Result<Option<MatchupPayoff>, E>,
+{
     sb_policy
         .require_role(PolicyRole::SmallBlindShove)
         .map_err(EvaluationError::Chance)?;
@@ -639,11 +697,15 @@ where
     )?);
     let callers: Vec<_> = bb_policy.entries().filter(|&(_, c)| c > 0.0).collect();
     let mut bb_fold_weights = Sum::default();
+    let mut called_weights = Sum::default();
     for (h, q) in sb_policy.entries().filter(|&(_, q)| q > 0.0) {
         let mut call_weights = Sum::default();
         for &(v, c) in &callers {
             if !h.compatible(v) {
                 continue;
+            }
+            if let Some(work) = budget.as_deref_mut() {
+                work.visit()?;
             }
             call_weights.add(c);
             let joint = divide(product(q, c)?, ORDERED_DEALS as f64)?;
@@ -657,6 +719,7 @@ where
         }
         // Per-h three terminal masses normalize independently of the payoff.
         let qc = product(q, c)?;
+        called_weights.add(qc);
         let qfold = product(q, 1.0 - c)?;
         let mut branches = Sum::default();
         branches.add(1.0 - q);
@@ -674,8 +737,16 @@ where
         bb_fold_mass,
         config.posted_blind(Position::BigBlind) as f64,
     )?);
+    let called_weight = called_weights.total();
+    let called_mass = called_weight / EXACT_COMBINATIONS as f64;
+    let branches = if called_weight != 0.0 && called_mass == 0.0 {
+        None
+    } else {
+        Some([sb_fold_mass, bb_fold_mass, called_mass])
+    };
     Ok(WholeGameEvaluation {
         sb: value(*config, total.total(), 1.0)?,
         usage: source.usage().since(before),
+        branches,
     })
 }

@@ -13,7 +13,37 @@ pub struct ReferenceModel {
     config: GameConfig,
     kind: Kind,
 }
+/// Exact validated synthetic semantics, not a caller provenance label.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub enum ReferenceDescription {
+    Constant(f64),
+    CardPartition { anchor: Card, values: [[f64; 2]; 2] },
+}
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct ReferenceIdentity {
+    config: GameConfig,
+    description: ReferenceDescription,
+}
+impl ReferenceIdentity {
+    pub fn config(self) -> GameConfig {
+        self.config
+    }
+    pub fn description(self) -> ReferenceDescription {
+        self.description
+    }
+}
 impl ReferenceModel {
+    pub fn identity(&self) -> ReferenceIdentity {
+        ReferenceIdentity {
+            config: self.config,
+            description: match self.kind {
+                Kind::Constant(value) => ReferenceDescription::Constant(value),
+                Kind::Card(anchor, values) => {
+                    ReferenceDescription::CardPartition { anchor, values }
+                }
+            },
+        }
+    }
     pub fn constant(config: GameConfig, u: f64) -> Result<Self, HuError> {
         validate(config, [u])?;
         Ok(Self {
@@ -163,5 +193,6 @@ pub fn evaluate_reference(
         cf_reach,
         whole: whole.total().map_err(numeric)?,
         origin: InputOrigin::Reference,
+        reference_identity: Some(model.identity()),
     })
 }

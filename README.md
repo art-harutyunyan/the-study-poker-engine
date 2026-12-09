@@ -56,9 +56,11 @@ after independent review and CI #64. PE5.2 is owner-accepted after external revi
 (0/0/0) and CI #65 (48163254713). PE5.3 Kuhn is owner-accepted after external
 review (0/0/0) and CI #66 (48175928634). PE5.4 bounded supplied-payoff HU integration
 is owner-accepted after external review (0/0/0), CI #67 (48290679507) and ordinary
-baseline 246/0/3. PE5.5 research results are implemented, pending external review
-and owner acceptance. PE6 remains unauthorized.
-PE6–PE9 are future
+baseline 246/0/3. PE5.5 and final scoped PE5 are owner-accepted after external
+review (0/0/0), CI #68 (48299861873) and ordinary baseline 255/0/3. PR #8 merged
+at `9396f6c24b6d585e67ab9621df281e592a85d0a5`. PE6.1 independent policy-value
+verification is implemented, pending external review and owner acceptance.
+PE6.2–PE9 are future
 phases under their applicable approval and feasibility gates. An optional early
 interface after PE3 acceptance needs separate approval and must not displace
 PE4–PE6 without a product decision.
@@ -74,7 +76,7 @@ platform configuration. Ubuntu is only a potential future deployment target.
 Run from the repository root:
 
 ```text
-cargo test --locked --lib --test cards --test combos --test evaluator --test evaluator_census --test evaluator_differential --test equity --test equity_differential --test range_equity --bin equity-calculator --test equity_cli --test game --test utility --test chance --test information --test fixed_policy --test cfr --test kuhn --test hu_cfr --test hu_cfr_results
+cargo test --locked --lib --test cards --test combos --test evaluator --test evaluator_census --test evaluator_differential --test equity --test equity_differential --test range_equity --bin equity-calculator --test equity_cli --test game --test utility --test chance --test information --test fixed_policy --test cfr --test kuhn --test hu_cfr --test hu_cfr_results --test policy_value
 cargo fmt --all -- --check
 cargo clippy --all-targets --locked -- -D warnings
 cargo check --all-targets --locked
@@ -325,8 +327,21 @@ history are separate. Optional workload counters describe the supplied budget,
 not certified lifetime totals or unobserved external callback activity. Synthetic
 fixtures and restricted chip-EV results do not establish genuine poker strategy
 quality or dense-payoff feasibility. See ADR-0006's PE5.5 evidence/exit mapping.
-PE5.5 awaits external independent review and owner acceptance;
-**PE6 remains unauthorized**. No new equity calculation is authorized. D01's representative
+PE5.5 and final scoped PE5 are owner-accepted. `verification::policy_value` now
+evaluates frozen research policies independently: its supplied-input path reuses
+PE4 direct terminal expectation, while explicit synthetic group-uniform models use
+separate terminal-branch algebra. Neither path uses CFR Q or regret calculations
+as its value oracle. Faithful PE4 policy conversion is required; tiny components
+are never silently discarded. Opt-in PE4 traversal counters retain consumed work
+on errors, and new branch metadata may be unavailable rather than changing legacy
+subnormal result behavior. Only actual immutable synthetic model bindings and
+complete matching profiles establish same-model comparison; arbitrary callback
+provenance remains unverified. Results expose research-only branch masses, chip/
+checked-BB values and independent-minus-CFR discrepancies, not strategy quality.
+See [PE6.1 evidence](docs/reviews/pe6-1-independent-policy-value.md) for workload
+limits, independent expectations and genuine-payoff feasibility limitations.
+PE6.1 awaits external independent review and owner acceptance;
+**PE6.2 remains unauthorized**. No new equity calculation is authorized. D01's representative
 20-second criterion and request-specific timing mapping, D02 targeted component
 measurements and D03 uncached operation are accepted within their bounded scope.
 D04 is supported under the owner-approved repository evidence policy and tracked
@@ -335,4 +350,4 @@ Cooperative controls do not guarantee forced termination or memory/output caps;
 documented execution exceptions remain workload-specific. Discontinued T01 and
 Windows-specific supplemental gates are superseded, not passed; their retained
 legacy launch paths remain disabled. Calculations outside the CLI policy, API
-work, implementation after PE5.5, staging, commits, pushes, merge and deployment require separate authorization.
+work, implementation after PE6.1, staging, commits, pushes, merge and deployment require separate authorization.

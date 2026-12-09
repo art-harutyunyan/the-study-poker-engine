@@ -12,7 +12,7 @@ mod reference;
 pub mod results;
 mod solver;
 pub use evaluation::{HandValues, InputOrigin, Snapshot, evaluate_general, evaluate_selected};
-pub use reference::{ReferenceModel, evaluate_reference};
+pub use reference::{ReferenceDescription, ReferenceIdentity, ReferenceModel, evaluate_reference};
 pub use solver::HuSolver;
 
 pub const HANDS: usize = 1326;

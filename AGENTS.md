@@ -67,7 +67,7 @@ Include newly implemented mathematical test targets in the ordinary workflow
 when introduced. Run the same applicable selection in CI and local verification:
 
 ```text
-cargo test --locked --lib --test cards --test combos --test evaluator --test evaluator_census --test evaluator_differential --test equity --test equity_differential --test range_equity --bin equity-calculator --test equity_cli --test game --test utility --test chance --test information --test fixed_policy --test cfr --test kuhn --test hu_cfr --test hu_cfr_results
+cargo test --locked --lib --test cards --test combos --test evaluator --test evaluator_census --test evaluator_differential --test equity --test equity_differential --test range_equity --bin equity-calculator --test equity_cli --test game --test utility --test chance --test information --test fixed_policy --test cfr --test kuhn --test hu_cfr --test hu_cfr_results --test policy_value
 cargo fmt --all -- --check
 cargo clippy --all-targets --locked -- -D warnings
 cargo check --all-targets --locked
@@ -103,10 +103,12 @@ and CI #65 (48163254713), with accepted ordinary baseline 215/0/3. PE5.3 Kuhn
 is owner-accepted after external review (0/0/0), CI #66 (48175928634), the approved
 10,000-step trajectory and ordinary baseline 229/0/3. PE5.4 bounded HU integration
 is owner-accepted after external review (0/0/0), CI #67 (48290679507), ordinary
-baseline 246/0/3 and bounded synthetic verification. PE5.5 research results are
-authorized and implemented, pending external review and owner acceptance.
-PE6 remains unauthorized;
-PE6–PE9 remain future
+baseline 246/0/3 and bounded synthetic verification. PE5.5 and final scoped PE5
+are owner-accepted after external review (0/0/0), CI #68 (48299861873) and ordinary
+baseline 255/0/3. PR #8 merged at `9396f6c24b6d585e67ab9621df281e592a85d0a5`.
+PE6.1 independent policy-value verification is authorized and implemented, pending
+external review and owner acceptance. PE6.2 remains unauthorized;
+PE6.2–PE9 remain future
 phases under their approval and feasibility gates. Preserve this sequencing.
 
 PE4.2–PE4.6 and scoped PE4 are accepted under [accepted ADR-0005](docs/decisions/ADR-0005-heads-up-push-fold-game.md).
@@ -219,7 +221,24 @@ advance/evaluate/call providers. New PE5.5 tests use at most ten steps per
 trajectory and 79560 analytic terms per ordinary suite, with no new dense visits,
 callbacks or genuine equity. Preserve private typed association/origin fixtures
 as metadata tests, not genuine showdown or real HU trajectory evidence.
-PE6 and new genuine equity calculations remain unauthorized.
+PE6.1 adds `verification::policy_value`: frozen profile association, PE4 direct
+terminal expectation reuse and independently derived explicit synthetic branch
+algebra. Do not use CFR Q aggregation or regret mathematics as the independent
+oracle. Faithful role-policy conversion must reject nonrepresentable components.
+PE4's opt-in counted path retains actual compatible visits before products and
+callbacks; keep the legacy uncounted value/error behavior. Extra branch metadata
+is optional when subnormal conversion loses representability, never fabricated
+zero. Independent comparison requires full profile/config equality; verified
+synthetic comparison additionally requires actual immutable model identities.
+Caller labels/origins alone do not prove same-model consistency. General callback
+results stay unverified; preserve complete-showdown provenance limitations.
+Keep research-only status, checked BB conversion, explicit unsupported states
+and fixture-specific uncertainty. Verification cannot update the solver. New
+PE6.1 ordinary coverage stays within 1624350 compatible visits,1630000 callbacks,
+50000 total analytic terms (design ceiling38026),one three-step trajectory and
+zero genuine equity. Record per-budget/per-operation scopes and manually account
+for approved uninstrumented fixture work. Existing PE5 tests retain separate caps.
+PE6.2 and new genuine equity calculations remain unauthorized.
 API/integration,
 measurements and genuine calculations
 outside the explicit CLI policy still require separate authorization.
@@ -251,7 +270,7 @@ claimed. Cooperative controls and narrow execution exceptions are not universal
 hard-time/memory/output guarantees. See the [final assessment](docs/reviews/pe3-final-acceptance.md)
 and [operational decisions](docs/reviews/pe3-operational-acceptance-decisions.md).
 Historical counts remain historical; the dated owner record closes requirement
-58 without rewriting them. PE6 and subsequent tasks remain unauthorized.
+58 without rewriting them. PE6.2 and subsequent tasks remain unauthorized.
 
 T01, native artifact/namespace infrastructure, Microsoft investigations and retired
 wrapper-specific gates are superseded, not passed. Keep the 12 removed files
