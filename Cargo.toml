@@ -6,3 +6,6 @@ publish = false
 
 [lib]
 name = "study_poker_engine"
+
+[dependencies]
+sha2 = { version = "=0.10.9", default-features = false, features = ["force-soft"] }

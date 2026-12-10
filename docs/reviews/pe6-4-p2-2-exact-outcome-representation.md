@@ -1,5 +1,14 @@
 # PE6.4-P2.2 — Exact outcome representation design
 
+## Subsequent owner acceptance — 2026-12-10
+
+The P2.3 request explicitly accepts this task at
+`b9c47e1daf8df4c93b17381ee4d83ac3338a91c6` following external review and
+successful CI #75 (`48546095113`) on both existing platforms, baseline298/0/3.
+The owner separately approved [P2.3's focused design and implementation](pe6-4-p2-3-source-integrity.md).
+Earlier pending-acceptance and P2.3-unauthorized statements below are historical.
+Supplied arithmetic remains unattested; P2.4/genuine generation are not authorized.
+
 Date: 2026-12-10. **OWNER-APPROVED DESIGN — implementation authorized.**
 The owner explicitly replied “Approve design and implement P2.2.” Preparation
 statements below describe the earlier design stage; executed evidence follows.

@@ -67,7 +67,7 @@ Include newly implemented mathematical test targets in the ordinary workflow
 when introduced. Run the same applicable selection in CI and local verification:
 
 ```text
-cargo test --locked --lib --test cards --test combos --test evaluator --test evaluator_census --test evaluator_differential --test equity --test equity_differential --test range_equity --bin equity-calculator --test equity_cli --test game --test utility --test chance --test information --test fixed_policy --test cfr --test kuhn --test hu_cfr --test hu_cfr_results --test policy_value --test best_response --test quality --test matchup_symmetry --test matchup_outcomes
+cargo test --locked --lib --test cards --test combos --test evaluator --test evaluator_census --test evaluator_differential --test equity --test equity_differential --test range_equity --bin equity-calculator --test equity_cli --test game --test utility --test chance --test information --test fixed_policy --test cfr --test kuhn --test hu_cfr --test hu_cfr_results --test policy_value --test best_response --test quality --test matchup_symmetry --test matchup_outcomes --test matchup_source
 cargo fmt --all -- --check
 cargo clippy --all-targets --locked -- -D warnings
 cargo check --all-targets --locked
@@ -83,6 +83,23 @@ if the existing environment blocks a check, report it without investigating
 alternatives or installing software.
 
 ## Current phase and acceptance gate
+
+### Current owner authorization — 2026-12-10
+
+P2.2 is explicitly owner-accepted at `b9c47e1daf8df4c93b17381ee4d83ac3338a91c6`
+after external review and successful CI #75 (`48546095113`), baseline298/0/3.
+The owner approved [P2.3's focused design](docs/reviews/pe6-4-p2-3-source-integrity.md)
+and implementation. This chronological record supersedes earlier P2.2-pending and
+P2.3-unauthorized statements below only within that scope. P2.3 supplies immutable
+complete-source integrity, not genuine generation attestation, providers or solver
+integration. Preserve strict versioned decoding, exact sealed47008 coverage,
+P2.2 constructors, SHA256 identity/claim distinction and private owned records.
+One cumulative new catalog construction plus47008 associations is authorized:
+4512768 transformations, plus4096 small-fixture allowance; at most96 validations,
+320 SHA operations,128MiB input/hash bytes,64MiB output/scoped data and120s
+cooperative duration. Count focused/final/failed work; do not repeat the full
+fixture or expand budgets without explicit approval. P2.4 and genuine work remain
+unauthorized. See the focused record for exact limits, allocations and evidence.
 
 PE0–PE2 are implemented. Arthur Harutyunyan finally accepted scoped PE3; PR #5
 was merged at `3ada06252ce32dd4be0e7f9766e2e20d3fecd8a4`. Its accepted mathematical

@@ -1,5 +1,16 @@
 # The Study Poker Engine
 
+## Current checkpoint — 2026-12-10
+
+P2.2 is explicitly owner-accepted at `b9c47e1daf8df4c93b17381ee4d83ac3338a91c6`
+after external review and successful CI #75 (`48546095113`), baseline298/0/3.
+The owner approved the [P2.3 design and implementation](docs/reviews/pe6-4-p2-3-source-integrity.md).
+This chronological update supersedes earlier pending-P2.2/P2.3-unauthorized status
+text below. P2.3 validates immutable complete dataset integrity, not genuine
+generation provenance. P2.4, genuine generation and solver/provider integration
+remain separately gated. Local implementation verification is recorded in the
+focused review; no new remote CI is claimed before owner commit/push.
+
 The Rust analytical backend of **The Study**, a poker analysis, coaching and
 player-development platform focused primarily on NLHE multi-table tournaments.
 
@@ -86,7 +97,7 @@ platform configuration. Ubuntu is only a potential future deployment target.
 Run from the repository root:
 
 ```text
-cargo test --locked --lib --test cards --test combos --test evaluator --test evaluator_census --test evaluator_differential --test equity --test equity_differential --test range_equity --bin equity-calculator --test equity_cli --test game --test utility --test chance --test information --test fixed_policy --test cfr --test kuhn --test hu_cfr --test hu_cfr_results --test policy_value --test best_response --test quality --test matchup_symmetry --test matchup_outcomes
+cargo test --locked --lib --test cards --test combos --test evaluator --test evaluator_census --test evaluator_differential --test equity --test equity_differential --test range_equity --bin equity-calculator --test equity_cli --test game --test utility --test chance --test information --test fixed_policy --test cfr --test kuhn --test hu_cfr --test hu_cfr_results --test policy_value --test best_response --test quality --test matchup_symmetry --test matchup_outcomes --test matchup_source
 cargo fmt --all -- --check
 cargo clippy --all-targets --locked -- -D warnings
 cargo check --all-targets --locked

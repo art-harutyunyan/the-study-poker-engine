@@ -1,5 +1,12 @@
 # Architecture Decision Records (ADR) — Index
 
+**Current chronological update — 2026-12-10:** P2.2 is owner-accepted at
+`b9c47e1daf8df4c93b17381ee4d83ac3338a91c6` after external review and CI #75
+(`48546095113`), baseline298/0/3. P2.3 design and implementation are explicitly
+approved; see [the focused record](../reviews/pe6-4-p2-3-source-integrity.md).
+This supersedes older pending/unauthorized statuses below within P2.3 only.
+Integrity is not genuine-generation provenance; P2.4/later work remains gated.
+
 **Status:** ADR-0001, ADR-0002 and ADR-0003 Accepted; ADR-0004 Accepted only for exact equity semantics and exact-first architecture. Its original API/resource proposals retain their historical approval boundary; subsequent PE3/CLI acceptance is recorded separately. ADR-0005 is Accepted by explicit PE4.2 owner approval, 2026-12-08. ADR-0006 is ACCEPTED by explicit owner approval, 2026-12-09, following independent review and CI #64. PE5.2 is owner-accepted after external review and CI #65; PE5.3 is owner-accepted after external review and CI #66. PE5.4 is owner-accepted after external review and CI #67; PE5.5 and final scoped PE5 accepted after external review and CI #68; PE6.1 and PE6.2 are owner-accepted after external review and CI #70/#71. PE6.3 is owner-accepted after external review (0/0/0), CI #72 (48521847068) and ordinary baseline280/0/3. ADR-0007 criteria are owner-approved. P1 is owner-accepted after external review0/0/0 and CI #73 (48527017720). ADR-0008 architecture is accepted within scope; P2.1 is owner-accepted after external review0/0/0 and CI #74 (48534593676), baseline290/0/3. Only P2.2 exact outcome representation is newly authorized, with focused design approval recorded. P2.3 and genuine execution remain unauthorized. Other remaining entries are a proposed decision inventory. This index is not a substitute for individual approved ADRs.
 
 The team should record each consequential architectural, numerical or licensing decision using one short Markdown ADR. Approval belongs to the product owner after review, not to Codex or a passing test suite.

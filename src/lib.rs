@@ -10,6 +10,7 @@ pub mod hu_cfr;
 pub mod information;
 pub mod kuhn;
 pub mod matchup_outcomes;
+pub mod matchup_source;
 pub mod matchup_symmetry;
 pub mod ranges;
 pub mod utility;

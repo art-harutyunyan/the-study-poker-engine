@@ -41,6 +41,17 @@ Supplied count consistency is not genuine-source attestation. P2.3, manifests,
 storage/serialization, genuine certification/generation, providers/caches and
 solver integration remain unauthorized. No candidate execution is granted.
 
+## P2.2 acceptance and approved P2.3 implementation — 2026-12-10
+
+The P2.3 request explicitly accepts P2.2 at
+`b9c47e1daf8df4c93b17381ee4d83ac3338a91c6` following external review and
+successful CI #75 (`48546095113`), ordinary baseline298/0/3. The owner then
+explicitly approved [P2.3's source-integrity design](../reviews/pe6-4-p2-3-source-integrity.md)
+and implementation. These chronological approvals supersede earlier pending/
+unauthorized status text only within P2.3. Arithmetic and complete dataset
+integrity do not establish genuine generation provenance. No genuine source,
+pilot, provider, solver integration, P2.4 or later experiment is authorized.
+
 ## Context
 
 Accepted HU CFR and independent verification use supplied payoffs; no complete
