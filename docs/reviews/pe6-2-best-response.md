@@ -630,3 +630,16 @@ are not implemented. External independent ChatGPT review and explicit project-
 owner acceptance remain the next gates.
 
 **PE6.2 — READY FOR INDEPENDENT REVIEW**
+
+## Owner acceptance — 2026-12-10
+
+The product owner's PE6.3 request explicitly accepts PE6.2 at
+`91f44be73e39af188f1227402a74d4e3c7b6fa6e`, after external ChatGPT
+review with 0 Critical / 0 Important / 0 Minor findings and successful CI #71
+(run `48414603365`) on both existing platforms. Accepted ordinary evidence is
+276 passed / 0 failed / 3 intentionally ignored. Read-only preflight confirmed
+that HEAD, the clean feature branch, open/unmerged PR #9, accepted PE3–PE6.2
+ancestry and successful baseline CI. Historical execution records above are
+preserved. PE6.3 alone is authorized under its written-design and verification
+gates. Proposed quality criteria still require explicit approval; PE6.4 remains
+unauthorized. This record does not authorize candidate experiments.

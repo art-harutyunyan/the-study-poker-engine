@@ -67,7 +67,7 @@ Include newly implemented mathematical test targets in the ordinary workflow
 when introduced. Run the same applicable selection in CI and local verification:
 
 ```text
-cargo test --locked --lib --test cards --test combos --test evaluator --test evaluator_census --test evaluator_differential --test equity --test equity_differential --test range_equity --bin equity-calculator --test equity_cli --test game --test utility --test chance --test information --test fixed_policy --test cfr --test kuhn --test hu_cfr --test hu_cfr_results --test policy_value --test best_response
+cargo test --locked --lib --test cards --test combos --test evaluator --test evaluator_census --test evaluator_differential --test equity --test equity_differential --test range_equity --bin equity-calculator --test equity_cli --test game --test utility --test chance --test information --test fixed_policy --test cfr --test kuhn --test hu_cfr --test hu_cfr_results --test policy_value --test best_response --test quality
 cargo fmt --all -- --check
 cargo clippy --all-targets --locked -- -D warnings
 cargo check --all-targets --locked
@@ -109,8 +109,11 @@ baseline 255/0/3. PR #8 merged at `9396f6c24b6d585e67ab9621df281e592a85d0a5`.
 PE6.1 independent policy-value verification is owner-accepted at
 `9d8be55148d3c38da1cf484ab6818b6ce159da49` after external review (0/0/0),
 CI #70 (48401123278) on both existing platforms and ordinary baseline264/0/3.
-PE6.2 independent legal-information best response is authorized and implemented,
-pending independent review and owner acceptance. PE6.3–PE9 remain future
+PE6.2 independent legal-information best response is owner-accepted at
+`91f44be73e39af188f1227402a74d4e3c7b6fa6e` after external review (0/0/0),
+CI #71 (48414603365) and ordinary baseline276/0/3. PE6.3 metric composition is
+authorized and implemented, pending independent review and owner acceptance.
+ADR-0007 quality criteria remain PROPOSED. PE6.4–PE9 remain future
 phases under their approval and feasibility gates. Preserve this sequencing.
 
 PE4.2–PE4.6 and scoped PE4 are accepted under [accepted ADR-0005](docs/decisions/ADR-0005-heads-up-push-fold-game.md).
@@ -255,7 +258,22 @@ callback attempts,68956 analytic terms including the one three-step trajectory,
 zero genuine equity. Count PE6.1/oracle verification and failed work. Complete
 nonzero general dense responses are not newly executed; test shared selected rows,
 complete synthetic/structural-zero assembly and bounded general failure prefixes.
-See `docs/reviews/pe6-2-best-response.md`. PE6.3 and new genuine equity remain
+See `docs/reviews/pe6-2-best-response.md`.
+PE6.3 `verification::quality` composes baseline and mandatory SB/BB response/check
+pairs without evaluations/callbacks/training. Preserve complete original profiles,
+both probability components, roles, timing and actual model identity; provenance
+labels alone cannot certify common inputs. NashConv sums signed individual gains;
+exploitability is half, in chips/initial hand and checked BB/hand. Do not clip
+negative observations. Retained average timing is mandatory for candidate inputs;
+current/last-used/untimed profiles remain diagnostics. Input accuracy remains
+uncertified, independently of synthetic model provenance, short scalar roundoff
+and caller engineering tolerances. No public verified-pass helper is implemented.
+New ordinary verification uses13176analytic terms (ceiling15000), zero new pair
+visits, general supplied responses, callbacks, equity or training trajectories;
+private identity/scalar fixtures are not genuine-run evidence. Existing accepted
+regression budgets remain separate. Proposed ADR-0007 thresholds/configurations/
+allocations/checkpoints require owner approval and cannot authorize PE6.4.
+See `docs/reviews/pe6-3-quality-metrics.md`. PE6.4 and new genuine equity remain
 unauthorized.
 API/integration,
 measurements and genuine calculations
@@ -288,7 +306,7 @@ claimed. Cooperative controls and narrow execution exceptions are not universal
 hard-time/memory/output guarantees. See the [final assessment](docs/reviews/pe3-final-acceptance.md)
 and [operational decisions](docs/reviews/pe3-operational-acceptance-decisions.md).
 Historical counts remain historical; the dated owner record closes requirement
-58 without rewriting them. PE6.3 and subsequent tasks remain unauthorized.
+58 without rewriting them. PE6.4 and subsequent tasks remain unauthorized.
 
 T01, native artifact/namespace infrastructure, Microsoft investigations and retired
 wrapper-specific gates are superseded, not passed. Keep the 12 removed files

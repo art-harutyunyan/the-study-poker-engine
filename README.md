@@ -61,8 +61,10 @@ review (0/0/0), CI #68 (48299861873) and ordinary baseline 255/0/3. PR #8 merged
 at `9396f6c24b6d585e67ab9621df281e592a85d0a5`. PE6.1 independent policy-value
 verification is owner-accepted after external review (0/0/0), successful CI #70
 (48401123278) and ordinary baseline264/0/3. PE6.2 independent legal-information
-best response is implemented, pending independent review and owner acceptance.
-PE6.3–PE9 are future
+best response is owner-accepted after external review (0/0/0), CI #71
+(48414603365) and ordinary baseline276/0/3. PE6.3 quality-metric composition is
+implemented, pending independent review and owner acceptance; ADR-0007's quality
+criteria remain PROPOSED. PE6.4–PE9 are future
 phases under their applicable approval and feasibility gates. An optional early
 interface after PE3 acceptance needs separate approval and must not displace
 PE4–PE6 without a product decision.
@@ -78,7 +80,7 @@ platform configuration. Ubuntu is only a potential future deployment target.
 Run from the repository root:
 
 ```text
-cargo test --locked --lib --test cards --test combos --test evaluator --test evaluator_census --test evaluator_differential --test equity --test equity_differential --test range_equity --bin equity-calculator --test equity_cli --test game --test utility --test chance --test information --test fixed_policy --test cfr --test kuhn --test hu_cfr --test hu_cfr_results --test policy_value --test best_response
+cargo test --locked --lib --test cards --test combos --test evaluator --test evaluator_census --test evaluator_differential --test equity --test equity_differential --test range_equity --bin equity-calculator --test equity_cli --test game --test utility --test chance --test information --test fixed_policy --test cfr --test kuhn --test hu_cfr --test hu_cfr_results --test policy_value --test best_response --test quality
 cargo fmt --all -- --check
 cargo clippy --all-targets --locked -- -D warnings
 cargo check --all-targets --locked
@@ -353,7 +355,17 @@ check complete response profiles; individual signed gains require matching origi
 profiles and actual model identity. Arbitrary callback consistency stays unverified.
 See [PE6.2 design and evidence](docs/reviews/pe6-2-best-response.md) for APIs,
 bounded workloads and the unexecuted complete nonzero general-path limitation.
-PE6.2 awaits independent review and owner acceptance; **PE6.3 is unauthorized**.
+PE6.2 is owner-accepted. `verification::quality` composes independent baseline and
+sealed SB/BB response/check pairs, validating complete original profiles, timing
+and actual model identity. It reports signed NashConv=sum of gains and
+exploitability=NashConv/2, in chips per initial hand with checked BB/hand readouts.
+Average candidate inputs require retained positive completed-average timing;
+current/last-used/untimed inputs remain diagnostics. Model provenance and supplied
+engineering bounds do not certify input accuracy: quality uncertainty stays
+explicitly uncertified and there is no verified acceptance-pass helper.
+See [PE6.3 evidence](docs/reviews/pe6-3-quality-metrics.md) and
+[PROPOSED ADR-0007](docs/decisions/ADR-0007-solver-quality-acceptance.md).
+PE6.3 awaits independent review and acceptance; **PE6.4 is unauthorized**.
 No new equity calculation is authorized. D01's representative
 20-second criterion and request-specific timing mapping, D02 targeted component
 measurements and D03 uncached operation are accepted within their bounded scope.
@@ -363,4 +375,4 @@ Cooperative controls do not guarantee forced termination or memory/output caps;
 documented execution exceptions remain workload-specific. Discontinued T01 and
 Windows-specific supplemental gates are superseded, not passed; their retained
 legacy launch paths remain disabled. Calculations outside the CLI policy, API
-work, implementation after PE6.2, staging, commits, pushes, merge and deployment require separate authorization.
+work, implementation after PE6.3, staging, commits, pushes, merge and deployment require separate authorization.
