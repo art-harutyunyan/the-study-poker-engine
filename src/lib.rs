@@ -9,6 +9,7 @@ pub mod game;
 pub mod hu_cfr;
 pub mod information;
 pub mod kuhn;
+pub mod matchup_symmetry;
 pub mod ranges;
 pub mod utility;
 pub mod verification;

@@ -67,7 +67,7 @@ Include newly implemented mathematical test targets in the ordinary workflow
 when introduced. Run the same applicable selection in CI and local verification:
 
 ```text
-cargo test --locked --lib --test cards --test combos --test evaluator --test evaluator_census --test evaluator_differential --test equity --test equity_differential --test range_equity --bin equity-calculator --test equity_cli --test game --test utility --test chance --test information --test fixed_policy --test cfr --test kuhn --test hu_cfr --test hu_cfr_results --test policy_value --test best_response --test quality
+cargo test --locked --lib --test cards --test combos --test evaluator --test evaluator_census --test evaluator_differential --test equity --test equity_differential --test range_equity --bin equity-calculator --test equity_cli --test game --test utility --test chance --test information --test fixed_policy --test cfr --test kuhn --test hu_cfr --test hu_cfr_results --test policy_value --test best_response --test quality --test matchup_symmetry
 cargo fmt --all -- --check
 cargo clippy --all-targets --locked -- -D warnings
 cargo check --all-targets --locked
@@ -115,10 +115,28 @@ CI #71 (48414603365) and ordinary baseline276/0/3. PE6.3 is owner-accepted at
 `504590aa653fde7f7ad2d6454eda510851724d25` after external review (0/0/0),
 CI #72 (48521847068) and ordinary baseline280/0/3. ADR-0007 criteria are
 owner-approved; planning checkpoints are not execution authorization. Only
-PE6.4-P1 feasibility and its explicitly bounded structural census are authorized.
-ADR-0008 payoff architecture remains PROPOSED; P2 and later remain unauthorized.
+PE6.4-P1 is owner-accepted at537ee1245e6dc2b7e9b220c1bacd5e02c9c56c3c
+after external review (0/0/0), CI #73 (48527017720) and ordinary baseline280/0/3.
+ADR-0008 architecture is accepted within scope. Only P2.1 structural mapping/catalog
+is newly authorized; its focused written design is owner-approved. P2.2 and later,
+outcome records/providers/schemas, genuine generation and candidate execution
+remain unauthorized.
 PE6.5–PE9 remain future
 phases under their approval and feasibility gates. Preserve this sequencing.
+
+`matchup_symmetry` is the scoped P2.1 structural component, pending external review
+and owner acceptance. Preserve all24 global suit maps, actual Card/Combo/PrivateDeal
+identities, lexicographic canonical tuple/key, original requested order, explicit
+orientation and deterministic Preserved self-reversal ambiguity. No outcome
+arithmetic is implemented. The complete-only orbit-fill catalog computes47008
+representatives,93769 suit-only classes,247 self reversals and full1624350-deal
+coverage. Keep fixed orbit buffers, typed fail-closed errors, consumed accounting,
+no retry/implicit rebuild and scoped memory/cooperative-time caveats. Budget limits
+are at most2D visits,8M applications,120s and256MiB scoped data. New structural
+tests share a serialized invocation ledger and construct the full catalog once.
+Existing regression work remains separately authorized. Do not run an additional
+catalog/benchmark without checking cumulative authorized consumption. No strategic
+information-set changes, payoffs/providers/schemas or P2.2.
 
 PE4.2–PE4.6 and scoped PE4 are accepted under [accepted ADR-0005](docs/decisions/ADR-0005-heads-up-push-fold-game.md).
 The `game` module contains validated two-seat equal-stack config, `u64` chips,
@@ -275,10 +293,11 @@ and caller engineering tolerances. No public verified-pass helper is implemented
 New ordinary verification uses13176analytic terms (ceiling15000), zero new pair
 visits, general supplied responses, callbacks, equity or training trajectories;
 private identity/scalar fixtures are not genuine-run evidence. Existing accepted
-regression budgets remain separate. Proposed ADR-0007 thresholds/configurations/
-allocations/checkpoints require owner approval and cannot authorize PE6.4.
-See `docs/reviews/pe6-3-quality-metrics.md`. PE6.4 and new genuine equity remain
-unauthorized.
+regression budgets remain separate. ADR-0007 criteria are owner-approved;
+thresholds/configurations/allocations/checkpoints do not authorize workloads.
+See `docs/reviews/pe6-3-quality-metrics.md`. Only P2.1 structural mapping/catalog
+is currently authorized, under its owner-approved focused design; new genuine
+equity and P2.2/later execution remain unauthorized.
 API/integration,
 measurements and genuine calculations
 outside the explicit CLI policy still require separate authorization.
@@ -310,7 +329,8 @@ claimed. Cooperative controls and narrow execution exceptions are not universal
 hard-time/memory/output guarantees. See the [final assessment](docs/reviews/pe3-final-acceptance.md)
 and [operational decisions](docs/reviews/pe3-operational-acceptance-decisions.md).
 Historical counts remain historical; the dated owner record closes requirement
-58 without rewriting them. PE6.4 and subsequent tasks remain unauthorized.
+58 without rewriting them. Only P2.1 structural mapping/catalog is newly authorized;
+P2.2/later and genuine PE6.4 experiments remain unauthorized.
 
 T01, native artifact/namespace infrastructure, Microsoft investigations and retired
 wrapper-specific gates are superseded, not passed. Keep the 12 removed files

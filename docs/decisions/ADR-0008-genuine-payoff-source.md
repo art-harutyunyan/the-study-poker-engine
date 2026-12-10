@@ -1,8 +1,29 @@
 # ADR-0008 — Genuine exact preflop payoff source
 
-Status: **PROPOSED — pending independent review and explicit product-owner acceptance**
+Status: **ACCEPTED within scope — explicit product-owner approval, 2026-12-10**
 
 Date: 2026-12-10. Decision owner: Arthur Harutyunyan.
+
+## Owner approval and implementation boundary — 2026-12-10
+
+The P2.1 request accepts P1 at537ee1245e6dc2b7e9b220c1bacd5e02c9c56c3c after
+external review0/0/0, successful CI #73 (48527017720) on both existing platforms
+and ordinary baseline280/0/3. The owner approves combined global suit/orientation
+symmetry,47008 representatives, complete integer W/L/T evidence, preferred future
+W,T payload, explicit orientation reconstruction, immutable genuine source identity,
+stack-independent reuse,2652 strategic information sets and retention of the
+existing exact evaluator initially.
+
+Only P2.1 structural mapping/catalog implementation is authorized. Its focused
+[written design](../reviews/pe6-4-p2-1-canonical-matchup-mapping.md) is approved
+by the explicit owner reply “Approve design and implement P2.1.” Outcome records, storage format,
+provider/source APIs, evaluator optimization, genuine generation, solver work and
+later checkpoints remain separately gated. Acceptance of this architecture does
+not authorize its pilot, complete generation or other proposed workloads.
+
+The original mathematical/architectural body below is retained unchanged as a
+chronological proposal; this current scoped approval supersedes its historical
+pending-approval statements only for the explicitly listed architecture decisions.
 
 ## Context
 

@@ -728,3 +728,15 @@ fn main() {
 }
 
 ```
+
+## Explicit P1 owner acceptance and scoped ADR-0008 approval — 2026-12-10
+
+The P2.1 request accepts P1 at537ee1245e6dc2b7e9b220c1bacd5e02c9c56c3c after
+external ChatGPT review0 Critical /0 Important /0 Minor, successful CI #73
+(run48527017720) on both existing platforms and ordinary baseline280/0/3.
+It approves the scoped exact canonical payoff architecture listed in ADR-0008's
+current approval addendum. Historical PROPOSED/pending labels above describe the
+P1 preparation state. Only P2.1 structural mapping/catalog is newly authorized;
+its focused design is approved by the explicit owner reply under task§39. No outcome records,
+provider/storage contract, genuine calculation, solver workload or P2.2 execution
+is authorized. See [P2.1 design](pe6-4-p2-1-canonical-matchup-mapping.md).

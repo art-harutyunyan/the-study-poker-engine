@@ -65,8 +65,10 @@ best response is owner-accepted after external review (0/0/0), CI #71
 (48414603365) and ordinary baseline276/0/3. PE6.3 is owner-accepted at
 `504590aa653fde7f7ad2d6454eda510851724d25` after external review (0/0/0), CI #72
 (48521847068) and ordinary baseline280/0/3. ADR-0007 quality criteria are approved.
-Only PE6.4-P1 feasibility and its bounded structural census are authorized;
-ADR-0008 remains PROPOSED, and P2/later execution is unauthorized. PE6.5–PE9 are future
+P1 is owner-accepted at537ee1245e6dc2b7e9b220c1bacd5e02c9c56c3c after review0/0/0
+and CI #73 (48527017720), with ordinary baseline280/0/3. ADR-0008 is accepted
+within scope; only P2.1 structural mapping/catalog is authorized under its approved
+focused design. P2.2/later execution is unauthorized. PE6.5–PE9 are future
 phases under their applicable approval and feasibility gates. An optional early
 interface after PE3 acceptance needs separate approval and must not displace
 PE4–PE6 without a product decision.
@@ -82,7 +84,7 @@ platform configuration. Ubuntu is only a potential future deployment target.
 Run from the repository root:
 
 ```text
-cargo test --locked --lib --test cards --test combos --test evaluator --test evaluator_census --test evaluator_differential --test equity --test equity_differential --test range_equity --bin equity-calculator --test equity_cli --test game --test utility --test chance --test information --test fixed_policy --test cfr --test kuhn --test hu_cfr --test hu_cfr_results --test policy_value --test best_response --test quality
+cargo test --locked --lib --test cards --test combos --test evaluator --test evaluator_census --test evaluator_differential --test equity --test equity_differential --test range_equity --bin equity-calculator --test equity_cli --test game --test utility --test chance --test information --test fixed_policy --test cfr --test kuhn --test hu_cfr --test hu_cfr_results --test policy_value --test best_response --test quality --test matchup_symmetry
 cargo fmt --all -- --check
 cargo clippy --all-targets --locked -- -D warnings
 cargo check --all-targets --locked
@@ -368,8 +370,23 @@ explicitly uncertified and there is no verified acceptance-pass helper.
 See [PE6.3 evidence](docs/reviews/pe6-3-quality-metrics.md) and
 [accepted ADR-0007](docs/decisions/ADR-0007-solver-quality-acceptance.md).
 PE6.3 is owner-accepted. See [P1 feasibility](docs/reviews/pe6-4-p1-payoff-feasibility.md)
-and [PROPOSED ADR-0008](docs/decisions/ADR-0008-genuine-payoff-source.md).
-**P2 implementation and genuine candidate execution remain unauthorized**.
+and [scoped accepted ADR-0008](docs/decisions/ADR-0008-genuine-payoff-source.md).
+Only P2.1 structural mapping/catalog is newly authorized; its
+[focused design](docs/reviews/pe6-4-p2-1-canonical-matchup-mapping.md) is owner-approved.
+**P2.2 and genuine candidate execution remain unauthorized**.
+
+`matchup_symmetry` supplies bounded exact private-matchup structure only:
+the24 global `SuitPermutation`s, `CanonicalMapping` with original SB/BB association,
+canonical tuple/key, reconstruction orientation and self-reversal; fixed-buffer
+`MatchupOrbit`; and a complete-only `CanonicalCatalog`. Shared `StructuralBudget`
+retains consumed transformations/visits on failure, with cooperative timing and
+scoped memory accounting. A complete catalog has47008 representatives covering
+1624350 ordered deals, not a reduced strategy space. Numeric keys are derived
+ordering, not a serialization contract. Self reversal does not determine tie counts.
+No payoff records/provider, equity generation or persistent lookup cache is added.
+P2.1 implementation remains subject to external independent review and owner
+acceptance; see its focused record for executed checks and resource scope.
+
 No new equity calculation is authorized. D01's representative
 20-second criterion and request-specific timing mapping, D02 targeted component
 measurements and D03 uncached operation are accepted within their bounded scope.
