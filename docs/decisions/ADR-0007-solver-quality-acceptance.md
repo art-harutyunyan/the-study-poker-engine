@@ -1,11 +1,29 @@
 # ADR-0007 — Restricted HU solver-quality metrics and acceptance
 
-Status: **PROPOSED — pending independent review and explicit product-owner acceptance**
+Status: **ACCEPTED within scope — explicit product-owner approval, 2026-12-10**
 
 Date: 2026-12-10
 
-Decision owner: Arthur Harutyunyan. PE6.3 implementation authorization is not
-approval of this proposed quality contract or permission to execute PE6.4.
+Decision owner: Arthur Harutyunyan. See the current approval record below.
+
+## Owner approval — 2026-12-10
+
+The PE6.4-P1 request explicitly accepts PE6.3 at
+`504590aa653fde7f7ad2d6454eda510851724d25` after external review (0/0/0),
+CI #72 (`48521847068`) and ordinary evidence280/0/3. The owner approves this ADR's
+metric conventions, primary/stretch quality thresholds, numerical uncertainty
+ceilings and allocations, representative configurations, planning iteration
+checkpoints, and reproducibility/acceptance requirements. Specifically, primary
+exploitability0.01 BB/initial hand, stretch0.001, total uncertainty0.001/0.0001,
+stacks500/1000/1500 and blinds50/100, checkpoints100/1000/10000.
+
+The mathematical body below is retained unchanged from its proposal. Historical
+"proposed" labels describe its preparation state; the listed criteria are now
+accepted. Computational budgets, genuine payoff architecture, actual candidate
+experiments, capacity changes and execution are **not approved** by this status.
+Only PE6.4-P1 feasibility and its explicitly bounded structural census are
+currently authorized. P2 and later remain gated. See
+[the feasibility record](../reviews/pe6-4-p1-payoff-feasibility.md).
 
 ## Context and supported scope
 

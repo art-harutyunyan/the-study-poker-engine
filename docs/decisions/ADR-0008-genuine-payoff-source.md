@@ -1,0 +1,83 @@
+# ADR-0008 — Genuine exact preflop payoff source
+
+Status: **PROPOSED — pending independent review and explicit product-owner acceptance**
+
+Date: 2026-12-10. Decision owner: Arthur Harutyunyan.
+
+## Context
+
+Accepted HU CFR and independent verification use supplied payoffs; no complete
+genuine source or dense genuine-run feasibility is established. The owner's
+PE6.4-P1 authorization permits design and a bounded structural census only.
+ADR-0007 quality criteria are accepted; future implementation and workloads are not.
+
+The [feasibility report](../reviews/pe6-4-p1-payoff-feasibility.md) contains the
+source inspection, independent proofs, actual census, projections, precision
+bounds and proposed validation/implementation sequence. It is the detailed
+evidence; this ADR does not duplicate or authorize its proposed workloads.
+
+## Proposed decision
+
+Use global suit permutations and private-hand exchange to store exact canonical
+matchup outcomes. Both independently derived Burnside reasoning and the bounded
+census establish47008 combined representatives, reconstructing1624350 ordered
+compatible deals, with nonuniform orbits6/8/12/24/48. Suit-only classes number93769;
+247 are self-reversing. Full W/L/T evidence still requires genuine enumeration
+for all47008, including the self-reversing cases whose tie counts remain unknown.
+
+Canonicalize using actual ascending CardId/Combo order, all24 global suit maps
+and both orientations. Retain requested SB/BB identity, reconstruction orientation
+and explicit deterministic self-reversal handling. Suit symmetry reduces payoff
+generation only: preserve all2652 exact information sets and original chance weights.
+
+Prefer exact integer W,T with fixed N1712304 and checked L=N-W-T; retain complete
+counts as fundamental evidence. This is a candidate representation, not a finalized
+binary schema. A source must bind deck/rules/encoding, canonical scheme, complete
+representative coverage, orientation, generator/evaluator versions/source SHA,
+format version, immutable content digest and validation/completeness evidence.
+Reject incomplete, corrupt or mismatched data. Caller labels cannot attest identity.
+
+Initially retain the accepted exact evaluator/streaming enumeration. Validate a
+narrow independently approved pilot before deciding a complete-generation budget.
+Future config/hand-bound adapters should preserve BoundedPayoffs accounting/errors
+and serve solver and independent verification with identical immutable semantics.
+Evaluate an ordered representative map and optional per-config immutable utility
+materialization for repeated access. No lookup layout, provider API, registry or
+serialization contract is finalized. No implicit equity or retries.
+
+## Alternatives and consequences
+
+- Ordered generation is simple but requires1624350 calls. Orientation only halves
+  this to812175. Combined exact symmetry requires47008, an actual34.554757-fold
+  reduction, not48-fold. Current historical-rate sequential projection is39–61 h,
+  excluding generation/validation overhead; it is not a measured feasibility result.
+- A faster exact ranker may help after separate algorithm/license/independent
+  validation. No replacement or dependency is authorized.
+- No vetted external complete exact W/L/T source with matching semantics and rights
+  has been established. Published algorithm performance does not attest data.
+- Approximation adds uncertainty and remains an unapproved fallback.
+- A d=W-L record alone preserves exact equity and utility but loses individual
+  W/L/T auditability. Floating equity alone is insufficient fundamental evidence.
+- Canonicalization/index/source integrity add validation complexity. Raw canonical
+  W,T payload376064 bytes excludes identity/index/format/runtime allocation; a dense
+  derived f64 legal-deal utility array adds12994800 bytes/config.
+
+Stack-independent outcomes support approved S500/1000/1500 via S*(W-L)/N without
+separate equity datasets. Strategies remain configuration-specific. Exact counts
+remove sampling uncertainty; the report bounds conversion contribution but does
+not certify solver, BR, weighting or reduction accuracy.
+
+## Validation and unresolved decisions
+
+Owner approval is required for mapping/record/source architecture and each scoped
+P2 checkpoint; genuine pilot and complete generation need separate explicit
+finite execution authorization. Proposed P2.1–7 cover mapping, records, integrity,
+pilot, feasibility reassessment, approved complete generation and integration.
+P3 must independently execute complete nonzero synthetic general responses before
+genuine candidates. Lookup/iteration throughput, resource evidence, complete source
+integrity, callback source attestation and long-run numerical quality remain open.
+Current solver100-completion and pair/request limits are unchanged.
+
+No P2 implementation, genuine calculation, solver trajectory or candidate experiment
+is authorized by this ADR. External independent review and explicit product-owner
+acceptance are required. The approved product roadmap/game mathematics are unchanged.

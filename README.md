@@ -62,9 +62,11 @@ at `9396f6c24b6d585e67ab9621df281e592a85d0a5`. PE6.1 independent policy-value
 verification is owner-accepted after external review (0/0/0), successful CI #70
 (48401123278) and ordinary baseline264/0/3. PE6.2 independent legal-information
 best response is owner-accepted after external review (0/0/0), CI #71
-(48414603365) and ordinary baseline276/0/3. PE6.3 quality-metric composition is
-implemented, pending independent review and owner acceptance; ADR-0007's quality
-criteria remain PROPOSED. PE6.4–PE9 are future
+(48414603365) and ordinary baseline276/0/3. PE6.3 is owner-accepted at
+`504590aa653fde7f7ad2d6454eda510851724d25` after external review (0/0/0), CI #72
+(48521847068) and ordinary baseline280/0/3. ADR-0007 quality criteria are approved.
+Only PE6.4-P1 feasibility and its bounded structural census are authorized;
+ADR-0008 remains PROPOSED, and P2/later execution is unauthorized. PE6.5–PE9 are future
 phases under their applicable approval and feasibility gates. An optional early
 interface after PE3 acceptance needs separate approval and must not displace
 PE4–PE6 without a product decision.
@@ -364,8 +366,10 @@ current/last-used/untimed inputs remain diagnostics. Model provenance and suppli
 engineering bounds do not certify input accuracy: quality uncertainty stays
 explicitly uncertified and there is no verified acceptance-pass helper.
 See [PE6.3 evidence](docs/reviews/pe6-3-quality-metrics.md) and
-[PROPOSED ADR-0007](docs/decisions/ADR-0007-solver-quality-acceptance.md).
-PE6.3 awaits independent review and acceptance; **PE6.4 is unauthorized**.
+[accepted ADR-0007](docs/decisions/ADR-0007-solver-quality-acceptance.md).
+PE6.3 is owner-accepted. See [P1 feasibility](docs/reviews/pe6-4-p1-payoff-feasibility.md)
+and [PROPOSED ADR-0008](docs/decisions/ADR-0008-genuine-payoff-source.md).
+**P2 implementation and genuine candidate execution remain unauthorized**.
 No new equity calculation is authorized. D01's representative
 20-second criterion and request-specific timing mapping, D02 targeted component
 measurements and D03 uncached operation are accepted within their bounded scope.

@@ -447,3 +447,14 @@ unchanged. No environment change, commit, push, merge or deployment occurred.
 **PE6.3 — READY FOR INDEPENDENT REVIEW AND QUALITY-CRITERIA APPROVAL**
 
 ADR-0007 remains **PROPOSED**; PE6.4 remains unauthorized.
+
+## Explicit PE6.3 owner acceptance — 2026-12-10
+
+The PE6.4-P1 request accepts PE6.3 at
+`504590aa653fde7f7ad2d6454eda510851724d25`, following external review
+0 Critical / 0 Important / 0 Minor, successful CI #72 (`48521847068`) on both
+existing platforms, and ordinary baseline280 passed / 0 failed / 3 ignored.
+It separately approves the scoped ADR-0007 quality contract. Earlier statements
+in this chronological record that criteria remained proposed describe the prior
+state. Planning checkpoints are not workload authorization. Only PE6.4-P1
+feasibility is newly authorized; no P2 implementation or candidate execution.

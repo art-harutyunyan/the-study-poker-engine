@@ -111,9 +111,13 @@ PE6.1 independent policy-value verification is owner-accepted at
 CI #70 (48401123278) on both existing platforms and ordinary baseline264/0/3.
 PE6.2 independent legal-information best response is owner-accepted at
 `91f44be73e39af188f1227402a74d4e3c7b6fa6e` after external review (0/0/0),
-CI #71 (48414603365) and ordinary baseline276/0/3. PE6.3 metric composition is
-authorized and implemented, pending independent review and owner acceptance.
-ADR-0007 quality criteria remain PROPOSED. PE6.4–PE9 remain future
+CI #71 (48414603365) and ordinary baseline276/0/3. PE6.3 is owner-accepted at
+`504590aa653fde7f7ad2d6454eda510851724d25` after external review (0/0/0),
+CI #72 (48521847068) and ordinary baseline280/0/3. ADR-0007 criteria are
+owner-approved; planning checkpoints are not execution authorization. Only
+PE6.4-P1 feasibility and its explicitly bounded structural census are authorized.
+ADR-0008 payoff architecture remains PROPOSED; P2 and later remain unauthorized.
+PE6.5–PE9 remain future
 phases under their approval and feasibility gates. Preserve this sequencing.
 
 PE4.2–PE4.6 and scoped PE4 are accepted under [accepted ADR-0005](docs/decisions/ADR-0005-heads-up-push-fold-game.md).
