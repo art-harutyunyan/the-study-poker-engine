@@ -67,7 +67,7 @@ Include newly implemented mathematical test targets in the ordinary workflow
 when introduced. Run the same applicable selection in CI and local verification:
 
 ```text
-cargo test --locked --lib --test cards --test combos --test evaluator --test evaluator_census --test evaluator_differential --test equity --test equity_differential --test range_equity --bin equity-calculator --test equity_cli --test game --test utility --test chance --test information --test fixed_policy --test cfr --test kuhn --test hu_cfr --test hu_cfr_results --test policy_value --test best_response --test quality --test matchup_symmetry
+cargo test --locked --lib --test cards --test combos --test evaluator --test evaluator_census --test evaluator_differential --test equity --test equity_differential --test range_equity --bin equity-calculator --test equity_cli --test game --test utility --test chance --test information --test fixed_policy --test cfr --test kuhn --test hu_cfr --test hu_cfr_results --test policy_value --test best_response --test quality --test matchup_symmetry --test matchup_outcomes
 cargo fmt --all -- --check
 cargo clippy --all-targets --locked -- -D warnings
 cargo check --all-targets --locked
@@ -117,15 +117,17 @@ CI #72 (48521847068) and ordinary baseline280/0/3. ADR-0007 criteria are
 owner-approved; planning checkpoints are not execution authorization. Only
 PE6.4-P1 is owner-accepted at537ee1245e6dc2b7e9b220c1bacd5e02c9c56c3c
 after external review (0/0/0), CI #73 (48527017720) and ordinary baseline280/0/3.
-ADR-0008 architecture is accepted within scope. Only P2.1 structural mapping/catalog
-is newly authorized; its focused written design is owner-approved. P2.2 and later,
-outcome records/providers/schemas, genuine generation and candidate execution
+ADR-0008 architecture is accepted within scope. P2.1 is owner-accepted at
+`09955a679bf30f02c76f6148506a3188e664679b` after external review0/0/0,
+CI #74 (48534593676) and ordinary baseline290/0/3. Only P2.2 exact outcome
+representation is newly authorized; its focused written design is approved.
+P2.3, providers/schemas/certification, genuine generation and candidate execution
 remain unauthorized.
 PE6.5–PE9 remain future
 phases under their approval and feasibility gates. Preserve this sequencing.
 
-`matchup_symmetry` is the scoped P2.1 structural component, pending external review
-and owner acceptance. Preserve all24 global suit maps, actual Card/Combo/PrivateDeal
+`matchup_symmetry` is the owner-accepted P2.1 structural component.
+Preserve all24 global suit maps, actual Card/Combo/PrivateDeal
 identities, lexicographic canonical tuple/key, original requested order, explicit
 orientation and deterministic Preserved self-reversal ambiguity. No outcome
 arithmetic is implemented. The complete-only orbit-fill catalog computes47008
@@ -136,7 +138,20 @@ are at most2D visits,8M applications,120s and256MiB scoped data. New structural
 tests share a serialized invocation ledger and construct the full catalog once.
 Existing regression work remains separately authorized. Do not run an additional
 catalog/benchmark without checking cumulative authorized consumption. No strategic
-information-set changes, payoffs/providers/schemas or P2.2.
+information-set changes or providers/schemas. Only scoped P2.2 outcome arithmetic
+is newly authorized; source attestation remains P2.3 work.
+
+`matchup_outcomes` is the scoped P2.2 supplied-count component, pending external
+review and owner acceptance. Preserve private u32 W/T, fixed N1712304, checked
+conservation/overflow rejection, sealed canonical mapping association, original
+SB/BB order and explicit W/L reversal. Self-reversing records require W=L without
+inventing T. Exact numerators remain authoritative; called utility forwards through
+the crate-private bridge to unchanged quotient/remainder conversion, configured
+blind division and signed i128 arithmetic. Do not fabricate EquityResult or promote
+supplied counts into source attestation. New outcome tests have zero catalog visits
+and a shared4096-application ceiling (authorized maximum10000 per new-target run).
+Existing ordinary workloads remain separately authorized. No P2.3/provider/schema/
+cache/genuine generation or solver integration is authorized.
 
 PE4.2–PE4.6 and scoped PE4 are accepted under [accepted ADR-0005](docs/decisions/ADR-0005-heads-up-push-fold-game.md).
 The `game` module contains validated two-seat equal-stack config, `u64` chips,
@@ -295,9 +310,9 @@ visits, general supplied responses, callbacks, equity or training trajectories;
 private identity/scalar fixtures are not genuine-run evidence. Existing accepted
 regression budgets remain separate. ADR-0007 criteria are owner-approved;
 thresholds/configurations/allocations/checkpoints do not authorize workloads.
-See `docs/reviews/pe6-3-quality-metrics.md`. Only P2.1 structural mapping/catalog
-is currently authorized, under its owner-approved focused design; new genuine
-equity and P2.2/later execution remain unauthorized.
+See `docs/reviews/pe6-3-quality-metrics.md`. Only P2.2 exact outcome representation
+is newly authorized, with focused design approval recorded; new genuine
+equity and P2.3/later execution remain unauthorized.
 API/integration,
 measurements and genuine calculations
 outside the explicit CLI policy still require separate authorization.
@@ -329,8 +344,8 @@ claimed. Cooperative controls and narrow execution exceptions are not universal
 hard-time/memory/output guarantees. See the [final assessment](docs/reviews/pe3-final-acceptance.md)
 and [operational decisions](docs/reviews/pe3-operational-acceptance-decisions.md).
 Historical counts remain historical; the dated owner record closes requirement
-58 without rewriting them. Only P2.1 structural mapping/catalog is newly authorized;
-P2.2/later and genuine PE6.4 experiments remain unauthorized.
+58 without rewriting them. Only P2.2 exact outcome representation is newly authorized;
+P2.3/later and genuine PE6.4 experiments remain unauthorized.
 
 T01, native artifact/namespace infrastructure, Microsoft investigations and retired
 wrapper-specific gates are superseded, not passed. Keep the 12 removed files

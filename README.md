@@ -67,8 +67,10 @@ best response is owner-accepted after external review (0/0/0), CI #71
 (48521847068) and ordinary baseline280/0/3. ADR-0007 quality criteria are approved.
 P1 is owner-accepted at537ee1245e6dc2b7e9b220c1bacd5e02c9c56c3c after review0/0/0
 and CI #73 (48527017720), with ordinary baseline280/0/3. ADR-0008 is accepted
-within scope; only P2.1 structural mapping/catalog is authorized under its approved
-focused design. P2.2/later execution is unauthorized. PE6.5–PE9 are future
+within scope. P2.1 is owner-accepted at09955a679bf30f02c76f6148506a3188e664679b
+after external review0/0/0 and CI #74 (48534593676), baseline290/0/3. Only P2.2
+exact outcome representation is newly authorized, with its focused design approved.
+P2.3 and genuine execution are unauthorized. PE6.5–PE9 are future
 phases under their applicable approval and feasibility gates. An optional early
 interface after PE3 acceptance needs separate approval and must not displace
 PE4–PE6 without a product decision.
@@ -84,7 +86,7 @@ platform configuration. Ubuntu is only a potential future deployment target.
 Run from the repository root:
 
 ```text
-cargo test --locked --lib --test cards --test combos --test evaluator --test evaluator_census --test evaluator_differential --test equity --test equity_differential --test range_equity --bin equity-calculator --test equity_cli --test game --test utility --test chance --test information --test fixed_policy --test cfr --test kuhn --test hu_cfr --test hu_cfr_results --test policy_value --test best_response --test quality --test matchup_symmetry
+cargo test --locked --lib --test cards --test combos --test evaluator --test evaluator_census --test evaluator_differential --test equity --test equity_differential --test range_equity --bin equity-calculator --test equity_cli --test game --test utility --test chance --test information --test fixed_policy --test cfr --test kuhn --test hu_cfr --test hu_cfr_results --test policy_value --test best_response --test quality --test matchup_symmetry --test matchup_outcomes
 cargo fmt --all -- --check
 cargo clippy --all-targets --locked -- -D warnings
 cargo check --all-targets --locked
@@ -371,9 +373,9 @@ See [PE6.3 evidence](docs/reviews/pe6-3-quality-metrics.md) and
 [accepted ADR-0007](docs/decisions/ADR-0007-solver-quality-acceptance.md).
 PE6.3 is owner-accepted. See [P1 feasibility](docs/reviews/pe6-4-p1-payoff-feasibility.md)
 and [scoped accepted ADR-0008](docs/decisions/ADR-0008-genuine-payoff-source.md).
-Only P2.1 structural mapping/catalog is newly authorized; its
-[focused design](docs/reviews/pe6-4-p2-1-canonical-matchup-mapping.md) is owner-approved.
-**P2.2 and genuine candidate execution remain unauthorized**.
+P2.1 is owner-accepted. Only P2.2 exact outcome representation is newly authorized;
+its [focused design](docs/reviews/pe6-4-p2-2-exact-outcome-representation.md) is approved.
+**P2.3 and genuine candidate execution remain unauthorized**.
 
 `matchup_symmetry` supplies bounded exact private-matchup structure only:
 the24 global `SuitPermutation`s, `CanonicalMapping` with original SB/BB association,
@@ -384,8 +386,17 @@ scoped memory accounting. A complete catalog has47008 representatives covering
 1624350 ordered deals, not a reduced strategy space. Numeric keys are derived
 ordering, not a serialization contract. Self reversal does not determine tie counts.
 No payoff records/provider, equity generation or persistent lookup cache is added.
-P2.1 implementation remains subject to external independent review and owner
-acceptance; see its focused record for executed checks and resource scope.
+P2.1 is independently reviewed and owner-accepted; see its focused record for
+executed checks and resource scope. Supplied-count arithmetic in P2.2 will not
+establish genuine generation provenance; attestation belongs to P2.3.
+
+`matchup_outcomes` adds supplied arithmetic records: validated W,T counts and exact
+unreduced equity fractions, canonical outcome association, original-requested
+orientation reconstruction and called utility using the accepted checked converter.
+Self-reversing records require W=L while preserving supplied ties. Canonical
+identity mismatches fail explicitly. Counts/associations are arithmetic validation,
+not authenticated genuine outcomes; no source certification, provider or schema.
+P2.2 awaits external independent review and owner acceptance.
 
 No new equity calculation is authorized. D01's representative
 20-second criterion and request-specific timing mapping, D02 targeted component

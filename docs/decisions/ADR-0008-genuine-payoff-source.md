@@ -25,6 +25,22 @@ The original mathematical/architectural body below is retained unchanged as a
 chronological proposal; this current scoped approval supersedes its historical
 pending-approval statements only for the explicitly listed architecture decisions.
 
+## P2.1 acceptance and P2.2 authorization — 2026-12-10
+
+The P2.2 request explicitly accepts P2.1 at
+`09955a679bf30f02c76f6148506a3188e664679b` after external ChatGPT review0/0/0,
+successful CI #74 (`48534593676`) on both existing platforms and ordinary
+baseline290 passed /0 failed /3 ignored. Only P2.2 exact outcome representation,
+sealed mapping association/reconstruction, rational equity and called utility is
+newly authorized. The [focused design](../reviews/pe6-4-p2-2-exact-outcome-representation.md)
+is approved by the explicit owner reply “Approve design and implement P2.2.”
+The earlier P2.1-only authorization
+paragraph is historical; this addendum establishes the current task boundary.
+
+Supplied count consistency is not genuine-source attestation. P2.3, manifests,
+storage/serialization, genuine certification/generation, providers/caches and
+solver integration remain unauthorized. No candidate execution is granted.
+
 ## Context
 
 Accepted HU CFR and independent verification use supplied payoffs; no complete

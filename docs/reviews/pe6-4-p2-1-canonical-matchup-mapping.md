@@ -562,3 +562,14 @@ Final working tree, no staged files:
 ?? src/matchup_symmetry.rs
 ?? tests/matchup_symmetry.rs
 ```
+
+## Explicit P2.1 owner acceptance — 2026-12-10
+
+The P2.2 request accepts P2.1 at09955a679bf30f02c76f6148506a3188e664679b after
+external ChatGPT review0 Critical /0 Important /0 Minor, CI #74 (48534593676)
+on both existing platforms and ordinary baseline290/0/3. Historical pending-review
+statements above describe the completed implementation's earlier state.
+Only P2.2 exact outcome representation is newly authorized; its focused design
+is approved under task§9 by the explicit implementation reply. P2.3, genuine source attestation/generation,
+providers/schemas/caches and solver integration remain unauthorized. See
+[the P2.2 design](pe6-4-p2-2-exact-outcome-representation.md).
