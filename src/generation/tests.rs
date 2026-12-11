@@ -2,6 +2,8 @@ use super::*;
 use journal::{Counters, FRAME};
 use std::sync::atomic::AtomicU64;
 use study_poker_engine::{cards::Card, chance::PrivateDeal, combos::Combo};
+pub(super) mod revision;
+static SUITE_LOCK: std::sync::Mutex<()> = std::sync::Mutex::new(());
 static HASHES: AtomicU64 = AtomicU64::new(0);
 static HASH_BYTES: AtomicU64 = AtomicU64::new(0);
 static FILE_OPS: AtomicU64 = AtomicU64::new(0);
@@ -29,7 +31,7 @@ fn fixture_coordinate<S: Store, F>(
 where
     F: Fn(CanonicalMapping, &AtomicBool, Instant) -> std::result::Result<[u32; 3], Failure> + Sync,
 {
-    coordinate(p, a, m, j, s, f, cancel, Instant::now())
+    coordinate(p, a, m, j, s, f, cancel, Instant::now(), None)
 }
 pub(super) fn charge_hash(n: usize) {
     assert!(HASHES.fetch_add(1, Ordering::Relaxed) < 4096);
@@ -44,6 +46,8 @@ struct Memory {
     fail: u8,
     calls: u8,
     acks: Option<std::sync::Arc<AtomicU64>>,
+    terminal_readback_failure: bool,
+    advance_clock: Option<(std::sync::Arc<AtomicU64>, u64)>,
 }
 impl Memory {
     fn check(&mut self, stage: u8) -> Result<()> {
@@ -69,10 +73,22 @@ impl Store for Memory {
         self.check(3)
     }
     fn readback(&mut self, off: u64, b: &mut [u8]) -> Result<()> {
+        if self.terminal_readback_failure {
+            let frame: &[u8; FRAME] = self.bytes[off as usize..off as usize + FRAME]
+                .try_into()
+                .unwrap();
+            let event = Event::decode(frame)?;
+            if event.kind == 4 && event.ordinal == 1 {
+                return Err("injected terminal readback".into());
+            }
+        }
         self.check(4)?;
         b.copy_from_slice(&self.bytes[off as usize..off as usize + b.len()]);
         if let Some(acks) = &self.acks {
             acks.fetch_add(1, Ordering::Release);
+        }
+        if let Some((clock, elapsed)) = &self.advance_clock {
+            clock.store(*elapsed, Ordering::Release);
         }
         Ok(())
     }
@@ -266,6 +282,8 @@ fn real_root(root: &Path, p: &Plan, a: &Authority) -> (Journal<File>, Projection
 
 #[test]
 fn synthetic_suite() {
+    let _serial = SUITE_LOCK.lock().unwrap_or_else(|p| p.into_inner());
+    revision::reset_counters();
     let started = Instant::now();
     assert!(Plan::decode(&[]).is_err());
     let tuples = [
@@ -327,8 +345,8 @@ fn synthetic_suite() {
         "no refund/retry",
         "counter overflow",
         "committed count after failure",
-        "actual timing/violated limit",
-        "dropped uncommitted result",
+        "deadline annotation scalar roundtrip",
+        "computed event not submitted",
         "roundtrip event kinds",
         "bad length",
         "checksum",
@@ -343,7 +361,7 @@ fn synthetic_suite() {
         "wrong session/attempt",
         "pre-dispatch fence",
         "admission interruption",
-        "computed/uncommitted",
+        "computed event not submitted preserves count",
         "durable completion",
         "torn final",
         "corrupt middle",
@@ -354,14 +372,14 @@ fn synthetic_suite() {
         "lock contention",
         "released lock/stale file",
         "cancel request",
-        "sync/readback failure",
+        "admission sync failure",
         "missing",
         "duplicate",
         "canonical mismatch",
         "no double reversal",
-        "sorted order",
+        "unsorted plan rejection",
         "self reversal",
-        "synthetic rejected as genuine",
+        "incomplete GenuineComplete plan rejection",
         "write failure",
         "existing destination",
     ];

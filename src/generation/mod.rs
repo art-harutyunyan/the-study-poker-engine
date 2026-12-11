@@ -15,10 +15,10 @@ use std::{
     },
     time::{Duration, Instant},
 };
+use study_poker_engine::matchup_outcomes::{CanonicalOutcomeRecord, ExactOutcomeCounts};
 use study_poker_engine::{
     equity::{EquityControl, EquityError, exact_equity},
     game::Position,
-    matchup_outcomes::{CanonicalOutcomeRecord, ExactOutcomeCounts},
     matchup_source::{
         GenerationMethod, ImplementationClaim, SourceBudget, SourceInventory, SourceLimits,
         SourceManifest,
@@ -892,13 +892,42 @@ fn finish(
     start: Instant,
     disposition: u8,
 ) -> Result<String> {
+    finish_observed(
+        p,
+        a,
+        j,
+        s,
+        &|| ns(start.elapsed()),
+        &mut |bytes| {
+            reserve_disk(root, a.disk, bytes.len() as u64 + 512)?;
+            persist_new(&root.join(format!("summary-{}.txt", a.session)), bytes)
+        },
+        disposition,
+    )
+}
+#[allow(clippy::too_many_arguments)]
+fn finish_observed<S: Store>(
+    p: &Plan,
+    a: &Authority,
+    j: &mut Journal<S>,
+    s: &mut Projection,
+    now: &dyn Fn() -> u64,
+    retain: &mut dyn FnMut(&[u8]) -> Result<()>,
+    disposition: u8,
+) -> Result<String> {
+    let snapshot = now();
+    let snapshot_overrun = snapshot >= a.wall;
+    let disposition = if snapshot_overrun { 2 } else { disposition };
     let report = format!(
-        "plan={} session={} disposition={} {} observed_invocation_ns={} io_stage_order=write,flush,sync,readback io_ns={:?} io_calls={:?}; timing snapshot precedes summary/terminal fences; cooperative controls only",
+        "plan={} session={} disposition={} {} observed_invocation_ns={} operational_wall_overrun={} wall_limit_ns={} mathematical_scope_complete={} io_stage_order=write,flush,sync,readback io_ns={:?} io_calls={:?}; timing snapshot precedes summary/terminal fences; cooperative controls only",
         hex(&p.id()),
         a.session,
         disposition,
         summary(s),
-        ns(start.elapsed()),
+        snapshot,
+        snapshot_overrun,
+        a.wall,
+        a.scope.iter().all(|&i| s.committed[i].is_some()),
         j.io_ns,
         j.io_calls
     );
@@ -907,22 +936,31 @@ fn finish(
             "writer frozen; summary not durably retained; {report}"
         ));
     }
-    reserve_disk(root, a.disk, report.len() as u64 + 512)?;
-    let retained = persist_new(
-        &root.join(format!("summary-{}.txt", a.session)),
-        report.as_bytes(),
-    );
+    let retained = retain(report.as_bytes());
+    let terminal_observed = now();
     let mut w = Encoder::default();
-    w.u8(if retained.is_ok() { disposition } else { 2 });
-    w.u64(ns(start.elapsed()));
+    w.u8(if retained.is_ok() && terminal_observed < a.wall {
+        disposition
+    } else {
+        2
+    });
+    w.u64(terminal_observed);
     s.counters.encode(&mut w);
-    record(j, s, Event::new(11, a.session, p.id(), w.0), p, a)?;
+    record(j, s, Event::new(11, a.session, p.id(), w.0), p, a)
+        .map_err(|e| format!("{e}; {report}"))?;
     retained.map_err(|e| format!("summary persistence failed: {e}; {report}"))?;
-    Ok(format!(
-        "{report}; final_observed_invocation_ns={} final_io_ns={:?}",
-        ns(start.elapsed()),
+    let final_observed = now();
+    let final_report = format!(
+        "{report}; terminal_observed_invocation_ns={terminal_observed}; final_observed_invocation_ns={} final_operational_wall_overrun={} final_io_ns={:?}; final observation is not part of the preceding durable fence",
+        final_observed,
+        final_observed >= a.wall,
         j.io_ns
-    ))
+    );
+    if snapshot_overrun || terminal_observed >= a.wall || final_observed >= a.wall {
+        Err(format!("operational wall overrun; {final_report}"))
+    } else {
+        Ok(final_report)
+    }
 }
 fn record<S: Store>(
     journal: &mut Journal<S>,
@@ -1187,9 +1225,14 @@ fn accept_report<S: Store>(
     j: &mut Journal<S>,
     s: &mut Projection,
     r: &Report,
+    flag: &AtomicBool,
 ) -> Result<bool> {
+    if r.result.is_err() {
+        flag.store(true, Ordering::Release);
+    }
     let result = terminal_event(p, a, r).and_then(|e| record(j, s, e, p, a));
     if let Err(error) = result {
+        flag.store(true, Ordering::Release);
         if j.frozen {
             return Err(error);
         }
@@ -1233,6 +1276,57 @@ fn unknown_report(s: &Projection, worker: usize) -> Option<Report> {
         result: Err(f),
     })
 }
+// A local credit ends only when its matching report is consumed. Durable credit
+// ends only at the terminal fence; a frozen writer retains that reservation.
+#[allow(clippy::too_many_arguments)]
+fn handle_report<S: Store>(
+    p: &Plan,
+    a: &Authority,
+    j: &mut Journal<S>,
+    s: &mut Projection,
+    r: &Report,
+    outstanding: &mut [bool],
+    flag: &AtomicBool,
+    failure: &mut Option<String>,
+    live: &mut Vec<String>,
+) {
+    let worker = r.task.worker;
+    let expected = worker < outstanding.len()
+        && outstanding[worker]
+        && s.active[worker] == Some(r.task.attempt)
+        && s.attempts.get(&r.task.attempt).is_some_and(|t| {
+            !t.terminal
+                && t.ordinal == r.task.ordinal
+                && t.worker as usize == worker
+                && t.session == a.session
+        });
+    let result = if !expected {
+        Err("unexpected worker/attempt/task identity".into())
+    } else if j.frozen {
+        Err("journal frozen; report not committed".into())
+    } else {
+        accept_report(p, a, j, s, r, flag)
+    };
+    match result {
+        Ok(false) => {}
+        Ok(true) => {
+            flag.store(true, Ordering::Release);
+            failure.get_or_insert("task/result failure".into());
+        }
+        Err(e) => {
+            flag.store(true, Ordering::Release);
+            failure.get_or_insert(e);
+            // At most P bounded observations, including identity failures. The
+            // durable ledger remains authoritative when extra reports appear.
+            if live.len() < outstanding.len() {
+                live.push(bounded_text(&format!("{r:?}"), 512).0.to_owned());
+            }
+        }
+    }
+    if expected {
+        outstanding[worker] = false;
+    }
+}
 #[allow(clippy::too_many_arguments)] // private coordinator with explicit invocation clock
 fn coordinate<S: Store, F>(
     p: &Plan,
@@ -1243,6 +1337,7 @@ fn coordinate<S: Store, F>(
     executor: &F,
     cancel: &dyn Fn() -> Result<bool>,
     started: Instant,
+    #[cfg(test)] probe: Option<&tests::revision::Probe>,
 ) -> Result<()>
 where
     F: Fn(CanonicalMapping, &AtomicBool, Instant) -> std::result::Result<[u32; 3], Failure> + Sync,
@@ -1274,6 +1369,10 @@ where
                 .spawn_scoped(scope, move || {
                     while let Ok(task) = task_rx.recv() {
                         #[cfg(test)]
+                        if probe.is_some_and(|p| p.before_task(&task)) {
+                            break;
+                        }
+                        #[cfg(test)]
                         if tests::DISCONNECT.swap(false, Ordering::AcqRel) {
                             break;
                         }
@@ -1303,19 +1402,27 @@ where
                         }
                         #[cfg(test)]
                         let ordinal = task.ordinal;
-                        if results
-                            .send(Report {
-                                task,
-                                start,
-                                end,
-                                result,
-                            })
-                            .is_err()
-                        {
+                        let report = Report {
+                            task,
+                            start,
+                            end,
+                            result,
+                        };
+                        #[cfg(test)]
+                        let report = if let Some(p) = probe {
+                            p.mutate_report(report)
+                        } else {
+                            report
+                        };
+                        if results.send(report).is_err() {
                             break;
                         }
                         #[cfg(test)]
                         tests::after_report(ordinal);
+                        #[cfg(test)]
+                        if let Some(p) = probe {
+                            p.after_report(ordinal, flag);
+                        }
                     }
                 })
                 .map_err(err)?;
@@ -1340,8 +1447,9 @@ where
                 failure.get_or_insert("cancelled/session deadline".into());
             }
             if !flag.load(Ordering::Acquire) {
-                for (worker, busy) in outstanding.iter_mut().enumerate() {
-                    if *busy || next == a.scope.len() || flag.load(Ordering::Acquire) {
+                for worker in 0..outstanding.len() {
+                    if outstanding[worker] || next == a.scope.len() || flag.load(Ordering::Acquire)
+                    {
                         continue;
                     }
                     let admitted = ns(started.elapsed());
@@ -1351,7 +1459,9 @@ where
                         break;
                     }
                     let ordinal = a.scope[next];
-                    let attempt = state.counters.values[0]
+                    let attempt = state
+                        .counters
+                        .admitted()
                         .checked_add(1)
                         .ok_or("attempt overflow")?;
                     let origin = Instant::now();
@@ -1382,7 +1492,7 @@ where
                         break;
                     }
                     next += 1;
-                    *busy = true;
+                    outstanding[worker] = true;
                     let task = Task {
                         ordinal,
                         attempt,
@@ -1433,11 +1543,17 @@ where
                             end: t,
                             result: Err(f),
                         };
-                        if let Err(e) = accept_report(p, a, journal, state, &r) {
-                            failure.get_or_insert(e);
-                            live.push(bounded_text(&format!("{r:?}"), 512).0.to_owned());
-                        }
-                        *busy = false;
+                        handle_report(
+                            p,
+                            a,
+                            journal,
+                            state,
+                            &r,
+                            &mut outstanding,
+                            &flag,
+                            &mut failure,
+                            &mut live,
+                        );
                         break;
                     }
                 }
@@ -1449,34 +1565,33 @@ where
             if outstanding.iter().all(|b| !*b) {
                 break;
             }
-            let received = guard
-                .receiver
-                .as_ref()
-                .unwrap()
-                .recv_timeout(Duration::from_millis(100));
+            #[cfg(test)]
+            let forced_timeout = probe
+                .is_some_and(|p| p.force_timeout(|| handles[0].is_finished(), &outstanding, state));
+            #[cfg(not(test))]
+            let forced_timeout = false;
+            let received = if forced_timeout {
+                Err(mpsc::RecvTimeoutError::Timeout)
+            } else {
+                guard
+                    .receiver
+                    .as_ref()
+                    .unwrap()
+                    .recv_timeout(Duration::from_millis(100))
+            };
             match received {
                 Ok(r) => {
-                    ensure(
-                        r.task.worker < outstanding.len() && outstanding[r.task.worker],
-                        "unexpected worker identity",
-                    )?;
-                    if journal.frozen {
-                        live.push(bounded_text(&format!("{r:?}"), 512).0.to_owned());
-                    } else {
-                        match accept_report(p, a, journal, state, &r) {
-                            Ok(true) => {
-                                flag.store(true, Ordering::Release);
-                                failure.get_or_insert("task/result failure".into());
-                            }
-                            Err(e) => {
-                                flag.store(true, Ordering::Release);
-                                failure.get_or_insert(e);
-                                live.push(bounded_text(&format!("{r:?}"), 512).0.to_owned());
-                            }
-                            _ => {}
-                        }
-                    }
-                    outstanding[r.task.worker] = false;
+                    handle_report(
+                        p,
+                        a,
+                        journal,
+                        state,
+                        &r,
+                        &mut outstanding,
+                        &flag,
+                        &mut failure,
+                        &mut live,
+                    );
                 }
                 Err(mpsc::RecvTimeoutError::Timeout) => {
                     // Do not classify a finished worker until queued reports have
@@ -1486,35 +1601,43 @@ where
                         .enumerate()
                         .any(|(i, h)| outstanding[i] && h.is_finished())
                     {
+                        #[cfg(test)]
+                        if let Some(p) = probe {
+                            p.before_fallback();
+                        }
                         match guard.receiver.as_ref().unwrap().try_recv() {
                             Ok(r) => {
-                                if journal.frozen {
-                                    live.push(bounded_text(&format!("{r:?}"), 512).0.to_owned());
-                                } else if let Err(e) = accept_report(p, a, journal, state, &r) {
-                                    failure.get_or_insert(e);
-                                }
-                                outstanding[r.task.worker] = false;
+                                handle_report(
+                                    p,
+                                    a,
+                                    journal,
+                                    state,
+                                    &r,
+                                    &mut outstanding,
+                                    &flag,
+                                    &mut failure,
+                                    &mut live,
+                                );
                             }
                             Err(_) => {
                                 flag.store(true, Ordering::Release);
                                 failure.get_or_insert("worker ended without report".into());
-                                for (worker, busy) in outstanding.iter_mut().enumerate() {
-                                    if *busy && handles[worker].is_finished() {
-                                        if let Some(r) = unknown_report(state, worker) {
-                                            if !journal.frozen {
-                                                if let Err(e) =
-                                                    accept_report(p, a, journal, state, &r)
-                                                {
-                                                    failure.get_or_insert(e);
-                                                }
-                                            } else {
-                                                live.push(format!(
-                                                    "unknown worker={worker} attempt={}",
-                                                    r.task.attempt
-                                                ));
-                                            }
-                                        }
-                                        *busy = false;
+                                for worker in 0..outstanding.len() {
+                                    if outstanding[worker]
+                                        && handles[worker].is_finished()
+                                        && let Some(r) = unknown_report(state, worker)
+                                    {
+                                        handle_report(
+                                            p,
+                                            a,
+                                            journal,
+                                            state,
+                                            &r,
+                                            &mut outstanding,
+                                            &flag,
+                                            &mut failure,
+                                            &mut live,
+                                        );
                                     }
                                 }
                             }
@@ -1524,21 +1647,21 @@ where
                 Err(mpsc::RecvTimeoutError::Disconnected) => {
                     flag.store(true, Ordering::Release);
                     failure.get_or_insert("result channel disconnected".into());
-                    for (worker, busy) in outstanding.iter_mut().enumerate() {
-                        if *busy {
-                            if let Some(r) = unknown_report(state, worker) {
-                                if !journal.frozen {
-                                    if let Err(e) = accept_report(p, a, journal, state, &r) {
-                                        failure.get_or_insert(e);
-                                    }
-                                } else {
-                                    live.push(format!(
-                                        "unknown worker={worker} attempt={}",
-                                        r.task.attempt
-                                    ));
-                                }
-                            }
-                            *busy = false;
+                    for worker in 0..outstanding.len() {
+                        if outstanding[worker]
+                            && let Some(r) = unknown_report(state, worker)
+                        {
+                            handle_report(
+                                p,
+                                a,
+                                journal,
+                                state,
+                                &r,
+                                &mut outstanding,
+                                &flag,
+                                &mut failure,
+                                &mut live,
+                            );
                         }
                     }
                 }
@@ -1555,6 +1678,14 @@ where
             ));
         }
         let elapsed = ns(started.elapsed());
+        #[cfg(test)]
+        let elapsed = probe.map_or(elapsed, |p| p.closure_elapsed(elapsed, a.wall));
+        if elapsed >= a.wall {
+            failure.get_or_insert(format!(
+                "operational wall overrun before session closure: observed={elapsed} limit={}",
+                a.wall
+            ));
+        }
         let mut counters = state.counters.clone();
         counters.closed_wall = add(counters.closed_wall, elapsed)?;
         let failed = failure.is_some() || next != a.scope.len();
@@ -1577,7 +1708,11 @@ where
             a,
         )?;
         if let Some(e) = failure {
-            Err(e)
+            Err(if live.is_empty() {
+                e
+            } else {
+                format!("{e}; bounded live reports={live:?}")
+            })
         } else {
             ensure(!failed, "incomplete session")
         }
@@ -1637,24 +1772,37 @@ fn cancel_requested(root: &Path, p: &Plan, session: u64) -> Result<bool> {
     Ok(true)
 }
 fn summary(s: &Projection) -> String {
+    let outstanding = s.outstanding_attempts();
+    let progress_unavailable =
+        outstanding > 0 || s.counters.observation_unavailable || s.counters.unknown() > 0;
     format!(
-        "admitted={} started={} start_unavailable={} reserved_boards={} known_evaluated={} observed_complete={} observed_validated={} canonical_count={} failed={} cancelled={} unknown={} remaining={} closed_wall_ns={} reserved_wall_ns={} source_published={} observation_unavailable={}",
-        s.counters.values[0],
+        "admitted={} started={} start_unavailable={} reserved_boards={} known_evaluated={} observed_complete={} observed_validated={} canonical_count={} failed={} cancelled={} unknown={} remaining={} closed_wall_ns={} reserved_wall_ns={} source_published={} observation_unavailable={} outstanding_attempts={} execution_progress_unavailable={} session={} session_state={}; unknown counts recorded classifications, not unresolved execution progress",
+        s.counters.admitted(),
         s.counters.values[1],
         s.counters.values[2],
-        s.counters.values[3],
+        s.counters.reserved_boards(),
         s.counters.values[4],
         s.counters.values[5],
         s.counters.values[6],
-        s.counters.values[7],
+        s.counters.committed(),
         s.counters.values[8],
         s.counters.values[9],
-        s.counters.values[10],
+        s.counters.unknown(),
         s.counters.values[11],
         s.counters.closed_wall,
         s.counters.reserved_wall,
         s.counters.published,
-        s.counters.observation_unavailable
+        s.counters.observation_unavailable,
+        outstanding,
+        progress_unavailable,
+        s.session,
+        if s.session == 0 {
+            "not_opened"
+        } else if s.session_closed {
+            "closed_or_recovered"
+        } else {
+            "open_or_interrupted"
+        }
     )
 }
 pub fn run(args: Vec<String>) -> Result<String> {
@@ -1748,11 +1896,11 @@ pub fn run(args: Vec<String>) -> Result<String> {
         )?;
     }
     if matches!(call.command.as_str(), "start" | "resume") {
+        ensure(!a.scope.is_empty() && p.kind != 1, "execution scope/kind")?;
         ensure(
             !cfg!(debug_assertions),
             "genuine execution requires release",
         )?;
-        ensure(!a.scope.is_empty() && p.kind != 1, "execution scope/kind")?;
     }
     if call.command != "start" {
         ensure(
@@ -1827,11 +1975,11 @@ pub fn run(args: Vec<String>) -> Result<String> {
         let mut counters = state.counters.clone();
         counters.closed_wall = add(counters.closed_wall, elapsed)?;
         let mut w = Encoder::default();
-        w.u8(5);
+        w.u8(if elapsed >= a.wall { 2 } else { 5 });
         w.u64(elapsed);
-        w.u8(0);
-        w.u64(0);
-        w.u64(0);
+        w.u8(if elapsed >= a.wall { 2 } else { 0 });
+        w.u64(if elapsed >= a.wall { a.wall } else { 0 });
+        w.u64(if elapsed >= a.wall { elapsed } else { 0 });
         counters.encode(&mut w);
         record(
             &mut j,
@@ -1857,27 +2005,20 @@ pub fn run(args: Vec<String>) -> Result<String> {
             &genuine,
             &check,
             started,
+            #[cfg(test)]
+            None,
         ) {
             let evidence = finish(&root, &p, &a, &mut j, &mut state, started, 2)
                 .unwrap_or_else(|failure| failure);
             return Err(format!("{e}; {evidence}"));
         }
     }
-    if state.counters.values[7] != COUNT as u64 {
+    if state.counters.committed() != COUNT as u64 {
         return finish(&root, &p, &a, &mut j, &mut state, started, 3);
     }
     let publication = (|| -> Result<()> {
         ensure(p.kind == 3, "calibration cannot publish complete source")?;
-        let records = state
-            .committed
-            .iter()
-            .zip(inventory.mappings())
-            .map(|(c, m)| {
-                let [w, _, t] = c.ok_or("missing committed record")?;
-                CanonicalOutcomeRecord::new(m, ExactOutcomeCounts::new(w, t).map_err(err)?)
-                    .map_err(err)
-            })
-            .collect::<Result<Vec<_>>>()?;
+        let records = assembly::ordered_records(&state.committed, inventory.mappings())?;
         let mut limits = SourceLimits::ordinary();
         limits.scoped_bytes = a.data as usize;
         limits.duration = phase_remaining(started, &a)?;

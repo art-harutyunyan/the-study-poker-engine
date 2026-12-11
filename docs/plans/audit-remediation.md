@@ -167,6 +167,13 @@ The new [native generator](../reviews/pe6-4-p2-6-generator-design.md) supplies
 journal/admission/recovery and synthetic fault cases prospectively; that does not
 retroactively certify R2 or prove genuine native-run behavior.
 
+The subsequent [independent P2.6-B review](../reviews/independent-p2-6-b-acceptance-2026-12-12.md)
+found P26-01 (Important), P26-02–04 (Minor) and P26-05 (Informational).
+[P2.6-B-R1](../reviews/pe6-4-p2-6-b-r1-corrections.md) is the separately authorized
+focused correction, with synthetic regression/ordinary verification and fresh
+review; generator acceptance remains pending. This prospective work does not
+close historical R2 findings or authorize genuine generation/scaling.
+
 **Action / disposition:** adopt task-level routine-development permission in AGENTS
 now. Keep expensive mathematical work concretely approved. Preserve failures,
 trigger values, attempted/consumed/unknown counts and durable recoverable state

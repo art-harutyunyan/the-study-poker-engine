@@ -395,10 +395,10 @@ fn complete_synthetic_source_integrity_coverage_corruption_and_ownership() {
     // P2.6 case64: reuse this sealed inventory and immutable complete synthetic
     // records. Separate budget; no catalog or genuine lineage is introduced.
     let mut assembly_limits = SourceLimits::ordinary();
-    assembly_limits.encodings = 1;
+    assembly_limits.encodings = 2;
     assembly_limits.attempts = 3;
     assembly_limits.record_visits = 94_016;
-    assembly_limits.hashes = 8;
+    assembly_limits.hashes = 12;
     assembly_limits.input_bytes = 4 << 20;
     assembly_limits.hash_bytes = 4 << 20;
     assembly_limits.output_bytes = 2 << 20;
@@ -412,6 +412,24 @@ fn complete_synthetic_source_integrity_coverage_corruption_and_ownership() {
     .unwrap();
     let mut assembly_reference = ReferenceWork::default();
     assert_eq!(assembly_reference.identity(&candidate), candidate_id);
+    // Reuse this existing complete inventory, with no additional catalog. Fill
+    // ordinal slots in reverse completion order and take the actual production
+    // assembly handoff; final bytes must equal the independently validated source.
+    let mut reverse_commits = vec![None; source.records().len()];
+    for (ordinal, record) in source.records().iter().enumerate().rev() {
+        reverse_commits[ordinal] = Some([
+            record.counts().wins(),
+            record.counts().losses(),
+            record.counts().ties(),
+        ]);
+    }
+    let assembled =
+        generator_assembly::ordered_records(&reverse_commits, inventory.mappings()).unwrap();
+    let reordered = encode_candidate(&manifest(), &assembled, &mut assembly_budget).unwrap();
+    assert_eq!(
+        reordered, candidate,
+        "completion order changed complete source bytes"
+    );
     let fixture_dir = std::env::current_dir()
         .unwrap()
         .join("target")
@@ -457,7 +475,7 @@ fn complete_synthetic_source_integrity_coverage_corruption_and_ownership() {
     let retained = std::fs::read(fixture_dir.join("synthetic-unpublished.candidate")).unwrap();
     assert_eq!(retained, candidate);
     let assembly_usage = assembly_budget.usage();
-    assert!(assembly_usage.hashes() + assembly_reference.hashes <= 8);
+    assert!(assembly_usage.hashes() + assembly_reference.hashes <= 12);
     assert!(assembly_usage.hash_bytes() + assembly_reference.bytes <= 4 << 20);
     assert_eq!(assembly_usage.record_visits(), 94_016);
     assert!(generator_assembly::file_operations() + 2 <= 32); // directory/read plus helper operations

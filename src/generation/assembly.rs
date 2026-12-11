@@ -5,12 +5,39 @@ use std::{
     path::Path,
 };
 use study_poker_engine::{
-    matchup_outcomes::CanonicalOutcomeRecord,
+    matchup_outcomes::{CanonicalOutcomeRecord, ExactOutcomeCounts},
     matchup_source::{
         ContentDigest, SourceBudget, SourceCandidate, SourceIdentity, SourceInventory,
         SourceManifest, encode_candidate_with_identity,
     },
+    matchup_symmetry::CanonicalMapping,
 };
+
+/// Completion order never participates in encoding: rows are reconstructed in
+/// the sealed inventory order from the coordinator's ordinal-indexed commits.
+pub(crate) fn ordered_records(
+    committed: &[Option<[u32; 3]>],
+    mappings: &[CanonicalMapping],
+) -> Result<Vec<CanonicalOutcomeRecord>, String> {
+    if committed.len() != mappings.len() {
+        return Err("committed inventory length".into());
+    }
+    committed
+        .iter()
+        .zip(mappings)
+        .map(|(c, m)| {
+            let [w, l, t] = c.ok_or("missing committed record")?;
+            if u64::from(w) + u64::from(l) + u64::from(t) != 1_712_304 {
+                return Err("committed conservation".into());
+            }
+            CanonicalOutcomeRecord::new(
+                m,
+                ExactOutcomeCounts::new(w, t).map_err(|e| e.to_string())?,
+            )
+            .map_err(|e| e.to_string())
+        })
+        .collect()
+}
 #[cfg(test)]
 static FILE_OPERATIONS: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
 #[cfg(test)]

@@ -394,6 +394,18 @@ pub(super) struct Counters {
     pub observation_unavailable: bool,
 }
 impl Counters {
+    pub fn admitted(&self) -> u64 {
+        self.values[0]
+    }
+    pub fn reserved_boards(&self) -> u64 {
+        self.values[3]
+    }
+    pub fn committed(&self) -> u64 {
+        self.values[7]
+    }
+    pub fn unknown(&self) -> u64 {
+        self.values[10]
+    }
     pub fn encode(&self, w: &mut Encoder) {
         for &v in &self.values {
             w.u64(v)
@@ -484,6 +496,9 @@ pub(super) struct Projection {
     pub last_segment: u64,
 }
 impl Projection {
+    pub fn outstanding_attempts(&self) -> usize {
+        self.attempts.values().filter(|a| !a.terminal).count()
+    }
     pub fn new(plan: &Plan) -> Self {
         let mut counters = Counters::default();
         counters.values[11] = plan.scope.len() as u64;
