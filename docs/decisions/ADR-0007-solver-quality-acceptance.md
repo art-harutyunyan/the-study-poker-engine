@@ -1,5 +1,7 @@
 # ADR-0007 — Restricted HU solver-quality metrics and acceptance
 
+> PE-AUD-01 status clarification: dated task-only authorization and pending labels below are historical. Accepted mathematical decisions remain unchanged. [PROJECT_STATUS](../../PROJECT_STATUS.md) records current implementation and acceptance; no execution is authorized by this note.
+
 Status: **ACCEPTED within scope — explicit product-owner approval, 2026-12-10**
 
 Date: 2026-12-10
