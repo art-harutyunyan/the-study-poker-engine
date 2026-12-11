@@ -162,23 +162,17 @@ impl Profile {
     }
     pub fn action_policy(&self, position: Position) -> Result<ActionPolicy, HuError> {
         let probabilities = &self.strategies[offset(position)..offset(position) + HANDS];
-        if probabilities.iter().any(|p| {
-            let [fold, primary] = p.probabilities();
-            fold != 1.0 - primary
-        }) {
-            return Err(input(InputError::PolicyRepresentation));
-        }
         let role = match position {
             Position::SmallBlindButton => PolicyRole::SmallBlindShove,
             Position::BigBlind => PolicyRole::BigBlindCall,
         };
-        ActionPolicy::new(
+        ActionPolicy::from_pairs(
             role,
             self.index
                 .hands()
                 .iter()
                 .copied()
-                .zip(probabilities.iter().map(|p| p.probabilities()[1])),
+                .zip(probabilities.iter().map(|p| p.probabilities())),
         )
         .map_err(|_| input(InputError::PolicyRepresentation))
     }

@@ -300,12 +300,10 @@ where
     source
         .check_config(original.config())
         .map_err(ResponseError::Payoff)?;
-    let zero = original
-        .profile()
-        .index()
-        .hands()
-        .iter()
-        .all(|&h| policy.probability(h) == 0.0);
+    let zero = original.profile().index().hands().iter().all(|&h| {
+        policy.probability(h) == 0.0
+            && (position == Position::BigBlind || policy.fold_probability(h) == 1.0)
+    });
     let mut state = GameState::new(original.config()).expect("validated config");
     if position == Position::BigBlind {
         state = state

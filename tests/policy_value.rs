@@ -148,6 +148,164 @@ fn sparse(hero: Combo, villain: Combo, q: BinaryStrategy, c: BinaryStrategy) -> 
 fn binary(p: f64) -> BinaryStrategy {
     BinaryStrategy::new([1.0 - p, p]).unwrap()
 }
+
+#[test]
+fn aud02_sparse_decimals_reach_general_value_and_legal_response_rows() {
+    use study_poker_engine::game::{Action, GameState};
+    use study_poker_engine::information::Observation;
+    use study_poker_engine::verification::best_response as br;
+    let hero = hand("As", "Kh");
+    let villain = hand("Qc", "Qd");
+    let mut total_visits = 0;
+    let mut total_calls = 0;
+    for pair in [
+        [0.1, 0.9],
+        [0.2, 0.8],
+        [1.0 / 6.0, 5.0 / 6.0],
+        [0.5, 0.5],
+        [0.0, 1.0],
+        [1.0, 0.0],
+    ] {
+        let strategy = BinaryStrategy::new(pair).unwrap();
+        let p = sparse(hero, villain, strategy, strategy);
+        let mut source = BoundedPayoffs::new(config(), 1, |deal| -> Result<_, Infallible> {
+            assert_eq!(deal, PrivateDeal::new(hero, villain).unwrap());
+            Ok(Some(
+                MatchupPayoff::reference(config(), deal, -300.0).unwrap(),
+            ))
+        });
+        let mut budget = VerificationBudget::new(1, 0).unwrap();
+        let v = evaluate_supplied(&p, &mut source, &mut budget).unwrap();
+        let q = pair[1];
+        let called = q * q / 1_624_350.0;
+        let expected = -50.0 + 150.0 * q / 1326.0 - 400.0 * called;
+        assert!((v.values()[0].chips() - expected).abs() < 1e-11);
+        for (actual, expected) in
+            v.branch_masses()
+                .into_iter()
+                .zip([1.0 - q / 1326.0, q / 1326.0 - called, called])
+        {
+            assert!((actual - expected).abs() < 1e-13);
+        }
+        total_visits += budget.used().pair_visits;
+        total_calls += budget.used().callback_attempts;
+    }
+    let p = sparse(
+        hero,
+        villain,
+        BinaryStrategy::new([0.1, 0.9]).unwrap(),
+        BinaryStrategy::new([0.2, 0.8]).unwrap(),
+    );
+    let before = p.profile().clone();
+    let mut budget = br::ResponseBudget::new(2450, 0).unwrap();
+    let mut source = BoundedPayoffs::new(config(), 2, |deal| -> Result<_, Infallible> {
+        Ok(Some(
+            MatchupPayoff::reference(config(), deal, -300.0).unwrap(),
+        ))
+    });
+    for position in [Position::SmallBlindButton, Position::BigBlind] {
+        let mut state = GameState::new(config()).unwrap();
+        if position == Position::BigBlind {
+            state = state
+                .apply_action(config().seat(Position::SmallBlindButton), Action::Shove)
+                .unwrap();
+        }
+        let obs = Observation::new(
+            &state,
+            config().seat(position),
+            if position == Position::SmallBlindButton {
+                hero
+            } else {
+                villain
+            },
+        )
+        .unwrap();
+        let row = br::evaluate_information_set(&p, &obs, &mut source, &mut budget).unwrap();
+        let expected = if position == Position::SmallBlindButton {
+            100.0 - 320.0 / 1225.0
+        } else {
+            300.0
+        };
+        assert!((row.primary().unwrap().chips() - expected).abs() < 1e-10);
+        assert_eq!(row.ordering(), br::ComputedOrdering::Primary);
+        assert_eq!(row.strategy().probabilities(), [0.0, 1.0]);
+        if position == Position::BigBlind {
+            assert!((row.reach() - 0.9 / 1225.0).abs() < 1e-15);
+        }
+    }
+    assert_eq!(before, *p.profile());
+    total_visits += budget.used().pair_visits;
+    total_calls += budget.used().callback_attempts;
+    assert_eq!(total_visits, 2455);
+    assert_eq!(total_calls, 7);
+    assert!(total_visits <= 30000 && total_calls <= 30000);
+}
+
+#[test]
+fn aud02_tiny_general_branches_and_complete_zero_path_response_checks() {
+    use study_poker_engine::cfr::regret_match;
+    use study_poker_engine::verification::best_response as br;
+    let hero = hand("As", "Kh");
+    let tiny = regret_match([1e-20, 1.0]).unwrap();
+    let solver = HuSolver::new(config());
+    let profile_with = |all_sb: bool, bb: BinaryStrategy| {
+        FrozenPolicy::from_profile(
+            Profile::new(
+                solver.index().clone(),
+                solver.index().keys().iter().cloned().map(|key| {
+                    let p = if key.position() == Position::BigBlind {
+                        bb
+                    } else if all_sb || key.own_hand() == hero {
+                        tiny
+                    } else {
+                        BinaryStrategy::new([1.0, 0.0]).unwrap()
+                    };
+                    (key, p)
+                }),
+            )
+            .unwrap(),
+        )
+    };
+    let mut zero = BoundedPayoffs::new(config(), 1225, |deal| -> Result<_, Infallible> {
+        Ok(Some(MatchupPayoff::reference(config(), deal, 0.0).unwrap()))
+    });
+    let p = profile_with(false, tiny);
+    let mut budget = VerificationBudget::new(1225, 0).unwrap();
+    let v = evaluate_supplied(&p, &mut zero, &mut budget).unwrap();
+    assert!((v.branch_masses()[1] / (1e-20 / 1326.0) - 1.0).abs() < 1e-13);
+    assert_eq!(budget.used().pair_visits, 1225);
+    assert_eq!(budget.used().callback_attempts, 1225);
+    let p = profile_with(true, BinaryStrategy::new([1.0, 0.0]).unwrap());
+    let mut budget = VerificationBudget::new(0, 0).unwrap();
+    let v = evaluate_supplied(&p, &mut zero, &mut budget).unwrap();
+    assert!((v.branch_masses()[0] / 1e-20 - 1.0).abs() < 1e-13);
+    let mut responses = br::ResponseBudget::new(0, 0).unwrap();
+    for (position, p, expected) in [
+        (Position::SmallBlindButton, p, 100.0),
+        (
+            Position::BigBlind,
+            FrozenPolicy::from_profile(profile(0.0, 0.9)),
+            50.0,
+        ),
+    ] {
+        let r = br::evaluate_supplied(&p, position, &mut zero, &mut responses).unwrap();
+        let checked_policy = FrozenPolicy::from_profile(r.profile().clone());
+        let independent = evaluate_supplied(&checked_policy, &mut zero, &mut budget).unwrap();
+        assert_eq!(
+            independent.values()[if position == Position::SmallBlindButton {
+                0
+            } else {
+                1
+            }]
+            .chips(),
+            expected
+        );
+        let verified = br::verify_response(&r, &independent, Some(1e-7)).unwrap();
+        assert_eq!(verified.within_budget(), None); // supplied provenance remains uncertified
+    }
+    assert_eq!(responses.used().pair_visits, 0);
+    assert_eq!(budget.used().pair_visits, 0);
+}
 #[test]
 fn sparse_historical_blockers_and_zero_coefficients_use_actual_pe4_path() {
     let hero = hand("As", "Kh");
@@ -330,20 +488,27 @@ fn sparse_tiny_positive_products_fail_instead_of_skipping_reached_calls() {
         assert_eq!(none.requests(), 0);
     }
     let lost_fold = study_poker_engine::cfr::regret_match([f64::from_bits(1), 1.0]).unwrap();
+    let retained = sparse(hero, villain, lost_fold, binary(1.0));
+    assert_eq!(
+        retained
+            .profile()
+            .action_policy(Position::SmallBlindButton)
+            .unwrap()
+            .fold_probability(hero),
+        f64::from_bits(1)
+    );
     let mut none = BoundedPayoffs::new(
         config(),
         0,
         |_| -> Result<Option<MatchupPayoff>, Infallible> { panic!() },
     );
     assert!(matches!(
-        evaluate_supplied(
-            &sparse(hero, villain, lost_fold, binary(1.0)),
-            &mut none,
-            &mut work
-        ),
-        Err(VerificationError::Profile(_))
+        evaluate_supplied(&retained, &mut none, &mut work),
+        Err(VerificationError::Payoff(
+            EvaluationError::WorkloadExceeded { limit: 0 }
+        ))
     ));
-    assert_eq!(work.used().pair_visits, 2);
+    assert_eq!(work.used().pair_visits, 3);
     assert_eq!(work.used().callback_attempts, 0);
 }
 
@@ -410,6 +575,51 @@ fn generated_average_trajectory_uses_exact_profile_and_actual_common_model() {
         let research =
             ResearchResult::extract(&solver, &[], DeclaredSource::Unspecified, None).unwrap();
         let policy = FrozenPolicy::from_research(&research, ProfileTarget::Average).unwrap();
+        // Reuse this existing learned trajectory; no additional training run.
+        for position in [Position::SmallBlindButton, Position::BigBlind] {
+            let converted = policy.profile().action_policy(position).unwrap();
+            for key in policy
+                .profile()
+                .index()
+                .keys()
+                .iter()
+                .filter(|k| k.position() == position)
+            {
+                assert_eq!(
+                    converted.probabilities(key.own_hand()),
+                    policy.profile().strategy(key).unwrap().probabilities()
+                );
+            }
+        }
+        if t == 3 {
+            let hero = hand("As", "Kh");
+            let villain = hand("Qc", "Qd");
+            let index = policy.profile().index();
+            let q = policy
+                .profile()
+                .strategy(index.key(Position::SmallBlindButton, hero))
+                .unwrap();
+            let c = policy
+                .profile()
+                .strategy(index.key(Position::BigBlind, villain))
+                .unwrap();
+            let sparse_average = sparse(hero, villain, q, c);
+            let mut payoffs = BoundedPayoffs::new(config(), 1, |deal| -> Result<_, Infallible> {
+                Ok(Some(
+                    MatchupPayoff::reference(config(), deal, -200.0).unwrap(),
+                ))
+            });
+            let mut sparse_work = VerificationBudget::new(1, 0).unwrap();
+            let supplied =
+                evaluate_supplied(&sparse_average, &mut payoffs, &mut sparse_work).unwrap();
+            let expected = -50.0 * (1325.0 + q.probabilities()[0]) / 1326.0
+                + q.probabilities()[1]
+                    * (100.0 * (1224.0 + c.probabilities()[0]) - 200.0 * c.probabilities()[1])
+                    / 1_624_350.0;
+            assert!((supplied.values()[0].chips() - expected).abs() < 1e-11);
+            assert_eq!(sparse_work.used().pair_visits, 1);
+            assert_eq!(sparse_work.used().callback_attempts, 1);
+        }
         let independent = evaluate_analytic(&policy, &model, &mut work).unwrap();
         let snapshot = evaluate_reference(policy.profile(), &model, &mut cfr_work).unwrap();
         let comparison = compare(&independent, &snapshot, Some(comparison_budget(0))).unwrap();

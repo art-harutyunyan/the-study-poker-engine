@@ -121,6 +121,14 @@ impl Observation {
         self.require_position(Position::SmallBlindButton)?;
         chance::calling_distribution(self.own_hand(), policy).map_err(InformationError::Chance)
     }
+    pub(crate) fn calling_distribution_with_fold(
+        &self,
+        policy: &ActionPolicy,
+    ) -> Result<(CallDistribution, f64), InformationError> {
+        self.require_position(Position::SmallBlindButton)?;
+        chance::calling_distribution_with_fold(self.own_hand(), policy)
+            .map_err(InformationError::Chance)
+    }
     /// Posterior after the actually observed public SB shove, only at BB response.
     pub fn shove_posterior(
         &self,

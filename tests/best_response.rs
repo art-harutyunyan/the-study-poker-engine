@@ -341,15 +341,14 @@ fn supplied_identity_and_numerical_failures_preserve_original_and_consumption() 
         BoundedPayoffs::new(cfg, 0, |_| -> Result<Option<MatchupPayoff>, Infallible> {
             panic!()
         });
-    assert!(matches!(
-        evaluate_information_set(
-            &original,
-            &observation(&original, Position::SmallBlindButton, hero),
-            &mut source,
-            &mut work
-        ),
-        Err(ResponseError::Profile(_))
-    ));
+    // Reverse-complement mismatch is no longer a representation error. Check
+    // retention directly; the actual unsupported operations below remain errors.
+    let retained = original
+        .profile()
+        .action_policy(Position::BigBlind)
+        .unwrap();
+    assert_eq!(retained.probabilities(hero), nonfaithful.probabilities());
+    assert_eq!(retained.fold_probability(hero), f64::from_bits(1));
     assert_eq!(work.used().pair_visits, 0);
     let p = policy(cfg, 0.5, 0.5);
     let other = GameConfig::new(SeatId::new(99), SeatId::new(42), 1000, 50, 100).unwrap();

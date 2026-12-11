@@ -112,7 +112,7 @@ fn canonical_bijection_complete_profiles_and_strict_configuration_identity() {
     ));
 }
 #[test]
-fn action_policy_conversion_preserves_roles_and_rejects_tiny_mass_loss() {
+fn action_policy_conversion_preserves_roles_and_tiny_mass() {
     let index = InformationSets::new(config());
     let uniform = Profile::uniform(index.clone());
     let sb = uniform.action_policy(Position::SmallBlindButton).unwrap();
@@ -130,11 +130,65 @@ fn action_policy_conversion_preserves_roles_and_rejects_tiny_mass_loss() {
         assert_eq!(bb.fold_probability(*h), 0.5);
     }
     let tiny = profile(&index, |_, _| regret_match([1e-20, 1.0]).unwrap());
-    assert!(matches!(
-        tiny.action_policy(Position::SmallBlindButton),
-        Err(HuError::Input(InputError::PolicyRepresentation))
-    ));
+    let retained = tiny.action_policy(Position::SmallBlindButton).unwrap();
+    for h in index.hands() {
+        assert_eq!(retained.fold_probability(*h), 1e-20);
+    }
     assert!(tiny.strategy(&index.keys()[0]).unwrap().probabilities()[0] > 0.0);
+}
+
+#[test]
+fn aud02_decimal_and_internal_pairs_survive_profile_conversion() {
+    let index = InformationSets::new(config());
+    for pair in [
+        [0.1, 0.9],
+        [0.2, 0.8],
+        [1.0 / 6.0, 5.0 / 6.0],
+        [0.5, 0.5],
+        [0.0, 1.0],
+        [1.0, 0.0],
+    ] {
+        let strategy = BinaryStrategy::new(pair).unwrap();
+        let p = profile(&index, |_, _| strategy);
+        for (position, role) in [
+            (
+                Position::SmallBlindButton,
+                study_poker_engine::chance::PolicyRole::SmallBlindShove,
+            ),
+            (
+                Position::BigBlind,
+                study_poker_engine::chance::PolicyRole::BigBlindCall,
+            ),
+        ] {
+            let converted = p.action_policy(position).unwrap();
+            assert_eq!(converted.role(), role);
+            for h in index.hands() {
+                assert_eq!(
+                    [converted.fold_probability(*h), converted.probability(*h)],
+                    strategy.probabilities()
+                );
+            }
+        }
+    }
+    for regrets in [
+        [1e-20, 1.0],
+        [1.0, 1e-20],
+        [f64::from_bits(1), 1.0],
+        [1.0, f64::from_bits(1)],
+        [1.0, 9.0],
+    ] {
+        let strategy = regret_match(regrets).unwrap();
+        let p = profile(&index, |_, _| strategy);
+        for position in [Position::SmallBlindButton, Position::BigBlind] {
+            let converted = p.action_policy(position).unwrap();
+            for h in index.hands() {
+                assert_eq!(
+                    [converted.fold_probability(*h), converted.probability(*h)],
+                    strategy.probabilities()
+                );
+            }
+        }
+    }
 }
 #[test]
 fn explicit_task_limits_are_validated_and_counters_start_empty() {
@@ -789,6 +843,20 @@ fn bounded_analytic_100_iteration_reference_trajectory() {
             last = Some(solver.step_reference(&model, &mut budget).unwrap());
         }
         let avg = solver.average_profile().unwrap().unwrap();
+        for position in [Position::SmallBlindButton, Position::BigBlind] {
+            let converted = avg.action_policy(position).unwrap();
+            for key in solver
+                .index()
+                .keys()
+                .iter()
+                .filter(|k| k.position() == position)
+            {
+                assert_eq!(
+                    converted.probabilities(key.own_hand()),
+                    avg.strategy(key).unwrap().probabilities()
+                );
+            }
+        }
         let value = evaluate_reference(&avg, &model, &mut budget)
             .unwrap()
             .whole_chips();

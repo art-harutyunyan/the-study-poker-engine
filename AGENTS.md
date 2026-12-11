@@ -137,7 +137,8 @@ Historical per-task allocations remain in their dated review records.
   regret gives uniform current; zero accumulated own reach gives UndefinedAverage.
   Preserve independently retained tiny components, strict scalar/normalization
   checks, explicit product/ratio/third-residual/nonfinite failures; no clipping.
-  AUD-01 remains open: do not silently remove its guard or alter downstream contracts.
+  Preserve actual pairs across the owner-authorized verification boundary;
+  never replace a learned component by reverse-complement reconstruction.
 - Kuhn: six ordered J/Q/K deals, twelve own-information keys, all branches even
   at zero current mass, independent five-terminal evaluator. Preserve the existing
   cumulative 1/2/10/100/1000/10000 ordinary trajectory/ceiling. Its 0.01 value test

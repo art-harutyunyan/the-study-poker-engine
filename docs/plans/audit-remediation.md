@@ -1,6 +1,8 @@
 # Independent audit remediation register — PE-AUD-01
 
-Date: 2026-12-12. **Planning only; no technical implementation authorized.**
+Date: 2026-12-12. PE-AUD-01 supplied the owner-accepted planning baseline;
+PE-AUD-02 explicitly authorizes the scoped AUD-01 correction recorded below.
+Other technical tasks require their own authorization.
 Current status belongs in [PROJECT_STATUS](../../PROJECT_STATUS.md).
 
 ## Evidence and interpretation
@@ -8,22 +10,24 @@ Current status belongs in [PROJECT_STATUS](../../PROJECT_STATUS.md).
 The [original audit](../reviews/independent-audit-2026-12-11.md) is preserved verbatim.
 Every original finding below refers to audited revision
 `752366b2f5c8f1ab654d55c546a4630e4c94d3af`; R identifiers refer to that audit's
-immutable citations. Current assessment uses source at
+immutable citations. The original PE-AUD-01 assessment used source at
 `e2db6225577f35a72116f3ba79e4958d1d40f287`, accepted B2/C evidence and P2.6-B's
 synthetic implementation evidence. Static inspection is not new runtime verification.
-No full acceptance audit or mathematical workload was repeated.
+No full acceptance audit or mathematical workload was repeated for PE-AUD-01.
+PE-AUD-02 starts at accepted R1 `2d73ab8439eb4dba52fc15076869d949d1cf88fe`;
+its correction record supplies actual new tests and review evidence for AUD-01 only.
 
 ## Disposition summary
 
 | ID | Original severity | Current disposition | Next milestone |
 | --- | --- | --- | --- |
-| AUD-01 | High for next genuine-verification milestone | Open, priority correction; source defect persists | Focused probability interoperability |
+| AUD-01 | High for next genuine-verification milestone | PE-AUD-02 implemented; ordinary325/0/6, independent source/evidence review0/0/0; closure recommended pending owner acceptance | Focused probability interoperability |
 | AUD-02 | High engineering-MVP/release blocker | Known incomplete milestone, not undisclosed defect | Genuine HU quality acceptance |
 | AUD-03 | Medium | Open, intentional ceilings need separation | Consumer integration / solver feasibility |
 | AUD-04 | Medium | Open, bounded verification enhancement | Reuse existing final Kuhn average |
 | AUD-05 | Medium before activation | Partly resolved by accepted B2/C; independent coverage remains | Targeted independent checks before full generation |
-| AUD-06 | Medium | Addressed and independently reviewed; owner disposition pending | Single status and active-document reconciliation |
-| AUD-07 | Medium | Governance addressed here; historical operational findings remain | Native generator prospective verification |
+| AUD-06 | Medium | Addressed in owner-accepted PE-AUD-01 | Single status and active-document reconciliation |
+| AUD-07 | Medium | Governance addressed in owner-accepted PE-AUD-01; historical operational findings remain | Native generator prospective verification |
 | AUD-08 | Medium, potentially high delivery impact | Open; parallel discovery now explicit | Application-repository applicability study |
 | AUD-09 | Informational now; material future modeling boundary | Preserve, no demonstrated current defect | Future model-specific review |
 
@@ -31,12 +35,19 @@ No full acceptance audit or mathematical workload was repeated.
 
 **Original evidence:** R01–R04; `BinaryStrategy::new`, `Profile::action_policy`,
 general policy-value and BR callers. Valid 0.1/0.9 fails exact reverse-complement
-equality. **Current assessment:** unchanged source still checks `fold != 1-primary`.
+equality. **Pre-correction assessment:** source still checked `fold != 1-primary`.
 `chance::ActionPolicy` stores primary only and reconstructs fold; PE4 fixed-policy
 and PE6 general verification consume that representation. Removing only the guard
 would silently alter a component and would not settle the complete contract.
 
-**Proposed corrective task:** inspect constructors, internally independent ratios,
+The owner explicitly authorizes [PE-AUD-02](../reviews/pe-aud-02-probability-interoperability.md):
+an additive checked [Fold,Primary] ActionPolicy representation and downstream
+use of retained components. The correction preserves scalar constructor semantics,
+independent terminal algebra, numerical failures and runtime limits; no genuine
+solver acceptance or dense general-response milestone follows. Original findings
+remain unchanged; actual RED/GREEN and review evidence are in the correction record.
+
+**Original proposed corrective task:** inspect constructors, internally independent ratios,
 learned averages, role conversion, conditioning, PE4 terminal mixtures and both
 general BR/terminal-check paths. Prefer carrying both validated components through
 independent algebra; alternatively justify explicit bounded conversion error and
