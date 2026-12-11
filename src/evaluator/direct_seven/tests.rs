@@ -5,6 +5,7 @@ use std::fmt::Debug;
 use std::mem::{size_of, size_of_val};
 use std::time::{Duration, Instant};
 
+mod independent;
 mod rank_performance;
 
 type Fixture = (&'static str, HandCategory, [u8; 5]);

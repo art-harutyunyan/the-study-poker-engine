@@ -1,3 +1,7 @@
+// Reuse the unchanged integration-test oracle from private library unit tests.
+#[cfg(test)]
+extern crate self as study_poker_engine;
+
 pub mod cards;
 pub mod cfr;
 pub mod chance;

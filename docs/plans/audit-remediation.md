@@ -4,6 +4,9 @@ Date: 2026-12-12. PE-AUD-01 supplied the owner-accepted planning baseline;
 PE-AUD-02 explicitly authorizes the scoped AUD-01 correction recorded below.
 The PE-AUD-03 owner request accepts that correction and authorizes AUD-04
 independent Kuhn verification; its approved design and implementation are recorded below.
+The PE-AUD-04 request accepts PE-AUD-03 and closes AUD-04 within Kuhn scope;
+targeted AUD-05 direct/independent-oracle verification is authorized and implemented
+under its explicitly owner-approved written corpus/design.
 Other technical tasks require their own authorization.
 Current status belongs in [PROJECT_STATUS](../../PROJECT_STATUS.md).
 
@@ -26,8 +29,8 @@ its correction record supplies actual new tests and review evidence for AUD-01 o
 | AUD-01 | High for next genuine-verification milestone | Closed by explicit PE-AUD-03 owner acceptance of PE-AUD-02, within verified interoperability scope | Complete general verification remains separate |
 | AUD-02 | High engineering-MVP/release blocker | Known incomplete milestone, not undisclosed defect | Genuine HU quality acceptance |
 | AUD-03 | Medium | Open, intentional ceilings need separation | Consumer integration / solver feasibility |
-| AUD-04 | Medium | PE-AUD-03 implemented; toy value/quality PASS, ordinary329/0/6, focused review0/0/0; closure recommended pending owner acceptance | Scoped independent Kuhn verification |
-| AUD-05 | Medium before activation | Partly resolved by accepted B2/C; independent coverage remains | Targeted independent checks before full generation |
+| AUD-04 | Medium | Closed by explicit PE-AUD-04 owner acceptance of PE-AUD-03 within Kuhn research scope | Genuine Hold'em acceptance stays separate |
+| AUD-05 | Medium before activation | Accepted B2/C retained; PE-AUD-04 exact110-case independent comparison passes, ordinary330/0/6, focused review0/0/0; closure recommended pending owner acceptance | Scoped independent evaluator verification |
 | AUD-06 | Medium | Addressed in owner-accepted PE-AUD-01 | Single status and active-document reconciliation |
 | AUD-07 | Medium | Governance addressed in owner-accepted PE-AUD-01; historical operational findings remain | Native generator prospective verification |
 | AUD-08 | Medium, potentially high delivery impact | Open; parallel discovery now explicit | Application-repository applicability study |
@@ -119,7 +122,7 @@ of larger workload requires a concrete separate execution plan.
 **Original evidence:** R11/R12; existing final average checks value within 0.01
 of -1/18, not both unilateral gains. **Pre-PE-AUD-03 assessment:** `tests/kuhn.rs`
 used only this quality criterion; independent five-terminal evaluator was available.
-**Disposition:** enhancement implemented and measured below; owner acceptance pending.
+**Disposition:** closed within Kuhn research scope by explicit PE-AUD-04 owner acceptance.
 The owner authorizes [PE-AUD-03](../reviews/pe-aud-03-kuhn-best-response.md), using
 64 legal pure responses per player and the existing final average. The design
 predeclares numerical uncertainty and the owner-approved toy quality criteria
@@ -127,8 +130,10 @@ before response measurements. Implemented enumeration passes all three independe
 fixtures and the actual final average: exploitability0.0023177863149745626 with
 absolute allowance4e-10, both gains below0.02 using conservative upper bounds.
 Ordinary329/0/6 and static checks passed. Fresh focused review has0 Critical /
-0 Important /0 Minor unresolved findings. Scoped closure is recommended pending
-explicit owner acceptance; this is no Hold'em acceptance or change to ADR-0007.
+0 Important /0 Minor unresolved findings. The PE-AUD-04 request accepts
+`ddf2d00e9e72c438831cdada9938006f68031d9e`, CI #91 and the independent
+mathematical cross-check, closing AUD-04. This is no Hold'em acceptance or change
+to ADR-0007.
 
 **Action:** reuse final average from the existing cumulative 10,000-step trajectory.
 Independently enumerate each player's 64 legal pure policies against the fixed
@@ -152,8 +157,16 @@ speedup; [C](../reviews/pe6-4-p2-5-c-evaluator-adoption.md) adopted the unchange
 direct algorithm in production equity while preserving explicit subset reference.
 Owner's P2.6-A acceptance closed A/B1/B2/C. Those parts of the original finding
 are resolved. They do not make subset comparison a wholly independent oracle.
+The owner authorizes [PE-AUD-04](../reviews/pe-aud-04-independent-direct-evaluator.md).
+Its approved design specifies 56 fixed base hands, 54 transformations and exact
+private full-rank comparison against unchanged `oracle_best`, 110 evaluations of
+each implementation per pass. Actual focused and ordinary passes agree exactly:
+220 direct/220 oracle evaluations,4,620 independent five-card subsets, zero
+mismatches; ordinary330/0/6 and static checks passed. Fresh focused source/evidence
+review has0 Critical /0 Important /0 Minor unresolved findings. Scoped closure is
+recommended pending explicit owner acceptance. No exhaustive seven-card/generation claim.
 
-**Action:** propose a finite stratified rank corpus against the existing structurally
+**Original corrective scope:** propose a finite stratified rank corpus against the existing structurally
 independent `tests/support/reference_evaluator.rs`, covering every category and
 full tie-break key, wheels, flush/straight-flush interactions, quads, double trips,
 three pairs, close kickers and suit/card-order transforms. Inspect existing
@@ -251,14 +264,15 @@ authorize strategy abstraction or reuse with known boards/dead cards/ICM/bountie
 ## Recommended next action and decisions
 
 P2.6-B/R1 and PE-AUD-02 are owner-accepted; AUD-01 is closed within scope.
-Complete owner disposition of PE-AUD-03's independently reviewed Kuhn
-enhancement. Independent evaluator checks remain a separately approved candidate;
+PE-AUD-03 is owner-accepted and AUD-04 closed within scope. Complete
+PE-AUD-04 owner disposition of the independently reviewed targeted evaluator
+verification;
 complete synthetic general verification need not wait for genuine data. Native
 scaling, full source, consumer and genuine solver acceptance each retain explicit
 scope/workload gates. This register grants no additional task authorization.
 
-Owner decisions still required: PE-AUD-03 acceptance after independent review;
-independent evaluator corpus; native verification/scaling/generation plans;
+Owner decisions still required: PE-AUD-04 final acceptance after review;
+native verification/scaling/generation plans;
 consumer/runtime policy and numerical
 uncertainty justification; genuine experiment plans and final Engineering MVP
 acceptance; application study/family selection and eventual production promotion.
