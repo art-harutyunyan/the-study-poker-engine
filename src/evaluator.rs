@@ -4,6 +4,9 @@ use std::fmt;
 #[cfg(test)]
 mod direct_seven;
 
+#[cfg(test)]
+pub(crate) use direct_seven::evaluate_seven as evaluate_seven_candidate;
+
 /// Categories in increasing strength; discriminants are not a wire format.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
 pub enum HandCategory {

@@ -2,11 +2,14 @@
 
 use crate::cards::Card;
 use crate::combos::Combo;
-use crate::evaluator::{EvalError, evaluate_best};
+use crate::evaluator::{EvalError, HandRank, evaluate_best};
 use std::cmp::Ordering as Outcome;
 use std::fmt;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::Instant;
+
+#[cfg(test)]
+mod evaluator_comparison;
 
 /// Explicit cooperative cancellation and absolute deadline for one calculation.
 ///
@@ -275,13 +278,30 @@ impl Iterator for LegalBoards {
     }
 }
 
+fn reference_hand(cards: [Card; 7]) -> Result<HandRank, EvalError> {
+    evaluate_best(&cards)
+}
+
+#[cfg(test)]
 fn board_outcome(hero: Combo, villain: Combo, board: [Card; 5]) -> Result<Outcome, EquityError> {
+    board_outcome_with(hero, villain, board, &mut reference_hand)
+}
+
+fn board_outcome_with<F>(
+    hero: Combo,
+    villain: Combo,
+    board: [Card; 5],
+    evaluator: &mut F,
+) -> Result<Outcome, EquityError>
+where
+    F: FnMut([Card; 7]) -> Result<HandRank, EvalError>,
+{
     let [h0, h1] = hero.cards();
     let [v0, v1] = villain.cards();
     let [a, b, c, d, e] = board;
-    let hero_rank = evaluate_best(&[h0, h1, a, b, c, d, e])
+    let hero_rank = evaluator([h0, h1, a, b, c, d, e])
         .map_err(|source| EquityError::EvaluatorFailure { source, board })?;
-    let villain_rank = evaluate_best(&[v0, v1, a, b, c, d, e])
+    let villain_rank = evaluator([v0, v1, a, b, c, d, e])
         .map_err(|source| EquityError::EvaluatorFailure { source, board })?;
     Ok(hero_rank.cmp(&villain_rank))
 }
@@ -292,12 +312,26 @@ fn publish(counts: EquityResult, control: &EquityControl<'_>) -> Result<EquityRe
     Ok(complete)
 }
 
+#[cfg(test)]
 fn run_boards(
     hero: Combo,
     villain: Combo,
     boards: impl Iterator<Item = [Card; 5]>,
     control: &EquityControl<'_>,
 ) -> Result<EquityResult, EquityError> {
+    run_boards_with(hero, villain, boards, control, reference_hand)
+}
+
+fn run_boards_with<F>(
+    hero: Combo,
+    villain: Combo,
+    boards: impl Iterator<Item = [Card; 5]>,
+    control: &EquityControl<'_>,
+    mut evaluator: F,
+) -> Result<EquityResult, EquityError>
+where
+    F: FnMut([Card; 7]) -> Result<HandRank, EvalError>,
+{
     control.check(0)?;
     let mut counts = EquityResult {
         wins: 0,
@@ -308,7 +342,7 @@ fn run_boards(
     for board in boards {
         // Every board, stronger than the required once per 1,024 boards.
         control.check(counts.total_boards)?;
-        counts.record(board_outcome(hero, villain, board)?)?;
+        counts.record(board_outcome_with(hero, villain, board, &mut evaluator)?)?;
     }
     publish(counts, control)
 }
@@ -325,6 +359,18 @@ pub fn exact_equity(
     villain: Combo,
     control: &EquityControl<'_>,
 ) -> Result<EquityResult, EquityError> {
+    exact_equity_with(hero, villain, control, reference_hand)
+}
+
+fn exact_equity_with<F>(
+    hero: Combo,
+    villain: Combo,
+    control: &EquityControl<'_>,
+    evaluator: F,
+) -> Result<EquityResult, EquityError>
+where
+    F: FnMut([Card; 7]) -> Result<HandRank, EvalError>,
+{
     let shared = hero.mask() & villain.mask();
     if shared != 0 {
         return Err(EquityError::OverlappingHoleCards {
@@ -333,7 +379,13 @@ pub fn exact_equity(
         });
     }
     control.check(0)?;
-    run_boards(hero, villain, LegalBoards::new(hero, villain), control)
+    run_boards_with(
+        hero,
+        villain,
+        LegalBoards::new(hero, villain),
+        control,
+        evaluator,
+    )
 }
 
 #[cfg(test)]

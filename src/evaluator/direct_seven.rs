@@ -32,7 +32,7 @@ fn highest(mask: u16, count: usize) -> [u8; 5] {
     ranks
 }
 
-pub(super) fn evaluate_seven(cards: [Card; 7]) -> Result<HandRank, EvalError> {
+pub(crate) fn evaluate_seven(cards: [Card; 7]) -> Result<HandRank, EvalError> {
     let mut seen = 0_u64;
     // Validate the entire array before classification, preserving first-repeat order.
     for card in cards {
