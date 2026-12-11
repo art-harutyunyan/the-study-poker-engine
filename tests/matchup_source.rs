@@ -2,6 +2,8 @@ use study_poker_engine::matchup_source::{
     GenerationMethod, ImplementationClaim, SourceBudget, SourceLimits, SourceManifest,
     encode_candidate,
 };
+#[path = "../src/generation/assembly.rs"]
+mod generator_assembly;
 
 fn manifest() -> SourceManifest {
     let claim = ImplementationClaim::new(
@@ -390,6 +392,76 @@ fn complete_synthetic_source_integrity_coverage_corruption_and_ownership() {
         // This is a caller claim, never a genuine classification.
         assert_eq!(changed_source.manifest().method(), method);
     }
+    // P2.6 case64: reuse this sealed inventory and immutable complete synthetic
+    // records. Separate budget; no catalog or genuine lineage is introduced.
+    let mut assembly_limits = SourceLimits::ordinary();
+    assembly_limits.encodings = 1;
+    assembly_limits.attempts = 3;
+    assembly_limits.record_visits = 94_016;
+    assembly_limits.hashes = 8;
+    assembly_limits.input_bytes = 4 << 20;
+    assembly_limits.hash_bytes = 4 << 20;
+    assembly_limits.output_bytes = 2 << 20;
+    let mut assembly_budget = SourceBudget::new(assembly_limits).unwrap();
+    let (candidate, candidate_id, _) = generator_assembly::encode_validated(
+        &manifest(),
+        source.records(),
+        &inventory,
+        &mut assembly_budget,
+    )
+    .unwrap();
+    let mut assembly_reference = ReferenceWork::default();
+    assert_eq!(assembly_reference.identity(&candidate), candidate_id);
+    let fixture_dir = std::env::current_dir()
+        .unwrap()
+        .join("target")
+        .join(format!(
+            "p26-source-fixture-{}-{}",
+            std::process::id(),
+            std::time::SystemTime::now()
+                .duration_since(std::time::UNIX_EPOCH)
+                .unwrap()
+                .as_nanos()
+        ));
+    std::fs::create_dir(&fixture_dir).unwrap();
+    assert!(
+        generator_assembly::retain_candidate(
+            &fixture_dir
+                .join("missing-parent")
+                .join("synthetic.candidate"),
+            &candidate,
+            candidate_id,
+            &inventory,
+            &mut assembly_budget,
+        )
+        .is_err()
+    );
+    generator_assembly::retain_candidate(
+        &fixture_dir.join("synthetic-unpublished.candidate"),
+        &candidate,
+        candidate_id,
+        &inventory,
+        &mut assembly_budget,
+    )
+    .unwrap();
+    assert!(
+        generator_assembly::retain_candidate(
+            &fixture_dir.join("synthetic-unpublished.candidate"),
+            &candidate,
+            candidate_id,
+            &inventory,
+            &mut assembly_budget,
+        )
+        .is_err()
+    );
+    let retained = std::fs::read(fixture_dir.join("synthetic-unpublished.candidate")).unwrap();
+    assert_eq!(retained, candidate);
+    let assembly_usage = assembly_budget.usage();
+    assert!(assembly_usage.hashes() + assembly_reference.hashes <= 8);
+    assert!(assembly_usage.hash_bytes() + assembly_reference.bytes <= 4 << 20);
+    assert_eq!(assembly_usage.record_visits(), 94_016);
+    assert!(generator_assembly::file_operations() + 2 <= 32); // directory/read plus helper operations
+    println!("GENERATOR_CASE64 synthetic unpublished readback PASS usage={assembly_usage:?}");
     drop(wire);
     assert_eq!(source.records()[b_index].counts().ties(), 1_712_304);
     let u = budget.usage();

@@ -502,6 +502,19 @@ pub fn encode_candidate(
     Ok(bytes)
 }
 
+/// Encode candidate bytes and derive their normative identity with the existing
+/// framing/hash implementation. Neither completeness nor provenance is attested.
+pub fn encode_candidate_with_identity(
+    manifest: &SourceManifest,
+    records: &[CanonicalOutcomeRecord],
+    budget: &mut SourceBudget,
+) -> Result<(Vec<u8>, SourceIdentity), SourceError> {
+    let bytes = encode_candidate(manifest, records, budget)?;
+    let framed = frame(&bytes, budget)?;
+    let identity = source_identity(&bytes[..20], framed.manifest_bytes, framed.digest, budget)?;
+    Ok((bytes, identity))
+}
+
 fn source_identity(
     header: &[u8],
     manifest: &[u8],
