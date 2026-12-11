@@ -1,8 +1,9 @@
 use crate::cards::Card;
 use std::fmt;
 
-#[cfg(test)]
 mod direct_seven;
+
+pub(crate) use direct_seven::evaluate_seven as evaluate_seven_direct;
 
 #[cfg(test)]
 pub(crate) use direct_seven::evaluate_seven as evaluate_seven_candidate;

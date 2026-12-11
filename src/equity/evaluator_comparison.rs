@@ -41,7 +41,7 @@ fn adapter_suite() {
     let mut legal = [0u64; 2];
     let mut callbacks = 0;
     for candidate in [false, true] {
-        // A: rejected public reference/private candidate boundaries, zero ranks.
+        // A: rejected explicit reference/direct candidate boundaries, zero ranks.
         for (villain, ctl, expected) in [
             (
                 h,
@@ -72,7 +72,7 @@ fn adapter_suite() {
             let result = if candidate {
                 exact_equity_with(h, villain, ctl, evaluate_seven_candidate)
             } else {
-                exact_equity(h, villain, ctl)
+                reference_equity(h, villain, ctl)
             };
             assert_eq!(result, Err(expected));
         }
@@ -531,7 +531,7 @@ impl Experiment {
                 let body_start = started.duration_since(self.start).as_nanos();
                 let result = std::panic::catch_unwind(|| {
                     if model == 0 {
-                        exact_equity(hero, villain, &ctl)
+                        reference_equity(hero, villain, &ctl)
                     } else {
                         exact_equity_with(hero, villain, &ctl, evaluate_seven_candidate)
                     }

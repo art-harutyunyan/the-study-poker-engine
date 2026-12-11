@@ -2,7 +2,9 @@
 
 use crate::cards::Card;
 use crate::combos::Combo;
-use crate::evaluator::{EvalError, HandRank, evaluate_best};
+#[cfg(test)]
+use crate::evaluator::evaluate_best;
+use crate::evaluator::{EvalError, HandRank, evaluate_seven_direct};
 use std::cmp::Ordering as Outcome;
 use std::fmt;
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -278,6 +280,7 @@ impl Iterator for LegalBoards {
     }
 }
 
+#[cfg(test)]
 fn reference_hand(cards: [Card; 7]) -> Result<HandRank, EvalError> {
     evaluate_best(&cards)
 }
@@ -352,9 +355,18 @@ where
 /// Shared hole cards are rejected first (lowest shared ID), then controls are
 /// checked before traversal, on every board and immediately before publication.
 /// No partial exact result is returned on failure. Uses bounded working memory
-/// and the existing seven-card evaluator; this is an expensive operation on
+/// and the checked direct seven-card evaluator; this is an expensive operation on
 /// valid inputs, requiring the caller's approved execution controls.
 pub fn exact_equity(
+    hero: Combo,
+    villain: Combo,
+    control: &EquityControl<'_>,
+) -> Result<EquityResult, EquityError> {
+    exact_equity_with(hero, villain, control, evaluate_seven_direct)
+}
+
+#[cfg(test)]
+fn reference_equity(
     hero: Combo,
     villain: Combo,
     control: &EquityControl<'_>,

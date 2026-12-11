@@ -1,4 +1,4 @@
-//! Isolated candidate: compiled only for bounded correctness verification.
+//! Checked direct seven-card evaluation for exact equity; subset reference retained.
 use super::{EvalError, HandCategory, HandRank};
 use crate::cards::Card;
 
@@ -132,4 +132,5 @@ pub(crate) fn evaluate_seven(cards: [Card; 7]) -> Result<HandRank, EvalError> {
     })
 }
 
+#[cfg(test)]
 mod tests;
