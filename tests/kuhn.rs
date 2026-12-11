@@ -22,6 +22,320 @@ fn profile(primary: [f64; 12]) -> Profile {
     .unwrap()
 }
 
+// Approved before learned-profile BR measurements; Kuhn utility/initial hand.
+const AUD03_VALUE_ERROR: f64 = 1e-10;
+const AUD03_GAIN_ERROR: f64 = 3.0 * AUD03_VALUE_ERROR;
+const AUD03_NASH_ERROR: f64 = 7.0 * AUD03_VALUE_ERROR;
+const AUD03_EXPLOIT_ERROR: f64 = 4.0 * AUD03_VALUE_ERROR;
+
+#[derive(Debug)]
+struct PureResponse {
+    profile: Profile,
+    mask: u8,
+    value: f64,
+    candidate_values: [f64; 64],
+}
+#[derive(Debug)]
+struct KuhnQuality {
+    baseline: [f64; 2],
+    responses: [PureResponse; 2],
+    gains: [f64; 2],
+    nash_conv: f64,
+    exploitability: f64,
+    evaluations: usize,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum QualityAssessment {
+    Pass,
+    Miss,
+    Inconclusive,
+}
+
+fn quality_assessment(gains: [f64; 2], exploitability: f64) -> QualityAssessment {
+    let intervals = [
+        (gains[0], AUD03_GAIN_ERROR, 0.02),
+        (gains[1], AUD03_GAIN_ERROR, 0.02),
+        (exploitability, AUD03_EXPLOIT_ERROR, 0.01),
+    ];
+    // At |value|<=4, eight EPSILON is an outward pad covering both rounded
+    // interval additions. It never makes a threshold comparison more permissive.
+    let pad = 8.0 * f64::EPSILON;
+    assert!(
+        intervals
+            .iter()
+            .all(|&(v, _, _)| v.is_finite() && v.abs() <= 4.0)
+    );
+    if intervals.iter().any(|&(v, e, bound)| v - e - pad > bound) {
+        QualityAssessment::Miss
+    } else if intervals.iter().all(|&(v, e, bound)| v + e + pad <= bound) {
+        QualityAssessment::Pass
+    } else {
+        QualityAssessment::Inconclusive
+    }
+}
+
+#[test]
+fn aud03_quality_gate_uses_upper_bounds_and_distinguishes_uncertain_results() {
+    assert_eq!(quality_assessment([0.0; 2], 0.0), QualityAssessment::Pass);
+    assert_eq!(
+        quality_assessment([0.02, 0.0], 0.0),
+        QualityAssessment::Inconclusive
+    );
+    assert_eq!(
+        quality_assessment([0.0; 2], 0.01),
+        QualityAssessment::Inconclusive
+    );
+    assert_eq!(
+        quality_assessment([0.02 - 4e-10, 0.0], 0.01 - 5e-10),
+        QualityAssessment::Pass
+    );
+    assert_eq!(
+        quality_assessment([0.02 + 4e-10, 0.0], 0.0),
+        QualityAssessment::Miss
+    );
+    assert_eq!(
+        quality_assessment([0.0; 2], 0.01 + 5e-10),
+        QualityAssessment::Miss
+    );
+}
+
+fn response_keys(player: Player) -> [InformationSet; 6] {
+    let histories = if player == One { [Empty, Kb] } else { [K, B] };
+    std::array::from_fn(|i| {
+        InformationSet::new(player, [Jack, Queen, King][i % 3], histories[i / 3]).unwrap()
+    })
+}
+
+fn checked_terminal_value(profile: &Profile, evaluations: &mut usize) -> [f64; 2] {
+    *evaluations += 1;
+    let values = evaluate_profile(profile).unwrap().players();
+    assert!(values.iter().all(|v| v.is_finite()));
+    assert_eq!(values[0] + values[1], 0.0);
+    values
+}
+
+fn independent_response(
+    original: &Profile,
+    player: Player,
+    evaluations: &mut usize,
+) -> PureResponse {
+    let keys = response_keys(player);
+    let player_index = usize::from(player == Two);
+    let mut seen = [false; 64];
+    let mut candidate_values = [0.0; 64];
+    let mut best: Option<(Profile, u8, f64)> = None;
+    for mask in 0_u8..64 {
+        let candidate = Profile::new(information_sets().into_iter().map(|key| {
+            let strategy = match keys.iter().position(|&own| own == key) {
+                Some(bit) => {
+                    let action = f64::from((mask >> bit) & 1);
+                    BinaryStrategy::new([1.0 - action, action]).unwrap()
+                }
+                None => original.strategy(key), // Copy the actual pair, never reconstruct it.
+            };
+            (key, strategy)
+        }))
+        .unwrap();
+        let mut actual_mask = 0_u8;
+        for key in information_sets() {
+            if key.actor() != player {
+                assert_eq!(candidate.strategy(key), original.strategy(key));
+                assert!(!keys.contains(&key));
+            } else {
+                let bit = keys.iter().position(|&own| own == key).unwrap();
+                assert_eq!(key.legal_actions().len(), 2);
+                let pair = candidate.strategy(key).probabilities();
+                assert!(pair == [1.0, 0.0] || pair == [0.0, 1.0]);
+                if pair[1] == 1.0 {
+                    actual_mask |= 1 << bit;
+                }
+            }
+        }
+        assert_eq!(actual_mask, mask);
+        assert!(!seen[usize::from(actual_mask)]);
+        seen[usize::from(actual_mask)] = true;
+        let value = checked_terminal_value(&candidate, evaluations)[player_index];
+        candidate_values[usize::from(mask)] = value;
+        // Strict computed comparison: keep the first mask only on EXACT ties.
+        if best.as_ref().is_none_or(|(_, _, old)| value > *old) {
+            best = Some((candidate, mask, value));
+        }
+    }
+    assert!(seen.into_iter().all(|visited| visited));
+    let (profile, mask, value) = best.unwrap();
+    assert!(candidate_values.iter().all(|&v| v <= value));
+    assert_eq!(
+        candidate_values.iter().position(|&v| v == value),
+        Some(usize::from(mask))
+    );
+    let response = PureResponse {
+        profile,
+        mask,
+        value,
+        candidate_values,
+    };
+    assert_eq!(
+        checked_terminal_value(&response.profile, evaluations)[player_index],
+        response.value
+    );
+    response
+}
+
+fn independent_quality(original: &Profile) -> KuhnQuality {
+    let before = *original;
+    for key in information_sets() {
+        let p = original.strategy(key).probabilities();
+        assert!(p.iter().all(|x| x.is_finite() && (0.0..=1.0).contains(x)));
+        near(p[0] + p[1], 1.0, 1e-12);
+    }
+    let mut evaluations = 0;
+    let baseline = checked_terminal_value(original, &mut evaluations);
+    let responses =
+        [One, Two].map(|player| independent_response(original, player, &mut evaluations));
+    let gains = std::array::from_fn(|i| responses[i].value - baseline[i]);
+    assert!(gains.iter().all(|&g| g >= -AUD03_GAIN_ERROR));
+    let nash_conv = gains[0] + gains[1];
+    let exploitability = nash_conv / 2.0;
+    assert_eq!(*original, before);
+    assert_eq!(evaluations, 131); // 1 baseline +2*(64 candidates +1 readback).
+    KuhnQuality {
+        baseline,
+        responses,
+        gains,
+        nash_conv,
+        exploitability,
+        evaluations,
+    }
+}
+
+#[test]
+fn aud03_equilibrium_has_no_material_legal_unilateral_improvement() {
+    // ADR-0006 alpha=1/6 family, canonical groups Empty/K/B/Kb, ranks J/Q/K.
+    let p = profile([
+        1.0 / 6.0,
+        0.0,
+        0.5,
+        1.0 / 3.0,
+        0.0,
+        1.0,
+        0.0,
+        1.0 / 3.0,
+        1.0,
+        0.0,
+        0.5,
+        1.0,
+    ]);
+    let q = independent_quality(&p);
+    for (i, expected) in [-1.0 / 18.0, 1.0 / 18.0].into_iter().enumerate() {
+        near(q.baseline[i], expected, AUD03_VALUE_ERROR);
+        near(q.responses[i].value, expected, AUD03_VALUE_ERROR);
+        near(q.gains[i], 0.0, AUD03_GAIN_ERROR);
+    }
+    near(q.nash_conv, 0.0, AUD03_NASH_ERROR);
+    near(q.exploitability, 0.0, AUD03_EXPLOIT_ERROR);
+    assert_eq!(
+        quality_assessment(q.gains, q.exploitability),
+        QualityAssessment::Pass
+    );
+    assert_eq!(q.evaluations, 131);
+    println!(
+        "AUD03 equilibrium: baseline={:?}, BR={:?}, gains={:?}, NashConv={}, exploitability={}, evaluations={}",
+        q.baseline,
+        q.responses.each_ref().map(|r| r.value),
+        q.gains,
+        q.nash_conv,
+        q.exploitability,
+        q.evaluations
+    );
+}
+
+#[test]
+fn aud03_value_matching_counterexample_is_exploitable_at_legal_information_sets() {
+    // Complete profile: P1 always Check/Fold; P2 bets1/18 after Check,
+    // and folds facing an opening Bet (unreachable against this original P1).
+    let p = profile([
+        0.0,
+        0.0,
+        0.0,
+        1.0 / 18.0,
+        1.0 / 18.0,
+        1.0 / 18.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+    ]);
+    let q = independent_quality(&p);
+    near(q.baseline[0], -1.0 / 18.0, AUD03_VALUE_ERROR);
+    assert!((q.baseline[0] + 1.0 / 18.0).abs() <= 0.01);
+    // P1 bets with J/Q and checks/calls with K: conditional King value19/18,
+    // so BR1=(1+1+19/18)/3=55/54, not merely the always-bet value1.
+    near(q.responses[0].value, 55.0 / 54.0, AUD03_VALUE_ERROR);
+    assert_eq!(q.responses[0].mask, 35);
+    near(q.responses[1].value, 1.0, AUD03_VALUE_ERROR);
+    near(q.gains[0], 29.0 / 27.0, AUD03_GAIN_ERROR);
+    near(q.gains[1], 17.0 / 18.0, AUD03_GAIN_ERROR);
+    near(q.nash_conv, 109.0 / 54.0, AUD03_NASH_ERROR);
+    near(q.exploitability, 109.0 / 108.0, AUD03_EXPLOIT_ERROR);
+    assert_eq!(
+        quality_assessment(q.gains, q.exploitability),
+        QualityAssessment::Miss
+    );
+    // P2's three opening-bet response bits are unreachable: all eight
+    // extensions of each after-Check policy must have exactly the same value.
+    let response = &q.responses[1];
+    for mask in 0..64 {
+        assert_eq!(
+            response.candidate_values[mask],
+            response.candidate_values[mask & 7]
+        );
+    }
+    // King wins1 by either Check or Bet; the lowest tied mask checks King.
+    assert_eq!(response.candidate_values[3], response.candidate_values[7]);
+    assert_eq!(response.mask, 3); // Bet J/Q, Check K; unreachable B rows Fold.
+    assert_eq!(q.evaluations, 131);
+    println!(
+        "AUD03 counterexample: baseline={:?}, BR={:?}, gains={:?}, NashConv={}, exploitability={}, evaluations={}",
+        q.baseline,
+        q.responses.each_ref().map(|r| r.value),
+        q.gains,
+        q.nash_conv,
+        q.exploitability,
+        q.evaluations
+    );
+}
+
+#[test]
+fn aud03_uniform_matches_independent_both_player_response_values() {
+    // Own-rank conditional optima P1=[-1/2,1/2,3/2], P2=[-3/4,1/4,7/4].
+    let q = independent_quality(&Profile::uniform());
+    near(q.baseline[0], 1.0 / 8.0, AUD03_VALUE_ERROR);
+    near(q.baseline[1], -1.0 / 8.0, AUD03_VALUE_ERROR);
+    near(q.responses[0].value, 1.0 / 2.0, AUD03_VALUE_ERROR);
+    near(q.responses[1].value, 5.0 / 12.0, AUD03_VALUE_ERROR);
+    near(q.gains[0], 3.0 / 8.0, AUD03_GAIN_ERROR);
+    near(q.gains[1], 13.0 / 24.0, AUD03_GAIN_ERROR);
+    near(q.nash_conv, 11.0 / 12.0, AUD03_NASH_ERROR);
+    near(q.exploitability, 11.0 / 24.0, AUD03_EXPLOIT_ERROR);
+    assert_eq!(
+        quality_assessment(q.gains, q.exploitability),
+        QualityAssessment::Miss
+    );
+    assert_eq!(q.evaluations, 131);
+    println!(
+        "AUD03 uniform: baseline={:?}, BR={:?}, gains={:?}, NashConv={}, exploitability={}, evaluations={}",
+        q.baseline,
+        q.responses.each_ref().map(|r| r.value),
+        q.gains,
+        q.nash_conv,
+        q.exploitability,
+        q.evaluations
+    );
+}
+
 #[test]
 fn exact_chance_and_twelve_legitimate_information_sets() {
     let expected = [
@@ -591,9 +905,46 @@ fn bounded_kuhn_trajectory_predeclared_checkpoints_and_value_criterion() {
         .average_profile()
         .unwrap()
         .expect("fully defined final average");
-    let value = evaluate_profile(&average).unwrap();
+    let before = solver;
+    let original_average = average;
+    let quality = independent_quality(&average);
+    assert_eq!(solver, before, "response evaluation changed solver state");
+    assert_eq!(average, original_average);
+    assert_eq!(solver.average_profile().unwrap(), Some(average));
+    let rows = information_sets().map(|key| (key, average.strategy(key).probabilities()));
+    println!("AUD03 LEARNED_ID timing=Average T=10000 rows={rows:?}");
+    println!(
+        "AUD03 LEARNED baseline={:?}, BR={:?}, gains={:?}, NashConv={:.17e}, exploitability={:.17e}, value_error={:.17e}, gain_error={:.17e}, NashConv_error={:.17e}, exploitability_error={:.17e}, evaluations={}, deals={}",
+        quality.baseline,
+        quality.responses.each_ref().map(|r| r.value),
+        quality.gains,
+        quality.nash_conv,
+        quality.exploitability,
+        AUD03_VALUE_ERROR,
+        AUD03_GAIN_ERROR,
+        AUD03_NASH_ERROR,
+        AUD03_EXPLOIT_ERROR,
+        quality.evaluations,
+        6 * quality.evaluations
+    );
+    for (player, response) in [One, Two].into_iter().zip(&quality.responses) {
+        let rows =
+            response_keys(player).map(|key| (key, response.profile.strategy(key).probabilities()));
+        println!(
+            "AUD03 LEARNED_RESPONSE player={player:?} mask={} rows={rows:?}",
+            response.mask
+        );
+    }
+    // Retain the original game-value criterion independently of response quality.
     assert!(
-        (value.players()[0] + 1.0 / 18.0).abs() <= 0.01,
+        (quality.baseline[0] + 1.0 / 18.0).abs() <= 0.01,
         "authorized toy value threshold"
+    );
+    let assessment = quality_assessment(quality.gains, quality.exploitability);
+    println!("AUD03 LEARNED quality={assessment:?}");
+    assert_eq!(
+        assessment,
+        QualityAssessment::Pass,
+        "predeclared toy quality criterion"
     );
 }

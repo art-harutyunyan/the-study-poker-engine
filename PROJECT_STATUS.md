@@ -1,24 +1,31 @@
 # The Study Poker Engine — Current Project Status
 
-Updated: 2026-12-12, PE-AUD-02. This is the authoritative current-status index.
+Updated: 2026-12-12, PE-AUD-03. This is the authoritative current-status index.
 Specifications define requirements; dated reviews retain historical evidence.
 Update this file for subsequent checkpoints instead of adding competing timelines.
 
 ## Checkpoint and active work
 
 - Verified branch: `feature/pe6-independent-verification`.
-- Reviewed/accepted starting revision: `2d73ab8439eb4dba52fc15076869d949d1cf88fe`;
+- Reviewed/accepted starting revision: `e19424f68b8dc732b30e3c6bc061163c9002a3d0`;
   generator implementation checkpoint: `e2db6225577f35a72116f3ba79e4958d1d40f287`.
-- Latest explicitly owner-accepted implementation: P2.6-B/R1 at
-  `2d73ab8439eb4dba52fc15076869d949d1cf88fe`, CI #89,
-  ordinary baseline **318 passed / 0 failed / 6 ignored**.
+- Latest explicitly owner-accepted implementation: PE-AUD-02 at
+  `e19424f68b8dc732b30e3c6bc061163c9002a3d0`, CI #90,
+  ordinary baseline **325 passed / 0 failed / 6 ignored**. The PE-AUD-03 owner
+  request closes AUD-01 within verified probability-interoperability scope;
+  complete general verification and genuine solver certification remain open.
 - The PE-AUD-02 owner request accepts PE-AUD-01 at
   `a551e09cbec98c81d5832a379d3597821936a598`, P2.6-B at
   `e2db6225577f35a72116f3ba79e4958d1d40f287` and R1 after independent correction
   review/CI #89, within implemented and synthetically verified scope only.
-- Active task: **PE-AUD-02**, additive pair-preserving probability interoperability
-  correction. [Correction/evidence](docs/reviews/pe-aud-02-probability-interoperability.md)
-  records retained-component, branch-algebra and bounded verification work.
+- Active task: **PE-AUD-03**, independent Kuhn best-response verification.
+  [Design/evidence](docs/reviews/pe-aud-03-kuhn-best-response.md) declares a test-only
+  64-policy oracle and numerical allowance before learned response measurements.
+  The owner approved the written design; test-only implementation is complete,
+  with fresh focused review **0 Critical /0 Important /0 Minor unresolved findings**,
+  ready for owner review. The existing final average has exploitability
+  0.0023177863149745626 Kuhn utility/initial hand, satisfying the predeclared 0.01
+  upper-bound criterion. This is toy-game evidence; owner acceptance is pending.
   No genuine calculation, scaling, full generation or solver experiment is authorized.
 - [PR #9](https://github.com/art-harutyunyan/the-study-poker-engine/pull/9)
   is open, unmerged, at the reviewed revision. Its older PE6.1 title understates scope.
@@ -40,21 +47,31 @@ Update this file for subsequent checkpoints instead of adding competing timeline
 
 ## Verification and performance evidence
 
-Latest retrieved/owner-accepted [CI #89, run 48881036856](https://github.com/art-harutyunyan/the-study-poker-engine/actions/runs/48881036856)
-passed both existing jobs (150322342361 and 150322342852), including formatting,
+Latest retrieved/owner-accepted [CI #90, run 48890825273](https://github.com/art-harutyunyan/the-study-poker-engine/actions/runs/48890825273)
+passed both existing jobs (150356593753 and 150356594245), including formatting,
 Clippy and all-target compilation. Retrieved logs each contain 27 result blocks,
-**318 passed / 0 failed / 6 ignored**, including the mandatory five-card census
+**325 passed / 0 failed / 6 ignored**, including the mandatory five-card census
 and generator synthetic fixtures. Checkout was PR merge
-`6550e04678d312549a851852ce55b7f915a1be19`, merging the reviewed revision into
+`5138c72b566606dafcfbf9452a123d16f39f9f4f`, merging the reviewed revision into
 `9396f6c24b6d585e67ab9621df281e592a85d0a5`. This is current CI evidence,
-for the accepted baseline above. Earlier CI #87/#88 passed309/0/6 before R1.
-No retrieved CI run covers uncommitted PE-AUD-02 changes.
+for the accepted baseline above. Earlier CI #89 passed318/0/6 before PE-AUD-02.
+No retrieved CI run covers uncommitted PE-AUD-03 work.
 
 PE-AUD-02 local ordinary verification passed **325/0/6** across 27 targets,
 including the mandatory census. Formatting, Clippy, all-target compilation and
 Git whitespace checks passed. Fresh focused source/evidence review found
-**0 Critical / 0 Important / 0 Minor unresolved findings**. AUD-01 closure is
-recommended, pending owner acceptance; see the correction record.
+**0 Critical / 0 Important / 0 Minor unresolved findings**. The owner has accepted
+the correction and closed AUD-01; see the historical correction record and the
+current PE-AUD-03 acceptance above.
+
+PE-AUD-03 local ordinary verification passed **329/0/6**,27 targets including
+the mandatory census. Formatting, Clippy, compilation and Git whitespace checks
+passed. The existing10,000-step Kuhn average passed both original value and new
+legal-response quality checks; see its exact profile, signed metrics, numerical
+allowances and actual workload in the linked record. Fresh focused source/evidence
+review found **0 Critical /0 Important /0 Minor unresolved findings**; scoped
+AUD-04 closure is recommended after owner acceptance. This does not establish
+genuine Hold'em solver quality.
 
 Historical B1 rank speedup: **20.489677078×**. Historical B2 complete-equity
 aggregate speedup: **14.123631122×**, six paired complete matchups with exact
@@ -68,17 +85,18 @@ evidence is recorded separately; it grants no genuine work.
 The [unchanged independent audit](docs/reviews/independent-audit-2026-12-11.md)
 examined `752366b2f5c8f1ab654d55c546a4630e4c94d3af`, before B2/C.
 The [remediation register](docs/plans/audit-remediation.md) owns finding dispositions,
-task scopes and closure criteria. PE-AUD-02 addresses AUD-01 by retaining both
-validated components through independent verification and terminal algebra;
-final review/owner disposition is recorded in its linked correction evidence.
+task scopes and closure criteria. Owner-accepted PE-AUD-02 closes AUD-01 by retaining
+both validated components through independent verification and terminal algebra.
+PE-AUD-03 implements the independently reviewed scoped AUD-04 enhancement;
+owner acceptance remains pending.
 AUD-02 genuine acceptance, AUD-03 runtime ceilings, AUD-04 Kuhn BR evidence,
 AUD-05 targeted independent evaluator coverage and AUD-08 applicability remain open.
 AUD-06 documentation and AUD-07 governance were addressed by owner-accepted
 PE-AUD-01; historical operational failures remain
 separate. AUD-09 is a retained boundary.
 
-Sequence: probability interoperability review/owner disposition; independent
-Kuhn/evaluator checks may proceed earlier under their own task approvals → bounded
+Sequence: authorized independent Kuhn verification; independent evaluator checks
+need their own task approval → bounded
 native generation/scaling → complete genuine source → efficient immutable consumer
 → complete general-path verification → genuine solver experiments and acceptance.
 Nonconstant synthetic general-path verification can precede genuine generation.
