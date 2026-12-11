@@ -5,6 +5,8 @@ use std::fmt::Debug;
 use std::mem::{size_of, size_of_val};
 use std::time::{Duration, Instant};
 
+mod rank_performance;
+
 type Fixture = (&'static str, HandCategory, [u8; 5]);
 const CORPUS: usize = 65_536;
 const SAVED: usize = 1_024;
