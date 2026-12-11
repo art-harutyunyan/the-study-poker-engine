@@ -1,6 +1,9 @@
 use crate::cards::Card;
 use std::fmt;
 
+#[cfg(test)]
+mod direct_seven;
+
 /// Categories in increasing strength; discriminants are not a wire format.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
 pub enum HandCategory {
