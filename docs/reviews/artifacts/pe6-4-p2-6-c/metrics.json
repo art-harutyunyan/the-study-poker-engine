@@ -1,0 +1,20 @@
+﻿{
+    "task_count":  6,
+    "completed_boards":  10273824,
+    "seven_card_entries_source_derived":  20547648,
+    "first_start_ns":  367488000,
+    "last_end_ns":  1567832400,
+    "calculation_sum_ns":  2364476700,
+    "batch_makespan_ns":  1200344400,
+    "two_worker_overlap_ns":  1164132300,
+    "occupied_worker_mean":  1.9698319082423343,
+    "batch_boards_per_second":  8559063.5487615056,
+    "start_initialization_upper_bound_ns":  364956300,
+    "worker0_busy_ns":  1189875300,
+    "worker1_busy_ns":  1174601400,
+    "calibration_root_bytes":  485679,
+    "full_generation_fresh_representatives":  47008,
+    "full_generation_boards":  80491986432,
+    "illustrative_full_batch_seconds":  9404.2982592,
+    "illustrative_full_start_seconds":  12590.511467733333
+}

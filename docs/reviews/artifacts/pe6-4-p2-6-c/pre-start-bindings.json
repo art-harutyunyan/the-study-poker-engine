@@ -1,0 +1,37 @@
+﻿[
+    {
+        "path":  "proposal.bin",
+        "bytes":  476402,
+        "sha256":  "bd7b13713163891dd24d59038b6525588bb7e4391b1e57d105d7f31ec81e2f63"
+    },
+    {
+        "path":  "authority.bin",
+        "bytes":  203,
+        "sha256":  "191b7e5db63629b2d753d046f77448fbd873aa9b3c6d2a76ebe16a614e1eb57d"
+    },
+    {
+        "path":  "calibration/plan.bin",
+        "bytes":  476402,
+        "sha256":  "bd7b13713163891dd24d59038b6525588bb7e4391b1e57d105d7f31ec81e2f63"
+    },
+    {
+        "path":  "calibration/authority-1.bin",
+        "bytes":  203,
+        "sha256":  "191b7e5db63629b2d753d046f77448fbd873aa9b3c6d2a76ebe16a614e1eb57d"
+    },
+    {
+        "path":  "calibration/journal-1.bin",
+        "bytes":  512,
+        "sha256":  "e2a38fe25c2fb65b77e685655f5ffed87737003f40da4f51f26d77bd5865b1a1"
+    },
+    {
+        "path":  "prepared-status.stdout.txt",
+        "bytes":  996,
+        "sha256":  "059e545b38811d9974f2f4c3505c7f10312b005255db13216cdafc79e38d57ec"
+    },
+    {
+        "path":  "plan-author.rs",
+        "bytes":  77762,
+        "sha256":  "aa644d178d5be8f45f1753b9dbad5744bdc3609a92cdc4ca7a6436e1f8fc26ef"
+    }
+]

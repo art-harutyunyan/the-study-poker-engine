@@ -1,0 +1,22 @@
+﻿{
+    "disposition":  3,
+    "start_exit":  0,
+    "admitted":  6,
+    "completed":  6,
+    "canonical_committed":  6,
+    "complete_boards":  10273824,
+    "source_derived_seven_card_entries":  20547648,
+    "failed":  0,
+    "cancelled":  0,
+    "unknown":  0,
+    "outstanding":  0,
+    "tail_bytes":  0,
+    "frame_count":  16,
+    "independent_frame_checksum_chain_validation":  "passed",
+    "native_replay":  "passed",
+    "non_task_sentinels":  "validated as uint32 max",
+    "exact_integer_relations":  "passed all six",
+    "source_after":  "all source-before.json identities matched",
+    "release_binary_after_sha256":  "65154c11734c3ca0ecff2235bcf9346fe92cb0fb0569db408f5a15a8bc8828b3",
+    "whole_start_boards_per_second":  6393067.2426043187114315624177
+}

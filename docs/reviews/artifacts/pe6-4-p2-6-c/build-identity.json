@@ -1,0 +1,10 @@
+﻿{
+    "checkpoint":  "eccbf6f931c90ae0e01aa11f383034c9c660ce4a",
+    "rustc":  "1.100.1 (20ddd0171 2026-11-25)",
+    "host":  "x86_64-pc-windows-msvc",
+    "cpu":  "Intel64 Family 6 Model 140 Stepping 1, GenuineIntel",
+    "logical_processors":  "8",
+    "generator_sha256":  "65154c11734c3ca0ecff2235bcf9346fe92cb0fb0569db408f5a15a8bc8828b3",
+    "helper_sha256":  "927cffb9392b15b6a3eb4de31330aac871f9f9385a4e69429811bc98c36d14ec",
+    "helper_source_sha256":  "aa644d178d5be8f45f1753b9dbad5744bdc3609a92cdc4ca7a6436e1f8fc26ef"
+}

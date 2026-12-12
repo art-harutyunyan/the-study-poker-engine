@@ -1,32 +1,35 @@
 # The Study Poker Engine — Current Project Status
 
-Updated: 2026-12-12, PE-AUD-04. This is the authoritative current-status index.
+Updated: 2026-12-12, PE6.4-P2.6-C. This is the authoritative current-status index.
 Specifications define requirements; dated reviews retain historical evidence.
 Update this file for subsequent checkpoints instead of adding competing timelines.
 
 ## Checkpoint and active work
 
 - Verified branch: `feature/pe6-independent-verification`.
-- Reviewed/accepted starting revision: `ddf2d00e9e72c438831cdada9938006f68031d9e`;
+- Reviewed/accepted starting revision: `eccbf6f931c90ae0e01aa11f383034c9c660ce4a`;
   generator implementation checkpoint: `e2db6225577f35a72116f3ba79e4958d1d40f287`.
-- Latest explicitly owner-accepted implementation: PE-AUD-03 at
-  `ddf2d00e9e72c438831cdada9938006f68031d9e`, CI #91,
-  ordinary baseline **329 passed / 0 failed / 6 ignored**. The PE-AUD-04 owner
-  request closes AUD-04 within independently verified Kuhn research scope.
+- Latest explicitly owner-accepted implementation: PE-AUD-04 at
+  `eccbf6f931c90ae0e01aa11f383034c9c660ce4a`, CI #92,
+  ordinary baseline **330 passed / 0 failed / 6 ignored**. The P2.6-C owner
+  request accepts the targeted independent evaluator verification and closes
+  scoped AUD-05. PE-AUD-03/AUD-04 Kuhn acceptance remains intact.
   PE-AUD-02/AUD-01 acceptance remains intact; complete general verification and
   genuine Hold'em solver certification remain open.
 - The PE-AUD-02 owner request accepts PE-AUD-01 at
   `a551e09cbec98c81d5832a379d3597821936a598`, P2.6-B at
   `e2db6225577f35a72116f3ba79e4958d1d40f287` and R1 after independent correction
   review/CI #89, within implemented and synthetically verified scope only.
-- Active task: **PE-AUD-04**, targeted independent direct-evaluator verification.
-  [Design/evidence](docs/reviews/pe-aud-04-independent-direct-evaluator.md) declares
-  56 base hands and 54 transforms, private full-rank checks and unchanged oracle
-  reuse. The owner approved the written design; test-only implementation passed
-  exact full-rank comparison on all110 inputs, zero mismatches. Fresh focused
-  source/evidence review has **0 Critical /0 Important /0 Minor unresolved findings**;
-  scoped AUD-05 closure is recommended pending owner acceptance. No production rank API expansion.
-  No genuine calculation, scaling, full generation or solver experiment is authorized.
+- Active task: **PE6.4-P2.6-C**, one explicitly authorized native calibration.
+  [Actual evidence](docs/reviews/pe6-4-p2-6-c-native-generator-validation.md):
+  exactly six fresh genuine admissions and complete canonical commits, two workers,
+  10273824 boards, exact B2 agreement, zero failed/cancelled/unknown/outstanding.
+  Start exit0;1.6070258s external wall,1.2003444s calculation makespan,
+  1.1641323s observed worker overlap. Source unchanged. Focused read-only review
+  completed:0 Critical /0 Important /1 Minor, stale acceptance wording corrected;
+  final owner acceptance is separate. All execution allowance is consumed.
+  No further genuine calculation, scaling, full generation or solver experiment
+  is authorized.
 - [PR #9](https://github.com/art-harutyunyan/the-study-poker-engine/pull/9)
   is open, unmerged, at the reviewed revision. Its older PE6.1 title understates scope.
 
@@ -41,21 +44,22 @@ Update this file for subsequent checkpoints instead of adding competing timeline
 | PE6.4 P1 / P2.1–P2.3 | Implemented and accepted within scope | Canonical mapping, exact supplied W/T and immutable complete-source integrity. Integrity does not attest genuine generation. [ADR-0008](docs/decisions/ADR-0008-genuine-payoff-source.md) |
 | P2.4 pilot / R2 / R3 | Historical experimental evidence; operational attempt FAILED/INCOMPLETE | Six complete mathematical calculations do not close operational acceptance; **0 Critical / 2 Important / 1 Minor** remain separately tracked. [R3 reconciliation](docs/reviews/pe6-4-p2-4-r3-acceptance-assessment.md) |
 | P2.5 A/B1/B2/C | Independently reviewed and owner-accepted, scoped optimization closed | Direct seven-card evaluator adopted in production `exact_equity`; public subset reference retained. [C evidence](docs/reviews/pe6-4-p2-5-c-evaluator-adoption.md) |
-| P2.6-B / R1 | Implemented, independently reviewed and owner-accepted within synthetic scope | Native bounded generator, journal/recovery and complete-only assembly; corrected receive paths, finalization/status and assertions. Accepted CI #89 baseline318/0/6. **No genuine generation/scaling verification.** [R1 evidence](docs/reviews/pe6-4-p2-6-b-r1-corrections.md) |
+| P2.6-B / R1 | Implemented, independently reviewed and owner-accepted within synthetic scope | Native bounded generator, journal/recovery and complete-only assembly; corrected receive paths, finalization/status and assertions. [R1 evidence](docs/reviews/pe6-4-p2-6-b-r1-corrections.md) |
+| P2.6-C | One genuine calibration completed and independently reviewed; owner acceptance pending | Six exact B2 matches, native durable accounting and operational closure; no complete source, sustained scaling or crash-durability claim. [Calibration](docs/reviews/pe6-4-p2-6-c-native-generator-validation.md) |
 | Complete genuine source/provider, accepted genuine HU strategy | Planned; not completed | Requires generation, independent checks, immutable consumer binding, complete general verification and justified quality/uncertainty evidence. |
 | Production strategy / tournament coaching / API integration | Unsupported at present; future approval required | No production promotion follows from research or CI. |
 
 ## Verification and performance evidence
 
-Latest retrieved/owner-accepted [CI #91, run 48894891693](https://github.com/art-harutyunyan/the-study-poker-engine/actions/runs/48894891693)
-passed both existing jobs (150370704211 and 150370704639), including formatting,
+Latest retrieved/owner-accepted [CI #92, run 48901925782](https://github.com/art-harutyunyan/the-study-poker-engine/actions/runs/48901925782)
+passed both existing jobs (150394878337 and 150394878740), including formatting,
 Clippy and all-target compilation. Retrieved logs each contain 27 result blocks,
-**329 passed / 0 failed / 6 ignored**, including the mandatory five-card census
+**330 passed / 0 failed / 6 ignored**, including the mandatory five-card census
 and generator synthetic fixtures. Checkout was PR merge
-`907307256776190c7217d3915041ae610ece09f2`, merging the reviewed revision into
+`e35147c0a329b7ce0fb8dc34bdcefe5fb94a77de`, merging the reviewed revision into
 `9396f6c24b6d585e67ab9621df281e592a85d0a5`. This is current CI evidence,
 for the accepted baseline above. Earlier CI #90 passed325/0/6 before PE-AUD-03.
-No retrieved CI run covers uncommitted PE-AUD-04 work.
+No retrieved CI run covers these uncommitted calibration artifacts/documentation.
 
 PE-AUD-02 local ordinary verification passed **325/0/6** across 27 targets,
 including the mandatory census. Formatting, Clippy, all-target compilation and
@@ -98,15 +102,16 @@ The [remediation register](docs/plans/audit-remediation.md) owns finding disposi
 task scopes and closure criteria. Owner-accepted PE-AUD-02 closes AUD-01 by retaining
 both validated components through independent verification and terminal algebra.
 Owner-accepted PE-AUD-03 closes AUD-04 within Kuhn scope; PE-AUD-04 implements the
-remaining independently reviewed AUD-05 direct/oracle comparison, pending owner acceptance.
+remaining independently reviewed AUD-05 direct/oracle comparison, explicitly
+owner-accepted in P2.6-C. Scoped AUD-05 is closed.
 AUD-02 genuine acceptance, AUD-03 runtime ceilings,
-AUD-05 targeted independent evaluator coverage and AUD-08 applicability remain open.
+and AUD-08 applicability remain open.
 AUD-06 documentation and AUD-07 governance were addressed by owner-accepted
 PE-AUD-01; historical operational failures remain
 separate. AUD-09 is a retained boundary.
 
-Sequence: independent evaluator owner disposition → separately authorized bounded
-native generation/scaling → complete genuine source → efficient immutable consumer
+Sequence: P2.6-C review/owner disposition → separately authorized sustained native
+verification/full-generation decision → complete genuine source → efficient immutable consumer
 → complete general-path verification → genuine solver experiments and acceptance.
 Nonconstant synthetic general-path verification can precede genuine generation.
 See the [roadmap](docs/plans/implementation-roadmap.md).

@@ -7,6 +7,9 @@ independent Kuhn verification; its approved design and implementation are record
 The PE-AUD-04 request accepts PE-AUD-03 and closes AUD-04 within Kuhn scope;
 targeted AUD-05 direct/independent-oracle verification is authorized and implemented
 under its explicitly owner-approved written corpus/design.
+The P2.6-C request explicitly accepts PE-AUD-04 and closes scoped AUD-05;
+it separately authorizes one bounded native calibration, now completed and
+independently reviewed, pending owner acceptance.
 Other technical tasks require their own authorization.
 Current status belongs in [PROJECT_STATUS](../../PROJECT_STATUS.md).
 
@@ -30,7 +33,7 @@ its correction record supplies actual new tests and review evidence for AUD-01 o
 | AUD-02 | High engineering-MVP/release blocker | Known incomplete milestone, not undisclosed defect | Genuine HU quality acceptance |
 | AUD-03 | Medium | Open, intentional ceilings need separation | Consumer integration / solver feasibility |
 | AUD-04 | Medium | Closed by explicit PE-AUD-04 owner acceptance of PE-AUD-03 within Kuhn research scope | Genuine Hold'em acceptance stays separate |
-| AUD-05 | Medium before activation | Accepted B2/C retained; PE-AUD-04 exact110-case independent comparison passes, ordinary330/0/6, focused review0/0/0; closure recommended pending owner acceptance | Scoped independent evaluator verification |
+| AUD-05 | Medium before activation | Closed by explicit P2.6-C owner acceptance of PE-AUD-04; exact110-case independent comparison, ordinary330/0/6, focused review0/0/0 | Exhaustive seven-card/full-generation claims remain separate |
 | AUD-06 | Medium | Addressed in owner-accepted PE-AUD-01 | Single status and active-document reconciliation |
 | AUD-07 | Medium | Governance addressed in owner-accepted PE-AUD-01; historical operational findings remain | Native generator prospective verification |
 | AUD-08 | Medium, potentially high delivery impact | Open; parallel discovery now explicit | Application-repository applicability study |
@@ -163,8 +166,10 @@ private full-rank comparison against unchanged `oracle_best`, 110 evaluations of
 each implementation per pass. Actual focused and ordinary passes agree exactly:
 220 direct/220 oracle evaluations,4,620 independent five-card subsets, zero
 mismatches; ordinary330/0/6 and static checks passed. Fresh focused source/evidence
-review has0 Critical /0 Important /0 Minor unresolved findings. Scoped closure is
-recommended pending explicit owner acceptance. No exhaustive seven-card/generation claim.
+review has0 Critical /0 Important /0 Minor unresolved findings. P2.6-C explicitly
+owner-accepts this evidence and closes scoped AUD-05 at
+`eccbf6f931c90ae0e01aa11f383034c9c660ce4a`, successful CI #92/330/0/6.
+No exhaustive seven-card/generation claim.
 
 **Original corrective scope:** propose a finite stratified rank corpus against the existing structurally
 independent `tests/support/reference_evaluator.rs`, covering every category and
@@ -202,14 +207,19 @@ incomplete failure counters/class summary and individual lint-retry approval.
 2 Important / 1 Minor open. No causal claim that hashing alone caused its delay.
 The new [native generator](../reviews/pe6-4-p2-6-generator-design.md) supplies
 journal/admission/recovery and synthetic fault cases prospectively; that does not
-retroactively certify R2 or prove genuine native-run behavior.
+retroactively certify R2. P2.6-C subsequently supplies the six-case genuine
+success evidence with its distinct limits and acceptance boundary below.
 
 The subsequent [independent P2.6-B review](../reviews/independent-p2-6-b-acceptance-2026-12-12.md)
 found P26-01 (Important), P26-02–04 (Minor) and P26-05 (Informational).
 [P2.6-B-R1](../reviews/pe6-4-p2-6-b-r1-corrections.md) is the separately authorized
 focused correction, with synthetic regression/ordinary verification and fresh
-review; generator acceptance remains pending. This prospective work does not
-close historical R2 findings or authorize genuine generation/scaling.
+review. P2.6-B/R1 are explicitly owner-accepted within implemented and synthetically
+verified scope. [P2.6-C](../reviews/pe6-4-p2-6-c-native-generator-validation.md)
+completed its separately authorized six-case native calibration with focused
+evidence review; final owner disposition remains pending. This prospective work
+does not close historical R2 findings or authorize further genuine work, scaling
+or complete generation.
 
 **Action / disposition:** adopt task-level routine-development permission in AGENTS
 now. Keep expensive mathematical work concretely approved. Preserve failures,
@@ -264,14 +274,18 @@ authorize strategy abstraction or reuse with known boards/dead cards/ICM/bountie
 ## Recommended next action and decisions
 
 P2.6-B/R1 and PE-AUD-02 are owner-accepted; AUD-01 is closed within scope.
-PE-AUD-03 is owner-accepted and AUD-04 closed within scope. Complete
-PE-AUD-04 owner disposition of the independently reviewed targeted evaluator
-verification;
+PE-AUD-03 and PE-AUD-04 are owner-accepted; AUD-04 and AUD-05 are closed within scope.
+The [P2.6-C native calibration](../reviews/pe6-4-p2-6-c-native-generator-validation.md)
+completed exactly six fresh cases with two workers, six exact B2 matches and
+durable native operational closure, no failed/cancelled/unknown/outstanding work.
+This is independently reviewed prospective calibration evidence, pending owner acceptance;
+old R2 remains FAILED/INCOMPLETE and its findings remain historical. No complete
+generation, genuine interrupted recovery or sustained scaling is established;
 complete synthetic general verification need not wait for genuine data. Native
 scaling, full source, consumer and genuine solver acceptance each retain explicit
 scope/workload gates. This register grants no additional task authorization.
 
-Owner decisions still required: PE-AUD-04 final acceptance after review;
+Owner decisions still required: P2.6-C final acceptance after review;
 native verification/scaling/generation plans;
 consumer/runtime policy and numerical
 uncertainty justification; genuine experiment plans and final Engineering MVP
