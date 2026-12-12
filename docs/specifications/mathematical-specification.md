@@ -4,6 +4,12 @@
 **Status:** DRAFT — equations/contracts for review; not an implementation authorization  
 **Initial game:** heads-up NLHE tournament chip-EV, SB fold/shove, BB fold/call, no rake or ante.
 
+> Status clarification (PE-AUD-01, 2026-12-12): draft/pending/authorization labels
+> below describe this document's historical preparation. Later accepted ADRs
+> govern their explicitly approved conventions. See [ADR index](../decisions/README.md)
+> and [PROJECT_STATUS](../../PROJECT_STATUS.md) for acceptance/current status.
+> The mathematical body is unchanged; this note grants no execution authority.
+
 ## 1. Formal game contract
 
 The initial modeled game is a finite imperfect-information two-player zero-sum extensive-form game. SB and BB start with known equal integer stacks `S`, post blinds `b_s` and `b_b` (integers in the chosen chip unit), and receive two distinct private cards each from a uniformly shuffled 52-card deck. SB chooses `FOLD` or `SHOVE`; conditional on `SHOVE`, BB chooses `FOLD` or `CALL`. The game ends upon fold or a five-community-card all-in showdown. No other betting actions exist in this model.

@@ -262,7 +262,7 @@ Incomplete, cancelled or failed calculations must never be represented as comple
 
 Implemented within the bounded PE3 scope.
 
-Final acceptance remains incomplete.
+Scoped PE3 is owner-accepted. See [PROJECT_STATUS](../../PROJECT_STATUS.md) for current acceptance and implementation evidence; this architecture does not maintain a competing chronological status.
 
 ## 8. Game Model
 
@@ -665,7 +665,7 @@ Establish a versioned compatibility contract with cross-repository fixtures and 
 
 Preserve existing A4 and A5 ownership boundaries.
 
-Do not select an API framework or implement transport during the current PE3 work.
+API framework selection and transport implementation require separate integration authorization; see [PROJECT_STATUS](../../PROJECT_STATUS.md) for the active task.
 
 ## 15. Performance Architecture
 

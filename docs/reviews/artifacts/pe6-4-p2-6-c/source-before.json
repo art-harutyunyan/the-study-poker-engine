@@ -1,0 +1,242 @@
+﻿[
+    {
+        "path":  "src\\cards.rs",
+        "bytes":  5525,
+        "sha256":  "31811c7d85ad6c8667a783aeb5e2fa152cc62b9b155fbbe5e3baf9b2add409a4"
+    },
+    {
+        "path":  "src\\chance.rs",
+        "bytes":  13677,
+        "sha256":  "d1f2e72fbe8008bbfbe093f94f5d04b99bbbab9bd3f377512faea1da021463f3"
+    },
+    {
+        "path":  "src\\combos.rs",
+        "bytes":  6600,
+        "sha256":  "187e676541337ab22c39a5f088493469c2a8d3ef4465cc1478ac09b66e9aac91"
+    },
+    {
+        "path":  "src\\equity.rs",
+        "bytes":  29327,
+        "sha256":  "5bcb7e69525952c200f599efe3231d2b44842c67bd74b3cdadfce0bf99eca47a"
+    },
+    {
+        "path":  "src\\evaluator.rs",
+        "bytes":  5090,
+        "sha256":  "86b4752d7723ec44ba360f2e2362831de5e53382cadb18d9f59fdf0b65075aa2"
+    },
+    {
+        "path":  "src\\fixed_policy.rs",
+        "bytes":  26198,
+        "sha256":  "93e60bca44471193722b74d208be4ac1305053c5fdb85ebaca6d644e0f39da72"
+    },
+    {
+        "path":  "src\\game.rs",
+        "bytes":  27726,
+        "sha256":  "86bbb43e1fb65c42b53cfab9b151a60fdb6ce4a589ff78d27dd9a3db25f3c0e4"
+    },
+    {
+        "path":  "src\\information.rs",
+        "bytes":  8668,
+        "sha256":  "6301b4755684ca7d1b48649c33fc56e7a4888cf81a48b9a858bdab6bd04f1a81"
+    },
+    {
+        "path":  "src\\lib.rs",
+        "bytes":  633,
+        "sha256":  "3e46c66a295bbd7340225847a3ad6c21c886c8daf3f5b9dea01003a5b18e8937"
+    },
+    {
+        "path":  "src\\matchup_outcomes.rs",
+        "bytes":  6556,
+        "sha256":  "0824b20f5e3432c1f335a78fc7ea346cbb393f7fda1e2f3ebd1be35e329b950a"
+    },
+    {
+        "path":  "src\\matchup_source.rs",
+        "bytes":  35877,
+        "sha256":  "b3b8d49fa15f3082c1f6b1426a09f475c6b60f13439eccadd6e81230e747ea9d"
+    },
+    {
+        "path":  "src\\matchup_symmetry.rs",
+        "bytes":  24049,
+        "sha256":  "e973b954022b03c3128cb77c3bc2fbb7208533152327c83ff0c6e4128ec08da4"
+    },
+    {
+        "path":  "src\\ranges.rs",
+        "bytes":  32365,
+        "sha256":  "3f082cbdca652bd9ab873eab02973a95db9a876ed49ad27bba04772f599b4b06"
+    },
+    {
+        "path":  "src\\utility.rs",
+        "bytes":  9628,
+        "sha256":  "d00be23104e97208f2024037139a7d393fbb3a9946427fdd2c6e9bd542df1455"
+    },
+    {
+        "path":  "src\\bin\\equity-calculator.rs",
+        "bytes":  8412,
+        "sha256":  "9281e37233431f8805ec7174500ef567771d1a5fed5c990b61392f46c656f84e"
+    },
+    {
+        "path":  "src\\bin\\payoff-generator.rs",
+        "bytes":  386,
+        "sha256":  "b74260feacd7046899008752e55ee744c33caf7b36bf8a85dc1f9557304539fe"
+    },
+    {
+        "path":  "src\\bin\\equity-calculator\\tests.rs",
+        "bytes":  8800,
+        "sha256":  "ce8cfdb56997a423c088e0fa1b4b16b520b82300fd15f16950a58facad9d4054"
+    },
+    {
+        "path":  "src\\cfr\\mod.rs",
+        "bytes":  15333,
+        "sha256":  "dcdde5a7c7c82d443afc01b99a52f4a20630436f060282cfbce59326944694a6"
+    },
+    {
+        "path":  "src\\equity\\evaluator_comparison.rs",
+        "bytes":  27068,
+        "sha256":  "49a25336423d5596b6dd0c1fc5345911ea9e4c428e947de2f2d51a93a09b9513"
+    },
+    {
+        "path":  "src\\evaluator\\direct_seven.rs",
+        "bytes":  4200,
+        "sha256":  "3de00a9452193756bcd9d2dd8a2883adb23723ad62dd2c2bcbee23240843a09c"
+    },
+    {
+        "path":  "src\\evaluator\\direct_seven\\tests.rs",
+        "bytes":  25062,
+        "sha256":  "7578b1e4f441e424599a84170fb3a987e7fb33bc4c5167c69ab5f60be3b668cf"
+    },
+    {
+        "path":  "src\\evaluator\\direct_seven\\tests\\independent.rs",
+        "bytes":  16852,
+        "sha256":  "a5762d9e98cd3dcb2d640a99720308ed73a0dc570f5da844b1abd4b4a1af3550"
+    },
+    {
+        "path":  "src\\evaluator\\direct_seven\\tests\\rank_performance.rs",
+        "bytes":  17248,
+        "sha256":  "add6736f613eade0a5a476893125bc38894ada6ca6ba1d03321fb6f2c621e5b2"
+    },
+    {
+        "path":  "src\\game\\tests.rs",
+        "bytes":  13018,
+        "sha256":  "7faa6e1b68c59d2ead03389df6a1bc0105a26d49de75e4753819cd3a250e79c7"
+    },
+    {
+        "path":  "src\\generation\\assembly.rs",
+        "bytes":  4593,
+        "sha256":  "29af82c8d04c2cd1b4867a88f569ffce988ec7a8b925cd566223a88890e23b72"
+    },
+    {
+        "path":  "src\\generation\\journal.rs",
+        "bytes":  28472,
+        "sha256":  "59f48782fd2dfd9776a5f6497c2be21612ca01e8d17aa0fd5666b92807cabe8e"
+    },
+    {
+        "path":  "src\\generation\\mod.rs",
+        "bytes":  72748,
+        "sha256":  "f998289add37c92e1b981f6feccb291316f433d31babd8d1f5393988575d0829"
+    },
+    {
+        "path":  "src\\generation\\tests.rs",
+        "bytes":  42136,
+        "sha256":  "2e6a258950638edd1efa749768b6932677368e97acc890731d5c82d954278b06"
+    },
+    {
+        "path":  "src\\generation\\tests\\revision.rs",
+        "bytes":  19793,
+        "sha256":  "5771e07ed3fff8988cf48f457be7b7b571d3d5dc34a01b883c2ae5fa28292608"
+    },
+    {
+        "path":  "src\\hu_cfr\\arithmetic.rs",
+        "bytes":  1390,
+        "sha256":  "cd7ac5274e0b21e242f1cb91303c579cf2af17f5675bc57da207b067e3cdfd9d"
+    },
+    {
+        "path":  "src\\hu_cfr\\evaluation.rs",
+        "bytes":  9151,
+        "sha256":  "167b6a0d63451ce14a5db77f5ef8f04a372b6df7f69a339150979f4e0a57dfea"
+    },
+    {
+        "path":  "src\\hu_cfr\\mod.rs",
+        "bytes":  6630,
+        "sha256":  "cd2ad6161ec4962e040182cab7a37142af4cd8fdcd5f799aa43db050fc81d880"
+    },
+    {
+        "path":  "src\\hu_cfr\\reference.rs",
+        "bytes":  6655,
+        "sha256":  "5d94d90b264aa4141a7b3fb8e112df365892b99358980c32f579f6243cfc0e5e"
+    },
+    {
+        "path":  "src\\hu_cfr\\results.rs",
+        "bytes":  20812,
+        "sha256":  "81b0c0ea4dafe6303b91198eb7b8b75609dd52c68260c60c029e0d8e0319c215"
+    },
+    {
+        "path":  "src\\hu_cfr\\solver.rs",
+        "bytes":  11341,
+        "sha256":  "f0f307a5514bc38189de4af0eb6c72e515bd7f357f2148ffecb9d890ae64fd5e"
+    },
+    {
+        "path":  "src\\kuhn\\arithmetic.rs",
+        "bytes":  1229,
+        "sha256":  "4685321b81ba80ea3e0639fe53c15718ad6591cebde1b7a510d740ae0831d561"
+    },
+    {
+        "path":  "src\\kuhn\\direct.rs",
+        "bytes":  2219,
+        "sha256":  "a8e816672cc07a6aaa318aca558414e9e737724fa203b92eba91f61997a3e556"
+    },
+    {
+        "path":  "src\\kuhn\\mod.rs",
+        "bytes":  8271,
+        "sha256":  "8c80a3341f9e8443ea2798fab55e8ca9fa606e10a1382b7b84c57cea3cebd3fc"
+    },
+    {
+        "path":  "src\\kuhn\\solver.rs",
+        "bytes":  8936,
+        "sha256":  "09a4bb7a88961fb301d140bb894db0285a112f25af577d286c0ee1383f49ae4d"
+    },
+    {
+        "path":  "src\\kuhn\\traversal.rs",
+        "bytes":  4416,
+        "sha256":  "051cf6d41fefd7ec6232e6b978548779ba7bde5a9c190ff08277248bd71d728a"
+    },
+    {
+        "path":  "src\\utility\\tests.rs",
+        "bytes":  11492,
+        "sha256":  "1679c74e817264d606b4c7ea77da820f78d471d7865bba3ac05bfeb9231a86d9"
+    },
+    {
+        "path":  "src\\verification\\best_response.rs",
+        "bytes":  31367,
+        "sha256":  "a843125fe92e2bbafe41453b85aee4ef312b5a3cad927fc504d64a0d028fb67d"
+    },
+    {
+        "path":  "src\\verification\\mod.rs",
+        "bytes":  145,
+        "sha256":  "6976c42a218d78df30c911c536363946b6c1cc9e1a5c6cbe59994ac576befc34"
+    },
+    {
+        "path":  "src\\verification\\policy_value.rs",
+        "bytes":  17958,
+        "sha256":  "9adf1b0a72e2a03ff7d4118cb09860ea5e0f4ca8a7bfad53ba4070aa3be8f86b"
+    },
+    {
+        "path":  "src\\verification\\quality.rs",
+        "bytes":  20827,
+        "sha256":  "ff0738af1b953d7f77873f9bae51d517e0d559faacff2db017642dc68c78cb9f"
+    },
+    {
+        "path":  "Cargo.toml",
+        "bytes":  235,
+        "sha256":  "2425a60e91b2656efdfb5bcd7f456041e2a630911c64ad4a53e10f4c56c6d575"
+    },
+    {
+        "path":  "Cargo.lock",
+        "bytes":  2401,
+        "sha256":  "db9af686d3bbfcf4879a85cf10290b743d845e9543f068bbcdb8762678c15891"
+    },
+    {
+        "path":  "rust-toolchain.toml",
+        "bytes":  91,
+        "sha256":  "db1a5027d0c84e1949736f7495c0faf97adf182397ae425987fe2645965b255d"
+    }
+]

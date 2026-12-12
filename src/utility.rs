@@ -194,6 +194,25 @@ fn from_complete_counts(
     }
     from_counts(config, counts)
 }
+/// Crate-private arithmetic boundary for validated supplied outcome records.
+/// This validates complete counts but does not attest their origin or hand binding.
+/// Reuse the accepted converter without constructing an EquityResult.
+pub(crate) fn utility_from_supplied_complete_counts(
+    config: &GameConfig,
+    wins: u32,
+    losses: u32,
+    ties: u32,
+) -> Result<ExpectedShowdownUtility, UtilityError> {
+    from_complete_counts(
+        config,
+        OutcomeCounts {
+            wins: u64::from(wins),
+            losses: u64::from(losses),
+            ties: u64::from(ties),
+            total: COMPLETE_BOARDS,
+        },
+    )
+}
 /// Convert a complete equity result without calculating equity again.
 ///
 /// Caller supplies SB/Hero, BB/Villain orientation. EquityResult has no hand

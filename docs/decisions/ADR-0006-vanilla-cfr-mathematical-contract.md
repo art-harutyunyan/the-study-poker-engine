@@ -3,7 +3,7 @@
 Status: ACCEPTED — explicit product-owner approval, 2026-12-09
 Date: 2026-12-09 (Asia/Yerevan)
 Decision owner: Arthur Harutyunyan
-Authorization: PE5.5 research results only; PE6 remains unauthorized
+Authorization: PE6.1 independent policy-value verification only; PE6.2 remains unauthorized
 
 ## Owner acceptance and PE5.2 record — 2026-12-09
 
@@ -936,6 +936,31 @@ required no configuration or environment change.
 
 **PE5.5 — READY FOR INDEPENDENT REVIEW AND PE5 EXIT ASSESSMENT.**
 PE6 remains unauthorized and unstarted.
+
+## Final scoped PE5 owner acceptance / PE6.1 preparation — 2026-12-09
+
+Arthur Harutyunyan explicitly accepts PE5.5 and final scoped PE5 completion
+following external ChatGPT review (0 Critical,0 Important,0 Minor), successful
+CI #68 (48299861873, both existing platform jobs successful) and ordinary evidence
+255 passed/0 failed/3 intentionally ignored. Accepted implementation checkpoint:
+`fe232a9c124d682bbbc1ef9632e9752bd6bee0a6`.
+GitHub confirms PR #8 merged at
+`9396f6c24b6d585e67ab9621df281e592a85d0a5`; this is the actual merge identity,
+not an assumed feature checkpoint. Local main, origin/main and the already-created
+clean `feature/pe6-independent-verification` all point to that merge. All accepted
+PE3/CLI/PE4/PE5.1-PE5.5 checkpoints are verified ancestors. No branch was reset,
+overwritten or recreated. Existing feature branch is reused as requested.
+
+This acceptance supersedes historical pending PE5 review/acceptance and PE6
+unauthorized statements above without changing their evidence or the accepted
+mathematical body below. Research-only classification, genuine-payoff feasibility
+and numerical limitations remain; acceptance does not establish equilibrium or
+production strategy quality. Only PE6.1 is authorized; PE6.2-PE6.6 remain gated.
+The focused [PE6.1 verification record](../reviews/pe6-1-independent-policy-value.md)
+contains the separately owner-approved design and implementation evidence.
+PE6.1 is implemented pending external review/owner acceptance; PE6.2 is unstarted.
+No new source, tests, builds or workloads were executed during design preparation;
+subsequent authorized execution is documented in that focused record.
 
 ## 1. Context, baseline and proposed decisions
 

@@ -1,0 +1,11 @@
+{
+    "command":  "target/release/payoff-generator.exe start --root \u003ccalibration\u003e --authority \u003cauthority.bin\u003e",
+    "plan":  "47cc4e5589860459f05e1f46702446c32c57a53ad177944a1f29fcb7da3442a8",
+    "authority":  "b6641d0ac12e286b29f40704be139fd1dd9a7f3c3b567bb72483200861fe2edd",
+    "binary_sha256":  "65154c11734c3ca0ecff2235bcf9346fe92cb0fb0569db408f5a15a8bc8828b3",
+    "utc":  "2026-12-12T00:10:35.6260569Z",
+    "permitted_start_invocations":  1,
+    "attempts":  6,
+    "board_capacity":  10273824,
+    "structural_pass":  3
+}

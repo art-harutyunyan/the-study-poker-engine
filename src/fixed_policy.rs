@@ -310,8 +310,15 @@ impl BbValues {
 pub struct WholeGameEvaluation {
     sb: ChipExpectation,
     usage: PayoffUsage,
+    branches: Option<[f64; 3]>,
 }
 impl WholeGameEvaluation {
+    /// [SB fold, BB fold after shove, called]; net utilities remain separate.
+    /// None if extra metadata loses representability; legacy value/error behavior
+    /// is retained rather than introducing a new diagnostic failure.
+    pub fn branch_masses(&self) -> Option<[f64; 3]> {
+        self.branches
+    }
     pub fn sb(&self) -> ChipExpectation {
         self.sb
     }
@@ -328,6 +335,9 @@ impl WholeGameEvaluation {
 
 #[derive(Debug, PartialEq)]
 pub enum EvaluationError<E> {
+    TraversalLimitExceeded {
+        limit: u64,
+    },
     Input(PayoffError),
     Chance(ChanceError),
     WrongDecision {
@@ -347,6 +357,9 @@ pub enum EvaluationError<E> {
 impl<E: fmt::Display> fmt::Display for EvaluationError<E> {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
+            Self::TraversalLimitExceeded { limit } => {
+                write!(f, "compatible-pair traversal capacity {limit} exhausted")
+            }
             Self::Input(e) => write!(f, "{e}"),
             Self::Chance(e) => write!(f, "{e}"),
             Self::WrongDecision { expected, actual } => {
@@ -422,10 +435,10 @@ fn divide<E>(a: f64, b: f64) -> Result<f64, EvaluationError<E>> {
     }
     Ok(result)
 }
-fn mixture<E>(p: f64, primary: f64, fold: f64) -> Result<f64, EvaluationError<E>> {
+fn mixture<E>(p: [f64; 2], primary: f64, fold: f64) -> Result<f64, EvaluationError<E>> {
     let mut sum = Sum::default();
-    sum.add(product(p, primary)?);
-    sum.add(product(1.0 - p, fold)?);
+    sum.add(product(p[1], primary)?);
+    sum.add(product(p[0], fold)?);
     Ok(sum.total())
 }
 fn require_decision<E>(obs: &Observation, expected: Position) -> Result<(), EvaluationError<E>> {
@@ -514,11 +527,20 @@ where
         1.0,
     )?;
     let b = config.posted_blind(Position::BigBlind) as f64;
-    let (mass, called, shove) = match obs.calling_distribution(bb_policy).map_err(|e| match e {
-        crate::information::InformationError::Chance(cause) => EvaluationError::Chance(cause),
-        _ => EvaluationError::InvalidCalculation,
-    })? {
-        CallDistribution::NoCalls => (0.0, CalledShowdown::UndefinedNoCalls, b),
+    let (distribution, fold_mass) =
+        obs.calling_distribution_with_fold(bb_policy)
+            .map_err(|e| match e {
+                crate::information::InformationError::Chance(cause) => {
+                    EvaluationError::Chance(cause)
+                }
+                _ => EvaluationError::InvalidCalculation,
+            })?;
+    let (mass, called, shove) = match distribution {
+        CallDistribution::NoCalls => (
+            0.0,
+            CalledShowdown::UndefinedNoCalls,
+            product(fold_mass, b)?,
+        ),
         CallDistribution::Calls(d) => {
             let utility = value(config, conditional_payoff(&d, obs, source)?, 1.0)?;
             let equity = (utility.chips / config.starting_stack() as f64 + 1.0) / 2.0;
@@ -528,7 +550,7 @@ where
             (
                 d.reach(),
                 CalledShowdown::Defined(CalledValues { equity, utility }),
-                mixture(d.reach(), utility.chips, b)?,
+                mixture([fold_mass, d.reach()], utility.chips, b)?,
             )
         }
     };
@@ -536,7 +558,7 @@ where
     let delta = value(config, shove.chips - fold.chips, 2.0)?;
     let mixed = own_policy
         .map(|p| {
-            mixture(p.probability(obs.own_hand()), shove.chips, fold.chips)
+            mixture(p.probabilities(obs.own_hand()), shove.chips, fold.chips)
                 .and_then(|v| value(config, v, 1.0))
         })
         .transpose()?;
@@ -589,7 +611,7 @@ where
     let delta = value(config, call.chips - fold.chips, 2.0)?;
     let mixed = own_policy
         .map(|p| {
-            mixture(p.probability(obs.own_hand()), call.chips, fold.chips)
+            mixture(p.probabilities(obs.own_hand()), call.chips, fold.chips)
                 .and_then(|v| value(config, v, 1.0))
         })
         .transpose()?;
@@ -619,6 +641,51 @@ pub fn evaluate_whole_game<E, F>(
 where
     F: FnMut(PrivateDeal) -> Result<Option<MatchupPayoff>, E>,
 {
+    evaluate_whole_game_inner(config, sb_policy, bb_policy, source, None)
+}
+/// Opt-in cumulative counting; no change to the uncounted entry point's formula.
+#[derive(Debug)]
+pub struct TraversalBudget {
+    limit: u64,
+    used: u64,
+}
+impl TraversalBudget {
+    pub fn new(limit: u64) -> Self {
+        Self { limit, used: 0 }
+    }
+    pub fn used(&self) -> u64 {
+        self.used
+    }
+    fn visit<E>(&mut self) -> Result<(), EvaluationError<E>> {
+        if self.used == self.limit {
+            return Err(EvaluationError::TraversalLimitExceeded { limit: self.limit });
+        }
+        self.used += 1;
+        Ok(())
+    }
+}
+pub fn evaluate_whole_game_counted<E, F>(
+    config: &GameConfig,
+    sb_policy: &ActionPolicy,
+    bb_policy: &ActionPolicy,
+    source: &mut BoundedPayoffs<F>,
+    budget: &mut TraversalBudget,
+) -> Result<WholeGameEvaluation, EvaluationError<E>>
+where
+    F: FnMut(PrivateDeal) -> Result<Option<MatchupPayoff>, E>,
+{
+    evaluate_whole_game_inner(config, sb_policy, bb_policy, source, Some(budget))
+}
+fn evaluate_whole_game_inner<E, F>(
+    config: &GameConfig,
+    sb_policy: &ActionPolicy,
+    bb_policy: &ActionPolicy,
+    source: &mut BoundedPayoffs<F>,
+    mut budget: Option<&mut TraversalBudget>,
+) -> Result<WholeGameEvaluation, EvaluationError<E>>
+where
+    F: FnMut(PrivateDeal) -> Result<Option<MatchupPayoff>, E>,
+{
     sb_policy
         .require_role(PolicyRole::SmallBlindShove)
         .map_err(EvaluationError::Chance)?;
@@ -628,8 +695,8 @@ where
     source.check_config(*config)?;
     let before = source.usage();
     let mut folds = Sum::default();
-    for (_, q) in sb_policy.entries() {
-        folds.add(1.0 - q);
+    for (_, [fold, _]) in sb_policy.paired_entries() {
+        folds.add(fold);
     }
     let sb_fold_mass = divide(folds.total(), EXACT_COMBINATIONS as f64)?;
     let mut total = Sum::default();
@@ -637,29 +704,61 @@ where
         sb_fold_mass,
         -(config.posted_blind(Position::SmallBlindButton) as f64),
     )?);
-    let callers: Vec<_> = bb_policy.entries().filter(|&(_, c)| c > 0.0).collect();
+    let mut callers = Vec::new();
+    let mut nonunit_folders = Vec::new();
+    for (hand, p) in bb_policy.paired_entries() {
+        if p[1] > 0.0 {
+            callers.push((hand, p));
+        } else if p[0] != 1.0 {
+            nonunit_folders.push((hand, p[0]));
+        }
+    }
     let mut bb_fold_weights = Sum::default();
-    for (h, q) in sb_policy.entries().filter(|&(_, q)| q > 0.0) {
+    let mut called_weights = Sum::default();
+    for (h, [own_fold, q]) in sb_policy.paired_entries().filter(|&(_, p)| p[1] > 0.0) {
         let mut call_weights = Sum::default();
-        for &(v, c) in &callers {
+        let mut fold_weights = Sum::default();
+        let mut visited = 0;
+        for &(v, [fold, c]) in &callers {
             if !h.compatible(v) {
                 continue;
             }
+            if let Some(work) = budget.as_deref_mut() {
+                work.visit()?;
+            }
+            visited += 1;
+            fold_weights.add(fold);
             call_weights.add(c);
             let joint = divide(product(q, c)?, ORDERED_DEALS as f64)?;
             let deal = PrivateDeal::new(h, v).map_err(EvaluationError::Chance)?;
             let utility = source.request(deal)?;
             total.add(product(joint, utility)?);
         }
+        // Scalar zero-call rows have fold exactly1. Count these compatible
+        // rows as integers; no cancellation or dense scan is needed. Nonunit
+        // retained zero-call rows are a distinct, budgeted exceptional scan.
+        for &(v, fold) in &nonunit_folders {
+            if !h.compatible(v) {
+                continue;
+            }
+            if let Some(work) = budget.as_deref_mut() {
+                work.visit()?;
+            }
+            visited += 1;
+            fold_weights.add(fold);
+        }
+        fold_weights.add((COMPATIBLE_OPPONENTS - visited) as f64);
         let c = divide(call_weights.total(), COMPATIBLE_OPPONENTS as f64)?;
-        if !(0.0..=1.0).contains(&c) {
+        let f = divide(fold_weights.total(), COMPATIBLE_OPPONENTS as f64)?;
+        if !(0.0..=1.0).contains(&c) || !(0.0..=1.0).contains(&f) {
             return Err(EvaluationError::InvalidCalculation);
         }
         // Per-h three terminal masses normalize independently of the payoff.
         let qc = product(q, c)?;
-        let qfold = product(q, 1.0 - c)?;
+        called_weights.add(qc);
+        let qfold = product(q, f)?;
         let mut branches = Sum::default();
-        branches.add(1.0 - q);
+        branches.add(own_fold);
         branches.add(qfold);
         branches.add(qc);
         if (branches.total() - 1.0).abs() > 1e-12 {
@@ -674,8 +773,16 @@ where
         bb_fold_mass,
         config.posted_blind(Position::BigBlind) as f64,
     )?);
+    let called_weight = called_weights.total();
+    let called_mass = called_weight / EXACT_COMBINATIONS as f64;
+    let branches = if called_weight != 0.0 && called_mass == 0.0 {
+        None
+    } else {
+        Some([sb_fold_mass, bb_fold_mass, called_mass])
+    };
     Ok(WholeGameEvaluation {
         sb: value(*config, total.total(), 1.0)?,
         usage: source.usage().since(before),
+        branches,
     })
 }

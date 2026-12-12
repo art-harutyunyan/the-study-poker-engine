@@ -50,11 +50,11 @@ Deliver:
 - Independently verified strategies.
 - Defined solver-quality evidence.
 
-The engineering MVP is not a complete tournament solver.
+The engineering MVP is not a complete tournament solver. Its genuine solver-quality acceptance remains outstanding; preserve ADR-0007 criteria without treating CI as acceptance.
 
 ### Milestone C — First Product-Facing MVP
 
-Phases PE7–PE9, subject to measured feasibility and separately approved coverage.
+Phases PE7–PE9, subject to measured feasibility and separately approved coverage. Parallel applicability discovery may start earlier. A complete multiplayer GTO solver is not automatically a prerequisite for a useful validated decision family.
 
 Deliver:
 
@@ -80,26 +80,41 @@ Progressively introduce:
 - Advanced mistake detection.
 - Personalized learning capabilities.
 
-## 3. Current Project Status
+## 3. Current Project Status and remaining dependencies
 
-| Phase | Status | Capability |
-|---|---|---|
-| PE0 | Implemented | Rust foundation |
-| PE1 | Implemented | Cards and combinations |
-| PE2 | Implemented | Hand evaluator |
-| PE3 | Implemented within bounded scope; acceptance incomplete | Equity and weighted ranges |
-| PE4 | Pending authorization | Game and utilities |
-| PE5 | Pending | CFR |
-| PE6 | Pending | Independent solver verification |
-| PE7 | Conditional | Multi-player research |
-| PE8 | Conditional | Validated strategy generation |
-| PE9 | Conditional | Application integration |
+[PROJECT_STATUS](../../PROJECT_STATUS.md) is the authoritative current checkpoint,
+acceptance/capability index and CI evidence. This roadmap defines sequencing;
+dated PE3-R1–R5 checklists below are historical phase requirements, not a direction
+to repeat completed work. Preserve accepted PE0–PE5 and PE6 component milestones.
 
-The current development priority is completing applicable PE3 requirements.
+The following post-audit sequence is planning, not implementation or execution
+permission. Each technical task needs its own concrete approval. See the
+[audit remediation register](audit-remediation.md) for closure criteria.
 
-The project cleanup and documentation alignment must be independently reviewed before resuming implementation.
+| Order | Remaining work | Dependency / gate |
+| --- | --- | --- |
+| 1 | P2.6 native generator preparation | Bounded P2.6-B implementation/synthetic review complete; owner review pending |
+| 2 | PE-AUD-01 documentation/governance alignment | This task; independent documentation review and owner disposition |
+| 3 | AUD-01 probability interoperability | Focused downstream representation design; no genuine source required |
+| 4 | AUD-04 Kuhn BR verification enhancement | Reuse existing final average; independent finite response oracle and predeclared bound |
+| 5 | AUD-05 targeted independent evaluator checks | Fill actual independent direct-path gaps before complete generation; do not repeat B1/B2 |
+| 6 | Bounded native generator verification/scaling | P2.6 acceptance, evaluator evidence, actual failure/recovery accounting; separately approved genuine/scaling envelope |
+| 7 | Complete genuine canonical source | Measured feasibility, conservative consumption/recovery, complete coverage, independent selected counts and provenance |
+| 8 | Efficient immutable payoff consumer | Actual source identity, validated configuration/scaling, economical lookup and measured traversal; separate permanent math/runtime/experiment limits (AUD-03) |
+| 9 | Complete general-path verification | AUD-01 and shared immutable model; nonconstant baseline, both legal BRs and independent terminal checks |
+| 10 | Genuine solver experiments / Engineering MVP acceptance | Complete source/consumer, full verification, numerical uncertainty and accepted ADR-0007 quality criteria/configurations; separately authorized trajectories and owner acceptance |
 
-Passing cleanup verification does not establish PE3 acceptance.
+Orders 4 and 5 are independent and may move earlier under their own task scopes.
+Order 9's complete nonconstant synthetic verification can follow order 3 before
+full genuine generation; final genuine-source identity verification follows order 8.
+Consumer design can begin before source completion; genuine feasibility claims cannot.
+No increase of runtime constants or execution allowance follows from this table.
+
+A separate parallel application-repository workstream studies actual imported
+MTT decisions and normalized decision-time contexts, to select a useful validated
+Product MVP family. It need not await PE6 completion. This engine task modifies
+no application repository and claims no coverage percentage. Modeling, integration
+and production promotion remain separately approved after applicability evidence.
 
 ## 4. PE0 — Foundation
 
@@ -559,7 +574,7 @@ Expand the verified game foundation toward real supported MTT decision families.
 
 ### Dependency
 
-Accepted PE6 and explicit product-coverage and feasibility approval.
+New multiplayer model implementation requires accepted PE6 and explicit product-coverage and feasibility approval. Read-only applicability discovery and normalized-context design are a separate parallel workstream and need not wait for PE6 acceptance.
 
 ### PE7.1 — Product coverage selection
 
@@ -919,17 +934,12 @@ Any technical concern that materially affects the product must be explained in t
 
 ## 19. Current Next Action
 
-Complete the repository cleanup corrections and align the authoritative product documents.
-
-After independent review and owner acceptance, resume PE3 with the smallest directly relevant public-range verification preparation task.
-
-Complete applicable mathematical and performance acceptance requirements.
-
-Then proceed to PE4 under separate authorization.
-
-Do not continue discontinued T01 implementation.
-
-Do not restart completed foundation phases.
+Follow [PROJECT_STATUS](../../PROJECT_STATUS.md) for the active task and checkpoint.
+After this alignment and separate P2.6-B owner review, the recommended next
+technical task is AUD-01 probability interoperability. Do not start it automatically.
+Kuhn BR verification, independent evaluator checks and application applicability
+study can be separately scheduled without waiting for complete generation.
+Keep T01 discontinued and do not restart completed foundation phases.
 
 ## 20. Roadmap Approval
 

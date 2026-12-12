@@ -64,6 +64,124 @@ fn reference_source(
     })
 }
 
+fn pair_policy(role: PolicyRole, p: impl Fn(Combo) -> [f64; 2]) -> ActionPolicy {
+    ActionPolicy::from_pairs(role, all_combos().map(|h| (h, p(h)))).unwrap()
+}
+fn relative_nonzero(actual: f64, expected: f64) {
+    assert_ne!(actual, 0.0, "positive branch erased");
+    assert!(
+        (actual / expected - 1.0).abs() < 1e-13,
+        "{actual} != {expected}"
+    );
+}
+#[test]
+fn aud02_own_mixtures_preserve_tiny_fold_components() {
+    let cfg = primary();
+    let tiny = 1e-20;
+    let sb_policy = pair_policy(PolicyRole::SmallBlindShove, |_| [tiny, 1.0]);
+    let bb_policy = pair_policy(PolicyRole::BigBlindCall, |_| [tiny, 1.0]);
+    let mut source = reference_source(cfg, 1225, 0.0);
+    let s = evaluate_sb(
+        &observation(cfg, Position::SmallBlindButton, sb()),
+        &constant(PolicyRole::BigBlindCall, 1.0),
+        Some(&sb_policy),
+        &mut source,
+    )
+    .unwrap();
+    relative_nonzero(s.mixed().unwrap().chips(), -50.0 * tiny);
+    let mut source = reference_source(cfg, 1225, 0.0);
+    let BbEvaluation::Reachable(b) = evaluate_bb(
+        &observation(cfg, Position::BigBlind, bb()),
+        &constant(PolicyRole::SmallBlindShove, 1.0),
+        Some(&bb_policy),
+        &mut source,
+    )
+    .unwrap() else {
+        panic!()
+    };
+    relative_nonzero(b.mixed().unwrap().chips(), -100.0 * tiny);
+}
+#[test]
+fn aud02_retained_fold_reaches_survive_call_aggregation_and_terminal_masses() {
+    let cfg = primary();
+    let tiny = 1e-20;
+    let bb_policy = pair_policy(PolicyRole::BigBlindCall, |_| [tiny, 1.0]);
+    let mut source = reference_source(cfg, 1225, 0.0);
+    let s = evaluate_sb(
+        &observation(cfg, Position::SmallBlindButton, sb()),
+        &bb_policy,
+        None,
+        &mut source,
+    )
+    .unwrap();
+    relative_nonzero(s.shove().chips(), 100.0 * tiny);
+    let sb_policy = pair_policy(PolicyRole::SmallBlindShove, |h| {
+        if h == sb() { [0.0, 1.0] } else { [1.0, 0.0] }
+    });
+    let mut source = reference_source(cfg, 1225, 0.0);
+    let mut visits = TraversalBudget::new(1225);
+    let whole = evaluate_whole_game_counted(&cfg, &sb_policy, &bb_policy, &mut source, &mut visits)
+        .unwrap();
+    relative_nonzero(whole.branch_masses().unwrap()[1], tiny / 1326.0);
+    assert_eq!(visits.used(), 1225);
+    assert_eq!(source.requests(), 1225);
+    let sb_policy = pair_policy(PolicyRole::SmallBlindShove, |_| [tiny, 1.0]);
+    let mut source = reference_source(cfg, 0, 0.0);
+    let mut visits = TraversalBudget::new(0);
+    let whole = evaluate_whole_game_counted(
+        &cfg,
+        &sb_policy,
+        &constant(PolicyRole::BigBlindCall, 0.0),
+        &mut source,
+        &mut visits,
+    )
+    .unwrap();
+    relative_nonzero(whole.branch_masses().unwrap()[0], tiny);
+    assert_eq!(visits.used(), 0);
+    assert_eq!(source.requests(), 0);
+}
+#[test]
+fn aud02_nonunit_fold_only_work_is_counted_and_underflow_stays_explicit() {
+    let cfg = primary();
+    let sb_policy = pair_policy(PolicyRole::SmallBlindShove, |h| {
+        if h == sb() { [0.0, 1.0] } else { [1.0, 0.0] }
+    });
+    let bb_policy = pair_policy(PolicyRole::BigBlindCall, |h| {
+        if h == bb() {
+            [1.0 - 5e-13, 0.0]
+        } else {
+            [1.0, 0.0]
+        }
+    });
+    let mut source = reference_source(cfg, 0, 0.0);
+    let mut visits = TraversalBudget::new(1);
+    evaluate_whole_game_counted(&cfg, &sb_policy, &bb_policy, &mut source, &mut visits).unwrap();
+    assert_eq!(visits.used(), 1);
+    assert_eq!(source.requests(), 0);
+    let mut zero = TraversalBudget::new(0);
+    assert!(matches!(
+        evaluate_whole_game_counted(&cfg, &sb_policy, &bb_policy, &mut source, &mut zero),
+        Err(EvaluationError::TraversalLimitExceeded { .. })
+    ));
+    let min = f64::from_bits(1);
+    let sb_policy = pair_policy(PolicyRole::SmallBlindShove, |h| {
+        if h == sb() { [1.0, min] } else { [1.0, 0.0] }
+    });
+    let mut visits = TraversalBudget::new(1);
+    assert!(matches!(
+        evaluate_whole_game_counted(
+            &cfg,
+            &sb_policy,
+            &constant(PolicyRole::BigBlindCall, 1.0),
+            &mut source,
+            &mut visits
+        ),
+        Err(EvaluationError::NumericalDynamicRangeUnsupported(_))
+    ));
+    assert_eq!(visits.used(), 1);
+    assert_eq!(source.requests(), 0);
+}
+
 #[test]
 fn primary_sb_analytic_values_equities_mixtures_and_differences() {
     let cfg = primary();

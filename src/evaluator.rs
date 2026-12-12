@@ -1,6 +1,13 @@
 use crate::cards::Card;
 use std::fmt;
 
+mod direct_seven;
+
+pub(crate) use direct_seven::evaluate_seven as evaluate_seven_direct;
+
+#[cfg(test)]
+pub(crate) use direct_seven::evaluate_seven as evaluate_seven_candidate;
+
 /// Categories in increasing strength; discriminants are not a wire format.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
 pub enum HandCategory {

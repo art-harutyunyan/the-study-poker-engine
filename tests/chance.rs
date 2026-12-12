@@ -10,6 +10,70 @@ fn hand(a: &str, b: &str) -> Combo {
 fn policy(role: PolicyRole, probability: impl Fn(Combo) -> f64) -> ActionPolicy {
     ActionPolicy::new(role, all_combos().map(|h| (h, probability(h)))).unwrap()
 }
+
+#[test]
+fn aud02_checked_pairs_retain_both_components_and_scalar_compatibility() {
+    for role in [PolicyRole::SmallBlindShove, PolicyRole::BigBlindCall] {
+        for pair in [
+            [0.1, 0.9],
+            [0.2, 0.8],
+            [1.0 / 6.0, 5.0 / 6.0],
+            [0.5, 0.5],
+            [0.0, 1.0],
+            [1.0, 0.0],
+            [1e-20, 1.0],
+            [1.0, 1e-20],
+            [f64::from_bits(1), 1.0],
+            [1.0, f64::from_bits(1)],
+        ] {
+            let p = ActionPolicy::from_pairs(role, all_combos().map(|h| (h, pair))).unwrap();
+            assert_eq!(p.role(), role);
+            assert_eq!(p.paired_entries().count(), 1326);
+            for (h, stored) in p.paired_entries() {
+                assert_eq!(stored, pair);
+                assert_eq!(p.probabilities(h), pair);
+            }
+        }
+        let scalar = policy(role, |_| 0.9);
+        for h in all_combos() {
+            assert_eq!(scalar.probabilities(h), [1.0 - 0.9, 0.9]);
+        }
+        for bad in [
+            [f64::NAN, 0.0],
+            [0.0, f64::INFINITY],
+            [-1e-20, 1.0],
+            [1.0, 1.000000000000001],
+            [0.2, 0.7],
+            [0.0, 0.0],
+        ] {
+            assert!(ActionPolicy::from_pairs(role, all_combos().map(|h| (h, bad))).is_err());
+        }
+        let rows: Vec<_> = all_combos().map(|h| (h, [0.1, 0.9])).collect();
+        assert!(matches!(
+            ActionPolicy::from_pairs(role, rows[..1325].iter().copied()),
+            Err(ChanceError::MissingCombinations { .. })
+        ));
+        let mut duplicate = rows.clone();
+        duplicate[1] = duplicate[0];
+        assert!(matches!(
+            ActionPolicy::from_pairs(role, duplicate),
+            Err(ChanceError::DuplicateCombination(_))
+        ));
+        let wrong = ActionPolicy::from_pairs(role, rows).unwrap();
+        let own = all_combos().next().unwrap();
+        if role == PolicyRole::SmallBlindShove {
+            assert!(matches!(
+                calling_distribution(own, &wrong),
+                Err(ChanceError::WrongPolicyRole { .. })
+            ));
+        } else {
+            assert!(matches!(
+                conditional_shove_distribution(own, &wrong),
+                Err(ChanceError::WrongPolicyRole { .. })
+            ));
+        }
+    }
+}
 fn near(actual: f64, expected: f64) {
     assert!((actual - expected).abs() <= 1e-12, "{actual} != {expected}");
 }

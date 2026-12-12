@@ -25,8 +25,14 @@ pub struct Snapshot {
     pub(super) cf_reach: Vec<f64>,
     pub(super) whole: f64,
     pub(super) origin: InputOrigin,
+    pub(super) reference_identity: Option<ReferenceIdentity>,
 }
 impl Snapshot {
+    /// Present only when the engine evaluated this actual immutable reference model.
+    /// This attests one snapshot's synthetic semantics, never full solver history.
+    pub fn reference_identity(&self) -> Option<ReferenceIdentity> {
+        self.reference_identity
+    }
     pub fn values(&self, key: &InformationSetKey) -> Result<HandValues, HuError> {
         let i = self.profile.index.slot(key)?;
         Ok(HandValues {
@@ -176,6 +182,7 @@ where
         cf_reach,
         whole: product(whole.total().map_err(numeric)?, 1.0 / PAIRS as f64).map_err(numeric)?,
         origin,
+        reference_identity: None,
     })
 }
 pub fn evaluate_selected<E, F>(

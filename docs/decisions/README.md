@@ -1,6 +1,12 @@
 # Architecture Decision Records (ADR) — Index
 
-**Status:** ADR-0001, ADR-0002 and ADR-0003 Accepted; ADR-0004 Accepted only for exact equity semantics and exact-first architecture. Its original API/resource proposals retain their historical approval boundary; subsequent PE3/CLI acceptance is recorded separately. ADR-0005 is Accepted by explicit PE4.2 owner approval, 2026-12-08. ADR-0006 is ACCEPTED by explicit owner approval, 2026-12-09, following independent review and CI #64. PE5.2 is owner-accepted after external review and CI #65; PE5.3 is owner-accepted after external review and CI #66. PE5.4 is owner-accepted after external review and CI #67; authorized PE5.5 research results await external review and owner acceptance. PE6 remains unauthorized. Other remaining entries are a proposed decision inventory. This index is not a substitute for individual approved ADRs.
+[PROJECT_STATUS](../../PROJECT_STATUS.md) owns current phase/implementation status.
+Individual ADRs retain accepted decisions and dated approval history; old task-only
+and pending labels are historical, not competing active instructions. ADR-0001–0003
+are accepted, ADR-0004 exact semantics/architecture are scoped accepted, ADR-0005/0006
+contracts are accepted, ADR-0007 quality criteria are scoped accepted and ADR-0008
+payoff architecture is scoped accepted. This index grants no implementation or
+execution permission. See each decision for its substantive approval boundary.
 
 The team should record each consequential architectural, numerical or licensing decision using one short Markdown ADR. Approval belongs to the product owner after review, not to Codex or a passing test suite.
 
@@ -39,13 +45,14 @@ PRD / mathematical spec / tests / review evidence.
 | ADR | Decision | Status / approval stage |
 |---|---|---|
 | [ADR-0001](ADR-0001-rust-foundation.md) | One root library crate, edition 2024, Rust 1.100.1 and locked dependencies | Accepted — explicit PE0-B Task 1 authorization, 2026-12-03 |
-| [ADR-0002](ADR-0002-card-representation.md) | Card IDs, strict text, masks and future combination/169-class order | Accepted — explicit PE1 Task 1 authorization, 2026-12-03; only card implementation authorized now |
+| [ADR-0002](ADR-0002-card-representation.md) | Card IDs, strict text, masks and future combination/169-class order | Accepted — explicit PE1 Task 1 authorization, 2026-12-03; original task authorization is historical |
 | [ADR-0003](ADR-0003-hand-evaluator.md) | Exact standard-library-only hand evaluator | Accepted — explicit PE2 Task 1 owner authorization, 2026-12-04 |
-| [ADR-0004](ADR-0004-equity-semantics.md) | Exact heads-up showdown equity and exact-first streaming architecture | Accepted within scope — PE3 Task 1; Task 2 blocked on API/control and initial resource-envelope approval; caching/sampling and later choices unapproved |
-| [ADR-0005](ADR-0005-heads-up-push-fold-game.md) | Restricted HU push/fold game, integer-chip settlement, chance/information and fixed-policy utility semantics | ACCEPTED — PE4 contract accepted 2026-12-08; scoped PE4 finally owner-accepted and merged in PR #7, recorded 2026-12-09; no PE5 implementation authorization |
-| [ADR-0006](ADR-0006-vanilla-cfr-mathematical-contract.md) | Vanilla CFR reach/values, signed regrets, simultaneous snapshots, own-reach averaging and Kuhn verification contract | ACCEPTED — explicit owner approval 2026-12-09 after independent review (0/0/0) and CI #64; PE5.2 accepted after review/CI #65; PE5.3 accepted after review/CI #66; PE5.4 accepted after review/CI #67; authorized PE5.5 research results pending external review/acceptance, PE6 unauthorized |
-| ADR-0007 | Independent best response, exploitability convention and exit threshold | PE6 |
-| ADR-0008 | Multi-player verification and supported-model claims | PE7 |
+| [ADR-0004](ADR-0004-equity-semantics.md) | Exact heads-up showdown equity and exact-first streaming architecture | Accepted within scope — PE3 Task 1; original API/resource proposals retain historical scope; current implementation status is in PROJECT_STATUS |
+| [ADR-0005](ADR-0005-heads-up-push-fold-game.md) | Restricted HU push/fold game, integer-chip settlement, chance/information and fixed-policy utility semantics | ACCEPTED — PE4 contract accepted 2026-12-08; scoped PE4 finally owner-accepted and merged in PR #7, recorded 2026-12-09; original PE5 authorization gate is historical |
+| [ADR-0006](ADR-0006-vanilla-cfr-mathematical-contract.md) | Vanilla CFR reach/values, signed regrets, snapshots, own-reach averaging and Kuhn verification | ACCEPTED — 2026-12-09; detailed approvals retained in the ADR; implementation status in PROJECT_STATUS |
+| [ADR-0007](ADR-0007-solver-quality-acceptance.md) | Independent quality metrics, numerical uncertainty and restricted HU acceptance criteria | ACCEPTED within scope — explicit owner approval 2026-12-10; criteria/checkpoints do not authorize execution |
+| [ADR-0008](ADR-0008-genuine-payoff-source.md) | Genuine canonical exact preflop payoff source | ACCEPTED architecture within scope — 2026-12-10; integrity is not genuine provenance; implementation status in PROJECT_STATUS |
+| Future ADR (unassigned) | Multi-player verification and supported-model claims | PE7; previous unused inventory placeholder0008, not an accepted ADR |
 | ADR-0009 | Research artifact schema and separate A3 promotion process | PE8 |
 
 ## Existing direction (NOT automatically approved ADRs)

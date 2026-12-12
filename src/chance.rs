@@ -74,12 +74,12 @@ pub enum PolicyRole {
 }
 
 /// Supplied action probabilities at 1326 separate own-hand information sets.
-/// Values need not sum to one across hands. Fold is always derived as 1-p.
+/// Values need not sum to one across hands. Each row retains [Fold, Primary].
 /// This is neither a solver result nor a strategy serialization schema.
 #[derive(Debug, Clone, PartialEq)]
 pub struct ActionPolicy {
     role: PolicyRole,
-    probabilities: [f64; EXACT_COMBINATIONS],
+    probabilities: [[f64; 2]; EXACT_COMBINATIONS],
 }
 impl ActionPolicy {
     /// Validate the complete input before any blockers: unique full coverage and
@@ -88,19 +88,34 @@ impl ActionPolicy {
         role: PolicyRole,
         entries: impl IntoIterator<Item = (Combo, f64)>,
     ) -> Result<Self, ChanceError> {
-        let mut probabilities = [0.0; EXACT_COMBINATIONS];
+        Self::from_pairs(role, entries.into_iter().map(|(h, p)| (h, [1.0 - p, p])))
+    }
+    /// Checked complete [Fold, Primary] rows. Retains BOTH components unchanged,
+    /// including tiny positive mass alongside a dominant component rounded to1.
+    /// Unlike `new`, neither component is derived from its opposite.
+    pub fn from_pairs(
+        role: PolicyRole,
+        entries: impl IntoIterator<Item = (Combo, [f64; 2])>,
+    ) -> Result<Self, ChanceError> {
+        let mut probabilities = [[0.0; 2]; EXACT_COMBINATIONS];
         let mut seen = [false; EXACT_COMBINATIONS];
         let mut supplied = 0;
-        for (hand, probability) in entries {
-            if !probability.is_finite() || !(0.0..=1.0).contains(&probability) {
-                return Err(ChanceError::InvalidProbability { hand, probability });
+        for (hand, pair) in entries {
+            // Check primary first, preserving scalar constructor error semantics.
+            for probability in [pair[1], pair[0]] {
+                if !probability.is_finite() || !(0.0..=1.0).contains(&probability) {
+                    return Err(ChanceError::InvalidProbability { hand, probability });
+                }
+            }
+            if (pair[0] + pair[1] - 1.0).abs() > PROBABILITY_TOLERANCE {
+                return Err(ChanceError::InvalidDistribution);
             }
             let index = combo_index(hand);
             if seen[index] {
                 return Err(ChanceError::DuplicateCombination(hand));
             }
             seen[index] = true;
-            probabilities[index] = probability;
+            probabilities[index] = pair;
             supplied += 1;
         }
         if supplied != EXACT_COMBINATIONS {
@@ -119,13 +134,20 @@ impl ActionPolicy {
     }
     /// Primary action probability for this exact own hand, not a chance mass.
     pub fn probability(&self, hand: Combo) -> f64 {
-        self.probabilities[combo_index(hand)]
+        self.probabilities(hand)[1]
     }
     pub fn fold_probability(&self, hand: Combo) -> f64 {
-        1.0 - self.probability(hand)
+        self.probabilities(hand)[0]
+    }
+    pub fn probabilities(&self, hand: Combo) -> [f64; 2] {
+        self.probabilities[combo_index(hand)]
     }
     /// Canonical exact-combo order independent of supplied input order.
     pub fn entries(&self) -> impl Iterator<Item = (Combo, f64)> + '_ {
+        self.paired_entries().map(|(h, p)| (h, p[1]))
+    }
+    /// Complete canonical own-hand coverage with unchanged [Fold, Primary] rows.
+    pub fn paired_entries(&self) -> impl Iterator<Item = (Combo, [f64; 2])> + '_ {
         all_combos().zip(self.probabilities.iter().copied())
     }
     pub(crate) fn require_role(&self, expected: PolicyRole) -> Result<(), ChanceError> {
@@ -189,10 +211,24 @@ pub fn calling_distribution(
     policy: &ActionPolicy,
 ) -> Result<CallDistribution, ChanceError> {
     policy.require_role(PolicyRole::BigBlindCall)?;
-    Ok(match condition(sb_hand, policy)? {
+    Ok(match condition(sb_hand, policy, None)? {
         None => CallDistribution::NoCalls,
         Some(d) => CallDistribution::Calls(d),
     })
+}
+/// Independent fold reach is reduced during the SAME compatible-hand scan as
+/// the primary distribution, never reconstructed from a rounded aggregate.
+pub(crate) fn calling_distribution_with_fold(
+    sb_hand: Combo,
+    policy: &ActionPolicy,
+) -> Result<(CallDistribution, f64), ChanceError> {
+    policy.require_role(PolicyRole::BigBlindCall)?;
+    let mut folds = 0.0;
+    let distribution = match condition(sb_hand, policy, Some(&mut folds))? {
+        None => CallDistribution::NoCalls,
+        Some(d) => CallDistribution::Calls(d),
+    };
+    Ok((distribution, folds))
 }
 /// Mathematical Z(v) and P(h|v,shove), not evidence a shove was observed.
 /// State-associated callers should use Observation::shove_posterior, which
@@ -202,7 +238,7 @@ pub fn conditional_shove_distribution(
     policy: &ActionPolicy,
 ) -> Result<ShoveDistribution, ChanceError> {
     policy.require_role(PolicyRole::SmallBlindShove)?;
-    Ok(match condition(bb_hand, policy)? {
+    Ok(match condition(bb_hand, policy, None)? {
         None => ShoveDistribution::UnreachableInformationSet,
         Some(d) => ShoveDistribution::Reached(d),
     })
@@ -226,13 +262,29 @@ fn compensated_sum(values: impl Iterator<Item = f64>) -> f64 {
 fn condition(
     own: Combo,
     policy: &ActionPolicy,
+    fold_mass: Option<&mut f64>,
 ) -> Result<Option<ConditionalDistribution>, ChanceError> {
-    let mut entries: Vec<_> = compatible_opponents(own)
-        .filter_map(|hand| {
-            let weight = policy.probability(hand);
-            (weight > 0.0).then_some((hand, weight))
-        })
-        .collect();
+    let mut entries = Vec::new();
+    let mut folds = Vec::new();
+    for hand in compatible_opponents(own) {
+        let [fold, weight] = policy.probabilities(hand);
+        if fold_mass.is_some() {
+            folds.push(fold);
+        }
+        if weight > 0.0 {
+            entries.push((hand, weight));
+        }
+    }
+    if let Some(mass) = fold_mass {
+        let sum = compensated_sum(folds.into_iter());
+        *mass = sum / COMPATIBLE_OPPONENTS as f64;
+        if sum != 0.0 && *mass == 0.0 {
+            return Err(ChanceError::NumericalDynamicRangeUnsupported("fold reach"));
+        }
+        if !mass.is_finite() || !(0.0..=1.0).contains(mass) {
+            return Err(ChanceError::InvalidDistribution);
+        }
+    }
     if entries.is_empty() {
         return Ok(None);
     }

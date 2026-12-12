@@ -1182,9 +1182,9 @@ Includes:
 - Independent mathematical verification.
 - Representative performance measurements.
 
-**Current status:** Implemented within the existing bounded scope; final acceptance incomplete.
+**Development status:** Scoped PE3 is implemented and owner-accepted; current checkpoint/evidence is maintained in [PROJECT_STATUS](../../PROJECT_STATUS.md).
 
-The remaining implementation and verification work must follow the revised PE3 completion checklist.
+The dated PE3 completion checklist remains historical evidence; it is not an instruction to repeat completed work.
 
 No discontinued platform-specific infrastructure is required.
 
@@ -1743,22 +1743,12 @@ Future product functionality must be introduced through approved development mil
 
 # 28. Current Development Priority
 
-The immediate priority is to complete and accept PE3.
-
-The project already contains the mathematical foundations required for the initial equity implementation.
-
-The next tasks must focus on:
-
-1. Preserving the existing poker mathematics.
-2. Maintaining independent verification coverage.
-3. Completing applicable bounded public range-equity verification.
-4. Completing required representative performance measurements.
-5. Resolving remaining product-relevant acceptance requirements.
-6. Obtaining independent review and owner acceptance.
-
-After PE3 acceptance, the next mathematical development phase is PE4: Heads-Up Game and Utilities.
-
-No additional platform-specific investigation or unrelated infrastructure development is required to pursue this roadmap.
+Current checkpoint, accepted milestones, active task, verification evidence and
+next dependencies are maintained in [PROJECT_STATUS](../../PROJECT_STATUS.md).
+The roadmap defines remaining sequencing; this PRD retains product requirements.
+Completed PE3/PE4/PE5 milestones must not be restarted from dated priority text.
+Preserve poker mathematics, independent verification and explicit model limitations.
+No platform-specific investigation or unrelated infrastructure is required.
 
 ---
 
@@ -1777,7 +1767,8 @@ The document responsibilities are:
 - **Implementation Roadmap:** Incremental development sequencing.
 - **Phase Plans:** Specific implementation and verification tasks.
 - **AGENTS.md:** Development-agent scope and workflow instructions.
-- **README.md:** Repository purpose, current capabilities and development guidance.
+- **PROJECT_STATUS.md:** Authoritative current checkpoint, capabilities and acceptance evidence.
+- **README.md:** Repository purpose, links and development guidance.
 
 Accepted mathematical decisions remain valid unless explicitly superseded through an approved decision.
 
